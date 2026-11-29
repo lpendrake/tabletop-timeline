@@ -78,13 +78,13 @@ describe('numeric columns', () => {
   });
 
   it('the template lists the visible columns in display order, band only with bands', () => {
-    expect(columnTemplate(DEFAULT_COLUMN_WIDTHS, true)).toBe('56px 170px 180px 96px 56px');
-    expect(columnTemplate(DEFAULT_COLUMN_WIDTHS, false)).toBe('56px 170px 180px 56px');
+    expect(columnTemplate(DEFAULT_COLUMN_WIDTHS, true)).toBe('56px 208px 180px 96px 56px');
+    expect(columnTemplate(DEFAULT_COLUMN_WIDTHS, false)).toBe('56px 208px 180px 56px');
     expect(columnTemplate({ ...DEFAULT_COLUMN_WIDTHS, band: 120, name: 300 }, true)).toBe(
-      '56px 170px 300px 120px 56px',
+      '56px 208px 300px 120px 56px',
     );
     expect(columnTemplate({ ...DEFAULT_COLUMN_WIDTHS, band: 120 }, false)).toBe(
-      '56px 170px 180px 56px',
+      '56px 208px 180px 56px',
     );
   });
 

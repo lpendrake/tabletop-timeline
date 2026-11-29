@@ -95,6 +95,7 @@ export function CampaignLoadOverlay({
 
       <div
         ref={boxRef}
+        data-testid="load-notice"
         className={`campaign-load-box${isLoadingPhase ? ' campaign-load-box--loading' : ' campaign-load-box--notification'}`}
         style={{ backgroundColor: bs.cardBg, border: `1px solid ${bs.cardBorder}` }}
       >

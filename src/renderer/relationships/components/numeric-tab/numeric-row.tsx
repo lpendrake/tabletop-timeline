@@ -48,7 +48,7 @@ export function NumericRow(props: NumericRowProps) {
   // Rendered in the order of the header's titles, which come from the same column list.
   const cells: Record<NumericColumn, ReactNode> = {
     entries: (
-      <span className="rel-num-toggle">
+      <span className="rel-num-toggle" data-testid="numeric-row-cell-entries">
         <span className="rel-num-arrow" aria-hidden="true">
           {row.expanded ? '▾' : '▸'}
         </span>
@@ -56,7 +56,11 @@ export function NumericRow(props: NumericRowProps) {
       </span>
     ),
     last: (
-      <span className="rel-num-last" title={model.lastChange?.text}>
+      <span
+        className="rel-num-last"
+        data-testid="numeric-row-cell-last"
+        title={model.lastChange?.text}
+      >
         {model.lastChange ? (
           <>
             <span className={`rel-num-amount is-${model.lastChange.tone}`}>
@@ -76,15 +80,20 @@ export function NumericRow(props: NumericRowProps) {
         onOpenById={props.onOpenById}
         query={props.nameQuery}
         className="rel-num-name"
+        testId="numeric-row-cell-name"
       />
     ),
     band: (
-      <span className="rel-num-band-label" title={model.bandLabel ?? undefined}>
+      <span
+        className="rel-num-band-label"
+        data-testid="numeric-row-cell-band"
+        title={model.bandLabel ?? undefined}
+      >
         {model.bandLabel && <HighlightText text={model.bandLabel} query={props.bandQuery} />}
       </span>
     ),
     value: (
-      <span className="rel-num-value" title={model.valueText}>
+      <span className="rel-num-value" data-testid="numeric-row-cell-value" title={model.valueText}>
         {model.valueText}
       </span>
     ),
@@ -96,6 +105,7 @@ export function NumericRow(props: NumericRowProps) {
     >
       <div
         className={`rel-num-row${row.onlyFuture ? ' is-future' : ''}`}
+        data-testid="numeric-row"
         style={cssVars({ '--rel-num-colour': model.colour })}
         role="button"
         tabIndex={0}

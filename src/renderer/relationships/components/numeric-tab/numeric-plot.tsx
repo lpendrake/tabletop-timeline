@@ -17,7 +17,7 @@ export interface NumericPlotProps {
 export function NumericPlot({ scale, model }: NumericPlotProps) {
   const { tooltip, hoverProps } = usePlotTooltip<PlotPart>();
   return (
-    <div className="rel-num-plot">
+    <div className="rel-num-plot" data-testid="numeric-plot">
       <div className="rel-num-layer">
         <PlotBackground scale={scale} />
         <div
@@ -32,7 +32,7 @@ export function NumericPlot({ scale, model }: NumericPlotProps) {
           style={{ left: percent(model.dot) }}
           {...hoverProps('dot')}
         >
-          <div className="rel-num-dot" />
+          <div className="rel-num-dot" data-testid="numeric-plot-dot" />
         </div>
       </div>
       <PlotTooltipPortal tooltip={tooltip} text={(part) => tooltipText(model, part)} />
