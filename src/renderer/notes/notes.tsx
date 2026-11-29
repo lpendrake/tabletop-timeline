@@ -153,7 +153,7 @@ export function NotesApp({
 
   return (
     <>
-      <div className="notes-shell">
+      <div className="notes-shell" data-testid="notes-view">
         <FolderSidebar
           folders={ctrl.folders}
           folderFiles={ctrl.folderFiles}

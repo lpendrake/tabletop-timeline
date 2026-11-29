@@ -30,7 +30,10 @@ export interface DoctorReport {
 export const ELECTRON_INSTALL_FIX =
   'node node_modules/electron/install.js (needs network access to github.com, or set ELECTRON_MIRROR)';
 
-export const TRIAL_LAUNCH_COMMAND = 'npm run app:explore -- --fixture reputation';
+/** The trial launch: `npm` with these arguments, run from the repo root. */
+export const TRIAL_LAUNCH_ARGS = ['run', 'e2e', '--', 'e2e/specs/launch.spec.ts'];
+
+export const TRIAL_LAUNCH_COMMAND = ['npm', ...TRIAL_LAUNCH_ARGS].join(' ');
 
 function check(name: string, ok: boolean, detail: string, fix: string): DoctorCheck {
   return ok ? { name, status: 'pass' } : { name, status: 'fail', detail, fix };

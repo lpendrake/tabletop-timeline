@@ -13,7 +13,11 @@ export function PlotTooltipPortal<Target>({
   if (!tooltip) return null;
   // In the body so a faded row or a transformed ancestor cannot dim or displace it.
   return createPortal(
-    <div className="rel-num-tooltip" style={{ ...tooltip.position, maxWidth: TOOLTIP_MAX_WIDTH }}>
+    <div
+      className="rel-num-tooltip"
+      role="tooltip"
+      style={{ ...tooltip.position, maxWidth: TOOLTIP_MAX_WIDTH }}
+    >
       {text(tooltip.target)}
     </div>,
     document.body,

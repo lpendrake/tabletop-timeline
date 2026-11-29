@@ -48,12 +48,13 @@ export interface NumericTabProps {
 /** Band names centred over their spans, or numeric ticks when the track has no bands; inset like the rows' plots so labels line up with them. */
 function AxisLabels({ scale }: { scale: PlotScale }) {
   return (
-    <div className="rel-num-axis">
+    <div className="rel-num-axis" data-testid="numeric-axis">
       <div className="rel-num-layer">
         {scale.bands.map((span) => (
           <span
             key={span.key}
             className="rel-num-axis-band"
+            data-testid="numeric-axis-band-label"
             style={{
               left: percent(span.start),
               width: percent(span.end - span.start),
@@ -89,7 +90,7 @@ export function NumericTab(props: NumericTabProps) {
       className="rel-num-tab"
       style={cssVars({ '--rel-num-template': columnTemplate(props.widths, scale.hasBands) })}
     >
-      <div className="rel-num-header">
+      <div className="rel-num-header" data-testid="numeric-header">
         {props.toolbar}
         <div className="rel-num-columns">
           <NumericColumnHeader

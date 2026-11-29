@@ -117,7 +117,7 @@ Before executing, show the user the plan in exactly this structure
 |---|---|
 ## Risks
 ## Verification
-The screenshots expected to change (names), or "none". UI tickets also: which view and fixture the Phase 5 spec/explore check uses, and what the screenshots and measurements must show.
+The screenshots expected to change (names), or "none". UI tickets also: which view and fixture the Phase 5 spec uses, and what the screenshots and measurements must show.
 ```
 
 Rules for the plan:
@@ -348,7 +348,7 @@ output yourself; you write no code.
    comparing against the plan's Verification line. Doctor not ready: see
    Setup. Unexpected changes go back to an implementation agent with the
    screenshot name and what moved.
-2. UI tickets also run the spec or explore script the UI task delivered
+2. UI tickets also run the spec the UI task delivered
    (see the `run-app` skill). If none was delivered, send a task to an
    implementation agent to write one. Check the results against the
    ticket's intent.

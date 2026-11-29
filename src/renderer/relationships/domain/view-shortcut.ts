@@ -1,7 +1,7 @@
 import type { ViewType } from '../../components/footer';
 
 /** The unmodified key that switches to each view. */
-export const VIEW_SHORTCUT_KEYS: Record<ViewType, string> = {
+const VIEW_SHORTCUT_KEYS: Record<ViewType, string> = {
   timeline: 'F1',
   notes: 'F2',
   relationships: 'F3',

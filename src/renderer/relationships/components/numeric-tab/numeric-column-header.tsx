@@ -28,7 +28,11 @@ export function NumericColumnHeader(props: NumericColumnHeaderProps) {
         const dir = columnSortOf(sortMode, column);
         const title = COLUMN_TITLES[column];
         return (
-          <div key={column} className={`rel-num-th is-${column}`}>
+          <div
+            key={column}
+            className={`rel-num-th is-${column}`}
+            data-testid={`numeric-header-cell-${column}`}
+          >
             <button
               type="button"
               className="rel-num-title"

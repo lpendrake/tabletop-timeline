@@ -16,7 +16,7 @@ test.afterAll(async () => {
 });
 
 test('launches on a temp copy of the reputation fixture and opens it', async () => {
-  await expect(handle.page.locator('.rel-view')).toBeVisible();
+  await expect(handle.page.getByTestId('relationships-view')).toBeVisible();
   const workspace = await handle.app.evaluate(({ app }) => app.getPath('userData'));
   const repoFixtures = path.resolve('e2e', 'fixtures');
   expect(path.resolve(workspace).startsWith(repoFixtures)).toBe(false);
@@ -37,7 +37,7 @@ test('the window content has the requested size', async () => {
 });
 
 test('measure returns box, text, computed font and scroll sizes for every match', async () => {
-  const measurements = await handle.measure('.rel-view');
+  const measurements = await handle.measure(handle.page.getByTestId('relationships-view'));
   expect(measurements).toHaveLength(1);
   const [m] = measurements;
   expect(m.box.width).toBeGreaterThan(0);

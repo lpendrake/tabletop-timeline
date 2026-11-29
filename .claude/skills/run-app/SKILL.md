@@ -1,6 +1,6 @@
 ---
 name: run-app
-description: Use this repo skill (instead of the generic built-in run skill) whenever you need to launch, run, drive, screenshot or measure the real TableTop Timeline Electron app, or verify a UI, CSS, layout, positioning, font, portal or z-order change in the real app. Covers e2e:doctor, e2e specs, app:explore scripts and fixtures.
+description: Use this repo skill (instead of the generic built-in run skill) whenever you need to launch, run, drive, screenshot or measure the real TableTop Timeline Electron app, or verify a UI, CSS, layout, positioning, font, portal or z-order change in the real app. Covers e2e:doctor, e2e specs and fixtures.
 ---
 
 # Run the Real App
@@ -11,47 +11,19 @@ layout, positioning, font, portal and z-order changes.
 ## Commands
 
 - `npm run e2e:doctor` — run first. Ready = no check failed (Linux-only checks are skipped
-  on Windows/macOS), including a trial launch. A failing check prints the exact fix.
+  on Windows/macOS), including a trial launch that runs the launcher smoke spec. A failing
+  check prints the exact fix.
 - `npm run e2e` — all specs in `e2e/specs/`. One spec: `npm run e2e -- -g "<title>"`.
 - `npm run e2e:baseline` — record screenshots of the current UI before a change. Visual-change
   workflow and rules: `e2e/AGENTS.md`.
-- `npm run app:explore -- --fixture <name> [--script <file.ts>] [--size WxH] [--out <dir>]`
-  — launch on a fixture, run the script (default: one screenshot of the campaign list),
-  write to `e2e/output/explore/<fixture>-<timestamp>/` (gitignored) unless `--out` is given.
-  Run from the repo root (the script path resolves from the current directory).
-
-## Explore script
-
-Template: `e2e/explore-scripts/reputation-numeric.ts`.
-
-```ts
-import type { ExploreScript } from '../explore-context.js';
-
-const script: ExploreScript = async ({ page, openCampaign, goToView, shot, measure }) => {
-  await openCampaign('Reputation Fixture'); // campaign.md `name`
-  await goToView('notes'); // 'timeline' | 'notes' | 'relationships'
-  await page.locator('.some-row').hover(); // `page`: Playwright Page
-  await shot('hovered'); // <out>/hovered.png
-  await measure('row', '.some-row'); // label unique per run
-};
-export default script;
-```
-
-The context also has `app`, `size`, `outputDir`.
-
-## Reading results
-
-- Open the PNGs with the Read tool. `measurements.json`:
-  `{ fixture, windowSize, measurements: { [label]: Measurement[] } }`; a `Measurement` has
-  `box {x,y,width,height}`, `text`, `scroll {scrollWidth, clientWidth, scrollHeight,
-  clientHeight, scrollTop, scrollLeft}`, `style {fontFamily, fontSize, position, zIndex,
-  opacity, overflowX, overflowY}`. Truncation: `scrollWidth > clientWidth`.
-- If the script throws, explore saves `error.png`, still writes `measurements.json`, prints
-  `Script failed: …` and exits 1.
+- `npm run e2e:scratch` — run throwaway specs from the gitignored `e2e/scratch/` to look
+  around; never part of `e2e`/`e2e:baseline`. See `e2e/AGENTS.md`.
+- `npm run e2e:report` — view the last HTML report (`playwright-report/`; runs never open it).
 
 ## Writing a spec
 
-Spec conventions and the visual-change workflow: `e2e/AGENTS.md`.
+Spec conventions, looking around with a scratch spec, and the visual-change workflow:
+`e2e/AGENTS.md`.
 
 ## Adding a fixture
 
@@ -69,8 +41,8 @@ readable without the app (format in root `AGENTS.md`).
 ## Gotchas
 
 - Under xvfb the window opens at 800×600; the harness sets the content size (default
-  1000×700; `--size` to change). `openCampaign` dismisses the "Campaign loaded" notice.
-- F1/F2/F3 switch to Timeline/Notes/Relationships (`goToView` presses them; `VIEW_SHORTCUT_KEYS`).
+  1000×700; `size` in `launchApp` to change). `openCampaign` dismisses the "Campaign loaded" notice.
+- F1/F2/F3 switch to Timeline/Notes/Relationships (`goToView` presses them).
 - Text widths differ between Linux and Windows fonts; compare elements to each other, never
   absolute text widths.
 - Never run `playwright install`; Electron needs no browsers. Electron downloads its binary

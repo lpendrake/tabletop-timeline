@@ -76,7 +76,7 @@ describe('evaluateDoctor', () => {
     expect(named(failed, 'Trial launch')).toMatchObject({
       status: 'fail',
       detail: 'exited with code 1 — see the output above',
-      fix: 'npm run app:explore -- --fixture reputation',
+      fix: 'npm run e2e -- e2e/specs/launch.spec.ts',
     });
     expect(failed.ready).toBe(false);
   });

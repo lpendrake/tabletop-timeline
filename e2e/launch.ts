@@ -3,6 +3,7 @@ import {
   expect,
   test,
   type ElectronApplication,
+  type Locator,
   type Page,
   type TestInfo,
 } from '@playwright/test';
@@ -11,10 +12,7 @@ import { rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { RENDERER_ENV_DIST, RENDERER_ENV_VAR } from '../src/main/renderer-source.js';
-import { VIEW_SHORTCUT_KEYS } from '../src/renderer/relationships/domain/view-shortcut.js';
-import type { ViewType } from '../src/renderer/components/footer.js';
-import { BASELINE_DIR, decideScreenshot, needsBuild } from './launch-plan.js';
+import { BASELINE_DIR, decideScreenshot, needsBuild, SCRATCH_PROJECT } from './launch-plan.js';
 import { spawnCommandSync } from './spawn-command.js';
 
 export interface Measurement {
@@ -48,7 +46,7 @@ export interface LaunchOptions {
   size?: { width: number; height: number };
 }
 
-export type AppView = ViewType;
+export type AppView = 'timeline' | 'notes' | 'relationships';
 
 export interface AppHandle {
   app: ElectronApplication;
@@ -66,7 +64,7 @@ export interface AppHandle {
    * Waits for at least one match to be attached, then reports every match. To assert that
    * nothing matches, use `expect(locator).toHaveCount(0)` instead.
    */
-  measure(selector: string): Promise<Measurement[]>;
+  measure(target: Locator): Promise<Measurement[]>;
   close(): Promise<void>;
 }
 
@@ -77,11 +75,14 @@ const DEFAULT_SIZE = { width: 1000, height: 700 };
 const BUILT_OUTPUTS = ['dist/index.html', 'dist/main/index.js', 'dist/preload/index.cjs'];
 const SOURCE_ROOTS = ['src', 'index.html', 'vite.config.ts', 'tsconfig.main.json', 'package.json'];
 
-// A selector that exists once each view has rendered.
-const VIEW_SELECTORS: Record<AppView, string> = {
-  timeline: '[data-timeline-viewport]',
-  notes: '.notes-shell',
-  relationships: '.rel-view',
+// The unmodified key that switches to each view.
+const VIEW_KEYS: Record<AppView, string> = { timeline: 'F1', notes: 'F2', relationships: 'F3' };
+
+// A test id that exists once each view has rendered.
+const VIEW_TEST_IDS: Record<AppView, string> = {
+  timeline: 'timeline-viewport',
+  notes: 'notes-view',
+  relationships: 'relationships-view',
 };
 
 const SIZE_TIMEOUT_MS = 5_000;
@@ -111,7 +112,7 @@ export function buildIfStale(): void {
   if (result.status !== 0) throw new Error('npm run build failed');
 }
 
-export function availableFixtures(): string[] {
+function availableFixtures(): string[] {
   return readdirSync(FIXTURES_DIR, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && entry.name !== '__tests__')
     .map((entry) => entry.name);
@@ -149,7 +150,7 @@ export async function launchApp(options: LaunchOptions): Promise<AppHandle> {
     app = await _electron.launch({
       args: [REPO_ROOT, `--user-data-dir=${userDataDir}`],
       cwd: REPO_ROOT,
-      env: { ...inheritedEnv, [RENDERER_ENV_VAR]: RENDERER_ENV_DIST } as Record<string, string>,
+      env: { ...inheritedEnv, TT_RENDERER: 'dist' } as Record<string, string>,
     });
     const page = await app.firstWindow();
     await applyContentSize(app, page, size);
@@ -162,23 +163,20 @@ export async function launchApp(options: LaunchOptions): Promise<AppHandle> {
       size,
       async openCampaign(name) {
         await page.getByRole('heading', { level: 2, name, exact: true }).click();
-        const notice = page.locator('.campaign-load-box');
-        const body = notice.locator('.campaign-load-notification-body');
-        await body.waitFor();
-        const text = ((await body.textContent()) ?? '').replace(/×$/, '').trim();
+        const notice = page.getByTestId('load-notice');
+        const dismiss = notice.getByRole('button', { name: 'Dismiss' });
+        await dismiss.waitFor();
+        const text = ((await notice.textContent()) ?? '').replace(/×$/, '').trim();
         if (!text.startsWith('Campaign loaded')) {
           throw new Error(`Opening "${name}" failed: ${text}`);
         }
         // The notice dismisses itself after 5 s, so the button may already be gone.
-        await notice
-          .locator('button[aria-label="Dismiss"]')
-          .click({ timeout: 1_000 })
-          .catch(() => undefined);
+        await dismiss.click({ timeout: 1_000 }).catch(() => undefined);
         await notice.waitFor({ state: 'detached' });
       },
       async goToView(view) {
-        await page.keyboard.press(VIEW_SHORTCUT_KEYS[view]);
-        await page.locator(VIEW_SELECTORS[view]).first().waitFor();
+        await page.keyboard.press(VIEW_KEYS[view]);
+        await page.getByTestId(VIEW_TEST_IDS[view]).first().waitFor();
       },
       async shot(name) {
         const file = path.join(outputDir, `${name}.png`);
@@ -198,10 +196,9 @@ export async function launchApp(options: LaunchOptions): Promise<AppHandle> {
         await testInfo.attach(`failed-${slug}`, { path: file, contentType: 'image/png' });
         return file;
       },
-      async measure(selector) {
-        const matches = page.locator(selector);
-        await matches.first().waitFor({ state: 'attached' });
-        return matches.evaluateAll((elements) =>
+      async measure(target) {
+        await target.first().waitFor({ state: 'attached' });
+        return target.evaluateAll((elements) =>
           elements.map((el) => {
             const rect = el.getBoundingClientRect();
             const style = getComputedStyle(el);
@@ -246,13 +243,9 @@ export async function launchApp(options: LaunchOptions): Promise<AppHandle> {
 
 /** Inside a Playwright test: attaches the screenshot to the report and compares it to its baseline. */
 async function checkAgainstBaseline(page: Page, name: string, file: string): Promise<void> {
-  let testInfo: TestInfo;
-  try {
-    testInfo = test.info();
-  } catch {
-    return; // Outside a test (explore scripts) the file is all there is.
-  }
+  const testInfo = test.info();
   await testInfo.attach(name, { path: file, contentType: 'image/png' });
+  if (testInfo.project.name === SCRATCH_PROJECT) return;
   const snapshotName = `${name}.png`;
   const decision = decideScreenshot({
     baselineExists: existsSync(testInfo.snapshotPath(snapshotName, { kind: 'screenshot' })),

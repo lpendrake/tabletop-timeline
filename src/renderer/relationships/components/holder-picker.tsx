@@ -44,6 +44,7 @@ export function HolderPicker({ picker, labelFor, onSelect }: HolderPickerProps) 
         ref={buttonRef}
         type="button"
         className="rel-holder-button"
+        data-testid="holder-picker-button"
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
@@ -58,7 +59,7 @@ export function HolderPicker({ picker, labelFor, onSelect }: HolderPickerProps) 
         </span>
       </button>
       {open && (
-        <div className="rel-holder-dropdown">
+        <div className="rel-holder-dropdown" data-testid="holder-dropdown">
           <SearchablePicker
             options={options}
             pinned={pinned}

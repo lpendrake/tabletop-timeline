@@ -1,10 +1,12 @@
-import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   environmentChecks,
   evaluateDoctor,
   hasFailure,
+  TRIAL_LAUNCH_ARGS,
+  TRIAL_LAUNCH_COMMAND,
   type DoctorProbes,
   type TrialLaunch,
 } from './doctor-checks.js';
@@ -12,8 +14,6 @@ import { killCommand, spawnCommand, spawnCommandSync } from './spawn-command.js'
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ELECTRON_DIR = path.join(REPO_ROOT, 'node_modules', 'electron');
-const TRIAL_OUT = path.join('e2e', 'output', 'doctor');
-const TRIAL_ARGS = ['run', 'app:explore', '--', '--fixture', 'reputation', '--out', TRIAL_OUT];
 // The first run may have to build the app.
 const TRIAL_TIMEOUT_MS = 10 * 60_000;
 
@@ -52,10 +52,10 @@ function probe(): DoctorProbes {
   };
 }
 
-/** Runs the real explore command, streaming its output, and kills its whole process group on timeout. */
+/** Runs the launcher smoke spec, streaming its output, and kills its whole process group on timeout. */
 function runTrialCommand(): Promise<{ code: number | null; timedOut: boolean }> {
   return new Promise((resolve) => {
-    const child = spawnCommand('npm', TRIAL_ARGS, { cwd: REPO_ROOT, stdio: 'inherit' });
+    const child = spawnCommand('npm', TRIAL_LAUNCH_ARGS, { cwd: REPO_ROOT, stdio: 'inherit' });
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
@@ -80,19 +80,12 @@ function runTrialCommand(): Promise<{ code: number | null; timedOut: boolean }> 
 }
 
 async function trialLaunch(): Promise<TrialLaunch> {
-  console.log(
-    `Trial launch: npm run app:explore -- --fixture reputation --out ${TRIAL_OUT} (the first run may build the app)…`,
-  );
-  // A stale screenshot from an earlier run must not count.
-  rmSync(path.join(REPO_ROOT, TRIAL_OUT), { recursive: true, force: true });
+  console.log(`Trial launch: ${TRIAL_LAUNCH_COMMAND} (the first run may build the app)…`);
   const { code, timedOut } = await runTrialCommand();
   if (timedOut) {
     return { ok: false, detail: `timed out after ${TRIAL_TIMEOUT_MS / 60_000} minutes` };
   }
   if (code !== 0) return { ok: false, detail: `exited with code ${code} — see the output above` };
-  if (!existsSync(path.join(REPO_ROOT, TRIAL_OUT, 'campaigns.png'))) {
-    return { ok: false, detail: 'exited cleanly but wrote no screenshot — see the output above' };
-  }
   return { ok: true };
 }
 

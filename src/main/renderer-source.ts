@@ -1,5 +1,5 @@
-export const RENDERER_ENV_VAR = 'TT_RENDERER';
-export const RENDERER_ENV_DIST = 'dist';
+const RENDERER_ENV_VAR = 'TT_RENDERER';
+const RENDERER_ENV_DIST = 'dist';
 export const DEV_SERVER_URL = 'http://localhost:5173';
 
 export type RendererSource = typeof RENDERER_ENV_DIST | 'dev-server';

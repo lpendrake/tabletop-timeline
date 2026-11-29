@@ -16,3 +16,6 @@ release/
 # end-to-end run artefacts (screenshots, Playwright results)
 e2e/output/
 playwright-report/
+
+# throwaway specs agents write to look around (see e2e/AGENTS.md)
+e2e/scratch/

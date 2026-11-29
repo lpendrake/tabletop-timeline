@@ -9,6 +9,7 @@ export function PlotBackground({ scale }: { scale: PlotScale }) {
         <div
           key={span.key}
           className="rel-num-band"
+          data-testid="numeric-row-band"
           style={{
             left: percent(span.start),
             width: percent(span.end - span.start),

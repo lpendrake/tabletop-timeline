@@ -1,8 +1,7 @@
 # `e2e/` — Real-App Specs and Visual-Change Detection
 
 Playwright specs that drive the real Electron app (`e2e/specs/`), plus the harness they share
-(`launch.ts`, `explore.ts`, `doctor.ts`). Commands, explore scripts and fixtures are in the
-`run-app` skill.
+(`launch.ts`, `doctor.ts`). Commands and fixtures are in the `run-app` skill.
 
 ## Principles
 
@@ -21,8 +20,6 @@ Playwright specs that drive the real Electron app (`e2e/specs/`), plus the harne
   annotates the test `new-screenshot`.
 - `handle.failureShot(testInfo)` writes and attaches `failed-<test title>.png`. It is never
   compared or recorded.
-- Explore scripts (`npm run app:explore`) never compare. Visual-change detection needs a
-  spec that calls `handle.shot()` inside a test; explore is for looking around.
 
 ## Writing a spec
 
@@ -33,6 +30,24 @@ Copy `e2e/specs/reputation-numeric.spec.ts`:
 - Assert absence with `expect(locator).toHaveCount(0)`.
 - Call `handle.shot()` at the states that matter (hover, open popups, scrolled, edges).
 - Call `handle.failureShot(testInfo)` in `afterEach`.
+- Find elements the way a user would: `getByRole`, `getByLabel`, `getByText` first. Where an
+  element has no user-facing handle, add a kebab-case `data-testid` to the product component
+  (inert; only the ids the specs use) and use `getByTestId`. Never CSS classes. A
+  DOM-side `elementFromPoint` check uses `closest('[data-testid="…"]')`.
+- `handle.measure(locator)` takes a Playwright `Locator`.
+- Never import from `src/` in specs or the harness. State expected values from the
+  requirement in the test (a named constant with a one-line comment saying where it comes
+  from). Exception: `e2e/fixtures/__tests__/reputation-fixture.test.ts` validates the
+  fixture with the app's real parsers and `LATEST_VERSION`, so it fails when a new migration
+  lands until the fixture is updated.
+
+## Looking around
+
+To see or measure the real app, write a throwaway spec in `e2e/scratch/` (gitignored; never
+commit it), using the same helpers: `handle.shot(name)` attaches screenshots to the report and
+`console.log(await handle.measure(locator))` prints numbers. Run it with `npm run e2e:scratch`
+and view the report with `npm run e2e:report`. Scratch specs never run in `npm run e2e` or
+`npm run e2e:baseline`, and their shots are never compared with or recorded as baselines.
 
 ## Visual-change workflow
 
@@ -50,8 +65,8 @@ Copy `e2e/specs/reputation-numeric.spec.ts`:
    that it was new. It becomes a checkpoint at the next task's baseline.
 6. Add a "Visual changes" section to the PR: each changed screenshot (name, expected or not,
    one line why) or "none", plus any new screenshots, with the command that reproduces the
-   report: `npm run e2e -- -g "<titles>" --reporter=html`. The report is
-   written to `playwright-report/` (gitignored); view it with `npx playwright show-report`.
+   report: `npm run e2e -- -g "<titles>"` then `npm run e2e:report`. Every run writes the report to
+   `playwright-report/` (gitignored) and never opens it.
 7. When the task is done, delete `e2e/output/baseline/`, so a later plain `npm run e2e`
    doesn't compare against stale baselines.
 
@@ -62,11 +77,11 @@ Copy `e2e/specs/reputation-numeric.spec.ts`:
 - Baselines are only valid on the machine that recorded them: fonts and rendering differ
   between Linux and Windows.
 - Coverage is the screenshots the specs take. New UI work adds or extends a spec that calls
-  `handle.shot()`; an explore script alone gives no comparison.
+  `handle.shot()`; a scratch spec gives no committed comparison.
 - Baselines are stored per spec file (`e2e/output/baseline/<spec file>/<name>.png`), so a
   shot name only has to be unique within its spec.
 
 ## Pointers
 
-- `run-app` skill: commands, explore scripts, fixtures, gotchas.
+- `run-app` skill: commands, fixtures, gotchas.
 - `e2e/specs/reputation-numeric.spec.ts`: the spec template.

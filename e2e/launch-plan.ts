@@ -38,6 +38,10 @@ export function needsBuild({ newestSourceMtimeMs, builtMtimesMs }: NeedsBuildInp
 /** Where baseline screenshots are recorded, relative to the repo root. */
 export const BASELINE_DIR = 'e2e/output/baseline';
 
+/** Playwright projects: committed specs, and the gitignored throwaway specs agents write to look around. */
+export const SPECS_PROJECT = 'specs';
+export const SCRATCH_PROJECT = 'scratch';
+
 export interface ScreenshotDecisionInput {
   baselineExists: boolean;
   /** Whether any baselines have been recorded for this run. */
