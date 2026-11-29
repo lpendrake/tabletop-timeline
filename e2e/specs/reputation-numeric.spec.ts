@@ -243,3 +243,23 @@ test('holder picker list draws above the rows', async () => {
     await expect(dropdown()).toHaveCount(0);
   }
 });
+
+test('last change dates are not cut off at the default column width', async () => {
+  const fits = await rows()
+    .getByTestId('numeric-row-cell-last')
+    .evaluateAll((els) =>
+      els.map((el) => ({
+        text: el.textContent ?? '',
+        content: el.scrollWidth,
+        shown: el.clientWidth,
+      })),
+    );
+  expect(fits.length).toBeGreaterThan(0);
+  // The fixture's widest Golarion case: a set to the track's lowest value (the widest amount) and a two-digit day in the widest month.
+  expect(fits.map((f) => f.text)).toContain('= −50 31 Lamashan 4725');
+  for (const f of fits) {
+    expect(f.content, `"${f.text}" needs ${f.content}px of ${f.shown}px`).toBeLessThanOrEqual(
+      f.shown,
+    );
+  }
+});

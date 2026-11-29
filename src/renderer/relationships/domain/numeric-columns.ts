@@ -1,7 +1,8 @@
 /**
  * The numeric tab's info-panel columns: their order, titles, pixel widths and resize arithmetic.
  *
- * Limits keep content legible: entries fits the boxed `▸ 999`, last change fits a short date,
+ * Limits keep content legible: entries fits the boxed `▸ 999`, last change fits the widest
+ * 4-digit-year date in the built-in calendars (`= −50 31 September 4725`, in the bundled Inter font),
  * name can grow for long entity names, band fits a one-word label, value fits a signed number.
  * The drag handle is fixed and not part of this model.
  */
@@ -26,7 +27,7 @@ export const KEY_RESIZE_STEP = 8;
 
 export const DEFAULT_COLUMN_WIDTHS: ColumnWidths = {
   entries: 56,
-  last: 170,
+  last: 208,
   name: 180,
   band: 96,
   value: 56,
@@ -79,7 +80,7 @@ export function visibleColumns(hasBands: boolean): readonly NumericColumn[] {
   return hasBands ? COLUMN_ORDER : COLUMN_ORDER.filter((column) => column !== 'band');
 }
 
-/** The CSS `grid-template-columns` of the visible columns, e.g. `56px 170px 180px 96px 56px`. */
+/** The CSS `grid-template-columns` of the visible columns, e.g. `56px 208px 180px 96px 56px`. */
 export function columnTemplate(widths: ColumnWidths, hasBands: boolean): string {
   return visibleColumns(hasBands)
     .map((column) => `${widths[column]}px`)

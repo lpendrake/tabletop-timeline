@@ -1091,7 +1091,7 @@ describe('NumericTab', () => {
     render(pf2eProps({ widths }));
     const tab = $('.rel-num-tab');
     expect(tab.style.getPropertyValue('--rel-num-template')).toBe(columnTemplate(widths, true));
-    expect(tab.style.getPropertyValue('--rel-num-template')).toBe('56px 170px 260px 120px 56px');
+    expect(tab.style.getPropertyValue('--rel-num-template')).toBe('56px 208px 260px 120px 56px');
     expect(tab.contains($('.rel-num-header .rel-num-left'))).toBe(true);
     expect(tab.contains($('.rel-num-row .rel-num-left'))).toBe(true);
 
