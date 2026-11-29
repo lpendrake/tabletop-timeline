@@ -6,13 +6,16 @@ description: Use this repo skill (instead of the generic built-in run skill) whe
 # Run the Real App
 
 Unit tests (vitest + happy-dom) cannot see CSS or layout. Specs assert **measurements**,
-never pixel diffs.
+never pixel diffs; screenshots compared against baselines you recorded flag what changed.
 
 ## Commands
 
 - `npm run e2e:doctor` — run first. Ready = no check failed (Linux-only checks are skipped
   on Windows/macOS), including a trial launch. A failing check prints the exact fix.
 - `npm run e2e` — all specs in `e2e/specs/`. One spec: `npm run e2e -- -g "<title>"`.
+- `npm run e2e:baseline` — record screenshots of the current UI (run before changing it).
+  After the change, `npm run e2e` fails exactly the screenshots that changed; images are in
+  `e2e/output/test-results/`. Workflow, rules and the HTML report: `e2e/AGENTS.md`.
 - `npm run app:explore -- --fixture <name> [--script <file.ts>] [--size WxH] [--out <dir>]`
   — launch on a fixture, run the script (default: one screenshot of the campaign list),
   write to `e2e/output/explore/<fixture>-<timestamp>/` (gitignored) unless `--out` is given.

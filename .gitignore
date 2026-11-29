@@ -15,3 +15,4 @@ release/
 
 # end-to-end run artefacts (screenshots, Playwright results)
 e2e/output/
+playwright-report/

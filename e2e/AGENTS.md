@@ -1,0 +1,62 @@
+# `e2e/` — Real-App Specs and Visual-Change Detection
+
+Playwright specs that drive the real Electron app (`e2e/specs/`), plus the harness they share
+(`launch.ts`, `explore.ts`, `doctor.ts`). Commands, explore scripts and fixtures are in the
+`run-app` skill.
+
+## Principles
+
+- Specs assert **measurements and behaviour**. Screenshots are evidence and visual
+  checkpoints; they are never committed. Baselines and results live in the gitignored
+  `e2e/output/`.
+- `handle.shot(name)` always writes `<outputDir>/<name>.png`. Inside a test it also attaches
+  the image to the test report and compares it with its baseline
+  (`expect.soft(page).toHaveScreenshot`) when one exists or the run is recording baselines.
+  With no baselines recorded nothing is compared and nothing is printed, so a plain
+  `npm run e2e` is unaffected.
+- The comparison is soft: one changed screenshot does not stop the test's other assertions,
+  and every changed screenshot is reported in one run.
+- A shot with no baseline, in a run that has baselines, is new: it is not compared, and the
+  run prints `e2e: new screenshot <spec file>/<name> has no baseline — not compared` and
+  annotates the test `new-screenshot`.
+- `handle.failureShot(testInfo)` writes and attaches `failed-<test title>.png`. It is never
+  compared or recorded.
+- Explore scripts (`npm run app:explore`) never compare. Visual-change detection needs a
+  spec that calls `handle.shot()` inside a test; explore is for looking around.
+
+## Visual-change workflow
+
+1. Before changing anything, run `npm run e2e:baseline`, unfiltered: it deletes
+   `e2e/output/baseline/` and records every `shot()` call against the current UI, so a
+   filtered run would leave only a subset recorded.
+2. Make the change.
+3. Run `npm run e2e`. A failed `toHaveScreenshot(<name>.png)` check is exactly a screenshot
+   that changed; measurement assertions still run.
+4. Account for every changed screenshot. Expected: open
+   `e2e/output/test-results/**/<name>-actual.png` and confirm it shows the intended change.
+   Unexpected: open the `-expected`, `-actual` and `-diff` images beside it to see what moved,
+   then fix it or explain it in the PR.
+5. Open every new screenshot (`e2e/output/<spec>/<name>.png`) to check it, and say in the PR
+   that it was new. It becomes a checkpoint at the next task's baseline.
+6. List the visual changes in the PR (name, expected or not, one line why) with the command
+   that reproduces the report: `npm run e2e -- -g "<titles>" --reporter=html`. The report is
+   written to `playwright-report/` (gitignored); view it with `npx playwright show-report`.
+7. When the task is done, delete `e2e/output/baseline/`, so a later plain `npm run e2e`
+   doesn't compare against stale baselines.
+
+## Rules
+
+- Never re-record baselines mid-task, to make a difference go away or to include a new shot.
+  Re-record only at the start of a new task.
+- Baselines are only valid on the machine that recorded them: fonts and rendering differ
+  between Linux and Windows.
+- Coverage is the screenshots the specs take. New UI work adds or extends a spec that calls
+  `handle.shot()` at the states that matter (hover, open popups, scrolled, edges).
+- Baselines are stored per spec file (`e2e/output/baseline/<spec file>/<name>.png`), so a
+  shot name only has to be unique within its spec.
+
+## Pointers
+
+- `run-app` skill: commands, explore scripts, fixtures, gotchas.
+- `e2e/specs/reputation-numeric.spec.ts`: the spec template (one `launchApp` per file,
+  measurements, `shot()` checkpoints, failure screenshot in `afterEach`).

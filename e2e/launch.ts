@@ -1,4 +1,11 @@
-import { _electron, type ElectronApplication, type Page } from '@playwright/test';
+import {
+  _electron,
+  expect,
+  test,
+  type ElectronApplication,
+  type Page,
+  type TestInfo,
+} from '@playwright/test';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, statSync } from 'node:fs';
 import { rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -7,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { RENDERER_ENV_DIST, RENDERER_ENV_VAR } from '../src/main/renderer-source.js';
 import { VIEW_SHORTCUT_KEYS } from '../src/renderer/relationships/domain/view-shortcut.js';
 import type { ViewType } from '../src/renderer/components/footer.js';
-import { needsBuild } from './launch-plan.js';
+import { BASELINE_DIR, decideScreenshot, needsBuild } from './launch-plan.js';
 import { spawnCommandSync } from './spawn-command.js';
 
 export interface Measurement {
@@ -53,6 +60,8 @@ export interface AppHandle {
   openCampaign(name: string): Promise<void>;
   goToView(view: AppView): Promise<void>;
   shot(name: string): Promise<string>;
+  /** Writes and attaches `failed-<test title>.png`; never compared or recorded as a baseline. */
+  failureShot(testInfo: TestInfo): Promise<string>;
   /**
    * Waits for at least one match to be attached, then reports every match. To assert that
    * nothing matches, use `expect(locator).toHaveCount(0)` instead.
@@ -175,6 +184,18 @@ export async function launchApp(options: LaunchOptions): Promise<AppHandle> {
         const file = path.join(outputDir, `${name}.png`);
         mkdirSync(path.dirname(file), { recursive: true });
         await page.screenshot({ path: file });
+        await checkAgainstBaseline(page, name, file);
+        return file;
+      },
+      async failureShot(testInfo) {
+        const slug = testInfo.title
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '');
+        const file = path.join(outputDir, `failed-${slug}.png`);
+        mkdirSync(path.dirname(file), { recursive: true });
+        await page.screenshot({ path: file });
+        await testInfo.attach(`failed-${slug}`, { path: file, contentType: 'image/png' });
         return file;
       },
       async measure(selector) {
@@ -220,6 +241,30 @@ export async function launchApp(options: LaunchOptions): Promise<AppHandle> {
     await app?.close().catch(() => undefined);
     await removeTempDir(tempDir);
     throw error;
+  }
+}
+
+/** Inside a Playwright test: attaches the screenshot to the report and compares it to its baseline. */
+async function checkAgainstBaseline(page: Page, name: string, file: string): Promise<void> {
+  let testInfo: TestInfo;
+  try {
+    testInfo = test.info();
+  } catch {
+    return; // Outside a test (explore scripts) the file is all there is.
+  }
+  await testInfo.attach(name, { path: file, contentType: 'image/png' });
+  const snapshotName = `${name}.png`;
+  const decision = decideScreenshot({
+    baselineExists: existsSync(testInfo.snapshotPath(snapshotName, { kind: 'screenshot' })),
+    baselinesRecorded: existsSync(path.join(REPO_ROOT, BASELINE_DIR)),
+    updateSnapshots: testInfo.config.updateSnapshots,
+  });
+  if (decision === 'compare') {
+    await expect.soft(page).toHaveScreenshot(snapshotName);
+  } else if (decision === 'new') {
+    const spec = path.basename(testInfo.file);
+    console.log(`e2e: new screenshot ${spec}/${name} has no baseline — not compared`);
+    testInfo.annotations.push({ type: 'new-screenshot', description: name });
   }
 }
 

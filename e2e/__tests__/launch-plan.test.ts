@@ -1,5 +1,52 @@
 import { describe, it, expect } from 'vitest';
-import { displayCommand, needsBuild, quoteForWindowsShell } from '../launch-plan.js';
+import {
+  displayCommand,
+  needsBuild,
+  quoteForWindowsShell,
+  decideScreenshot,
+} from '../launch-plan.js';
+
+describe('decideScreenshot', () => {
+  it('compares a screenshot only when a baseline exists or baselines are being recorded', () => {
+    expect(
+      decideScreenshot({
+        baselineExists: true,
+        baselinesRecorded: true,
+        updateSnapshots: 'missing',
+      }),
+    ).toBe('compare');
+    expect(
+      decideScreenshot({ baselineExists: false, baselinesRecorded: false, updateSnapshots: 'all' }),
+    ).toBe('compare');
+  });
+
+  it('reports a screenshot with no baseline as new when other baselines exist', () => {
+    expect(
+      decideScreenshot({
+        baselineExists: false,
+        baselinesRecorded: true,
+        updateSnapshots: 'missing',
+      }),
+    ).toBe('new');
+  });
+
+  it('stays silent when no baselines have been recorded', () => {
+    expect(
+      decideScreenshot({
+        baselineExists: false,
+        baselinesRecorded: false,
+        updateSnapshots: 'missing',
+      }),
+    ).toBe('skip');
+    expect(
+      decideScreenshot({
+        baselineExists: false,
+        baselinesRecorded: false,
+        updateSnapshots: 'none',
+      }),
+    ).toBe('skip');
+  });
+});
 
 describe('displayCommand', () => {
   const command = ['playwright', 'test'];

@@ -34,3 +34,29 @@ export interface NeedsBuildInput {
 export function needsBuild({ newestSourceMtimeMs, builtMtimesMs }: NeedsBuildInput): boolean {
   return builtMtimesMs.some((mtime) => mtime === null || mtime < newestSourceMtimeMs);
 }
+
+/** Where baseline screenshots are recorded, relative to the repo root. */
+export const BASELINE_DIR = 'e2e/output/baseline';
+
+export interface ScreenshotDecisionInput {
+  baselineExists: boolean;
+  /** Whether any baselines have been recorded for this run. */
+  baselinesRecorded: boolean;
+  /** Playwright's `updateSnapshots` setting for the run. */
+  updateSnapshots: 'all' | 'changed' | 'missing' | 'none';
+}
+
+/**
+ * 'compare': a baseline exists, or the run is recording baselines.
+ * 'new': the run compares against recorded baselines but this screenshot has none, so it is
+ * reported rather than silently passed.
+ * 'skip': no baselines at all, so ordinary runs never fail on or mention screenshots.
+ */
+export function decideScreenshot({
+  baselineExists,
+  baselinesRecorded,
+  updateSnapshots,
+}: ScreenshotDecisionInput): 'compare' | 'new' | 'skip' {
+  if (baselineExists || updateSnapshots === 'all') return 'compare';
+  return baselinesRecorded ? 'new' : 'skip';
+}

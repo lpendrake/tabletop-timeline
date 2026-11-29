@@ -117,7 +117,7 @@ Before executing, show the user the plan in exactly this structure
 |---|---|
 ## Risks
 ## Verification
-UI tickets: the run-app step (Phase 5), which view and fixture, and what the screenshots and measurements must show.
+The screenshots expected to change (names), or "none". UI tickets also: the run-app step (Phase 5), which view and fixture, and what the screenshots and measurements must show.
 ```
 
 Rules for the plan:
@@ -129,7 +129,6 @@ Rules for the plan:
   (same columns).
 - Every issue acceptance criterion maps to at least one task, or is
   marked as dropped with the user's agreement.
-- For tickets that change what the user sees, **Verification** names the run-app step.
 - Each task's model, files and risks go inside the template above (the
   **Technical details** line and **Risks**), not in a separate list.
 
@@ -143,6 +142,13 @@ ask permission at every step.
 
 1. Create a feature branch off `main`: `git checkout -b <branch-name>`
 2. Ensure `npm install` has been run (pre-commit hooks need it).
+3. Run `npm run e2e:baseline` before launching batch 1, for every ticket,
+   not only UI ones: the point is to catch unintended changes. The baselines
+   live in the main checkout's gitignored `e2e/output/` and persist across
+   batches; never re-record them mid-task (see `e2e/AGENTS.md`). If
+   `npm run e2e:doctor` isn't ready, tell the user what failed (with
+   doctor's fix line) and let them decide how to proceed; never call the
+   result verified.
 
 ### Launch a batch
 
@@ -188,7 +194,9 @@ table format is defined in Phase 2 (*Present the plan*).
 **UI tasks** — where layout matters (positioning, sizing, fonts,
 overlays, z-order), the task includes an e2e spec in `e2e/specs/` or an
 explore script in `e2e/explore-scripts/` (see the `run-app` skill),
-since unit tests can't see CSS. The orchestrator runs it in Phase 5.
+since unit tests can't see CSS. Visual-change detection needs a spec
+(`handle.shot()` inside a test): an explore script alone gives no
+comparison. The orchestrator runs it in Phase 5.
 
 **Don't include**:
 - Instructions about other tasks (the agent doesn't need to know)
@@ -336,26 +344,29 @@ When a cherry-pick does conflict:
    kept, the intended final state, and "resolve the conflict markers,
    run `npm test`, commit." Review the result; re-prompt if wrong.
 
-### Verify UI in the real app (REQUIRED for tickets that change UI)
+### Verify in the real app (REQUIRED for every ticket; extra steps for UI)
 
-Run this step ONCE, after the batch that wires the view is merged and
-`npm test` passes (not after every batch). Phase 6 starts only after it
-passes. You run commands and read output yourself; you write no code.
+Run this step ONCE, after all batches are merged and `npm test` passes.
+Phase 6 starts only after it passes. You run commands and read images and
+output yourself; you write no code.
 
 1. `npm run e2e:doctor` — must report ready. If it cannot get there, tell
-   the user what failed, with doctor's fix line. Never skip this step
-   silently or call the UI verified.
-2. `npm run e2e` — all specs pass.
-3. Run the explore script or spec the UI task delivered:
+   the user what failed (with doctor's fix line) and let them decide how
+   to proceed; never call the result verified.
+2. `npm run e2e` in the main checkout — every measurement assertion
+   passes. Each failed `toHaveScreenshot(<name>.png)` is a changed screenshot.
+3. Account for every changed screenshot as in `e2e/AGENTS.md`: open its
+   `-actual` image (and `-expected`/`-diff` when unexpected) and compare
+   with the plan's Verification line. Unexpected changes go back to an
+   implementation agent with the screenshot name and what moved.
+4. UI tickets also run the explore script or spec the UI task delivered:
    `npm run app:explore -- --fixture <name> --script <file>` (or the new
    spec via `npm run e2e`). If none was delivered, send a task to an
-   implementation agent to write one.
-4. Read the screenshots and check `measurements.json` against the
-   ticket's intent.
+   implementation agent to write one. Read the screenshots and check
+   `measurements.json` against the ticket's intent.
 
-Problems go back to an implementation agent with the screenshot path
-and the measurement that is wrong. Re-run this step after the fix.
-Don't ship UI work that only passed unit tests.
+Re-run this step after any fix. Don't ship UI work that only passed unit
+tests.
 
 ## Phase 6: Ship
 
@@ -365,9 +376,15 @@ Don't ship UI work that only passed unit tests.
    ```
 
 2. **Create the PR** with a summary covering all sub-tasks. Reference
-   all closed issues. Use the PR template.
+   all closed issues. Use the PR template. Include a "Visual changes"
+   section: each changed screenshot (name, expected or not, one line why),
+   or "none", plus any new screenshots, and the report command from
+   `e2e/AGENTS.md`.
 
-3. **Subscribe to PR activity** so you can respond to CI failures
+3. Once the visual changes are accounted for and listed in the PR, delete
+   `e2e/output/baseline/` in the main checkout.
+
+4. **Subscribe to PR activity** so you can respond to CI failures
    and review comments.
 
 ---
@@ -388,8 +405,10 @@ Don't ship UI work that only passed unit tests.
 4. **Keep the user informed.** State what you're doing at each phase
    transition. Report batch progress. Flag risks early.
 
-5. **Verify UI in the real app.** Tickets that change UI run the Phase 5
-   run-app step before Phase 6; never ship UI on unit tests alone.
+5. **Verify in the real app.** Record baselines before batch 1; run the
+   Phase 5 step before Phase 6 and account for every changed screenshot.
+   Never re-record baselines to make a difference go away, and never ship
+   UI on unit tests alone.
 
 6. **One PR per orchestration.** The whole point is unified review.
    Don't split into multiple PRs unless the user asks.

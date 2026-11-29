@@ -46,12 +46,8 @@ test.beforeEach(async () => {
 
 test.afterEach(async ({}, testInfo: TestInfo) => {
   if (testInfo.status === testInfo.expectedStatus) return;
-  const slug = testInfo.title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
   try {
-    await handle.shot(`failed-${slug}`);
+    await handle.failureShot(testInfo);
   } catch (error) {
     console.warn(`Could not take the failure screenshot for "${testInfo.title}":`, error);
   }
