@@ -553,7 +553,7 @@ export function EventEditorModal({
           if (e.target === e.currentTarget && !isBusy) requestClose();
         }}
       >
-        <div className="event-editor-modal">
+        <div className="event-editor-modal" data-testid="event-editor-modal">
           {/* Loading / load-error */}
           {loadState === 'loading' && <div className="event-editor-loading">Loading…</div>}
           {loadState === 'load-error' && (

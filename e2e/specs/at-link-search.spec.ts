@@ -1,0 +1,243 @@
+import { test, expect, type Locator, type TestInfo } from '@playwright/test';
+import { launchApp, type AppHandle } from '../launch.js';
+
+const TOLERANCE = 1;
+// e2e/fixtures/reputation/notes/npcs/old-marta.md: the note tree lists notes by file name.
+const NOTE_FILE = 'old-marta';
+// e2e/fixtures/reputation/timeline/4726-122-a-last-vigil.md: the event whose editor test 4 opens.
+const EVENT_TITLE = 'A Last Vigil';
+// e2e/fixtures/reputation/notes/npcs/quill-the-scribe.md: the only linkable item matching QUILL_QUERY.
+const QUILL_TITLE = 'Quill the Scribe';
+const QUILL_ID = 'qs01';
+const QUILL_QUERY = 'quill the';
+// e2e/fixtures/reputation/notes/npcs/tamsin-reeve.md: a note title that matches TAMSIN_QUERY.
+const TAMSIN_QUERY = 'tam';
+// Issue #269: a `/` after text containing an `@` still opens the editor's `/` menu.
+const EMAIL_ADDRESS = 'me@example.com';
+const EMAIL_LINE = `${EMAIL_ADDRESS} /`;
+
+let handle: AppHandle;
+
+// The editor being typed into: the notes editor, or the one inside the event editor modal (the
+// timeline keeps a read-only peek editor mounted beside it).
+let editorScope: 'notes' | 'event-modal' = 'notes';
+const editorText = (): Locator =>
+  (editorScope === 'event-modal'
+    ? handle.page.getByTestId('event-editor-modal')
+    : handle.page.getByTestId('notes-view')
+  )
+    .getByTestId('markdown-editor')
+    .getByRole('textbox');
+const menu = (): Locator => handle.page.getByRole('menu');
+const eventModal = (): Locator => handle.page.getByTestId('event-editor-modal');
+
+test.beforeAll(async () => {
+  handle = await launchApp({
+    fixture: 'reputation',
+    outputDir: 'e2e/output/at-link-search',
+  });
+  await handle.openCampaign('Reputation Fixture');
+});
+
+test.afterAll(async () => {
+  await handle?.close();
+});
+
+// A failed test can leave a menu or the event editor modal open; start every test clean.
+test.beforeEach(async () => {
+  for (let presses = 0; presses < 3 && (await menu().count()) > 0; presses++) {
+    await handle.page.keyboard.press('Escape');
+  }
+  if ((await eventModal().count()) > 0) {
+    await eventModal().getByRole('button', { name: 'Close' }).click();
+    await expect(eventModal()).toHaveCount(0);
+  }
+});
+
+test.afterEach(async ({}, testInfo: TestInfo) => {
+  if (testInfo.status === testInfo.expectedStatus) return;
+  try {
+    await handle.failureShot(testInfo);
+  } catch (error) {
+    console.warn(`Could not take the failure screenshot for "${testInfo.title}":`, error);
+  }
+});
+
+async function openNote(): Promise<void> {
+  const { page } = handle;
+  editorScope = 'notes';
+  await handle.goToView('notes');
+  const noteButton = page.getByRole('button', { name: NOTE_FILE });
+  if ((await noteButton.count()) === 0) {
+    await page.getByText('npcs/', { exact: true }).click();
+  }
+  await noteButton.click();
+  await expect(editorText()).toBeVisible();
+}
+
+async function openEventEditor(): Promise<void> {
+  editorScope = 'event-modal';
+  await handle.goToView('timeline');
+  const card = handle.page.getByTestId('event-card').filter({ hasText: EVENT_TITLE });
+  await card.click();
+  await card.getByRole('button', { name: 'Edit' }).click();
+  await expect(eventModal()).toBeVisible();
+  await expect(editorText()).toBeVisible();
+}
+
+/** Puts the caret on a fresh empty line at the end of the document. */
+async function startFreshLine(): Promise<void> {
+  await editorText().click();
+  await handle.page.keyboard.press('Control+End');
+  await handle.page.keyboard.press('Enter');
+}
+
+/**
+ * Deletes the fresh line (its text and the line break before it, whether or not it is empty) so
+ * the document is as it was. The fresh line is always the last one.
+ */
+async function clearFreshLine(): Promise<void> {
+  await editorText().focus();
+  await handle.page.keyboard.press('Control+End');
+  await handle.page.keyboard.press('Shift+Home');
+  await handle.page.keyboard.press('Shift+ArrowLeft');
+  await handle.page.keyboard.press('Backspace');
+}
+
+/** The text the editor shows, read from its content element: includes link-label widget text. */
+async function editorVisibleText(): Promise<string> {
+  return editorText().evaluate((el) => el.textContent ?? '');
+}
+
+/** The bottom edge of the drawn caret (the text line being typed on), in viewport coordinates. */
+async function caretBottom(): Promise<number> {
+  // The drawn caret is read by class, scoped to the editor under test: a selection rect on an
+  // empty line is zero-size.
+  return editorText()
+    .locator('xpath=ancestor::*[@data-testid="markdown-editor"]')
+    .evaluate((host) => {
+      const caret = host.querySelector('.cm-cursor');
+      if (!caret) throw new Error('no drawn caret');
+      return caret.getBoundingClientRect().bottom;
+    });
+}
+
+test('typing @ in a note opens the link search below the caret without adding @ to the text', async () => {
+  await openNote();
+  const original = await editorVisibleText();
+  await startFreshLine();
+  const before = await editorVisibleText();
+
+  await handle.page.keyboard.type('@');
+  await expect(menu()).toBeVisible();
+  await expect(menu().getByRole('menuitem', { name: QUILL_TITLE })).toBeVisible();
+  await handle.shot('at-popup-note');
+
+  const [popup] = await handle.measure(menu());
+  const caretBottomY = await caretBottom();
+  expect(
+    popup.box.y,
+    `popup top ${popup.box.y} vs caret bottom ${caretBottomY}`,
+  ).toBeGreaterThanOrEqual(caretBottomY - TOLERANCE);
+  expect(
+    popup.box.y + popup.box.height,
+    `popup bottom ${popup.box.y + popup.box.height} vs window height ${handle.size.height}`,
+  ).toBeLessThanOrEqual(handle.size.height + TOLERANCE);
+  expect(await editorVisibleText()).toBe(before);
+
+  await handle.page.keyboard.press('Backspace');
+  await expect(menu()).toHaveCount(0);
+  await clearFreshLine();
+  expect(await editorVisibleText()).toBe(original);
+});
+
+test('typing a name filters the list and Enter inserts a link to that note', async () => {
+  await openNote();
+  const original = await editorVisibleText();
+  await startFreshLine();
+
+  await handle.page.keyboard.press('@');
+  await expect(menu()).toBeVisible();
+  const allCount = await menu().getByRole('menuitem').count();
+  expect(allCount).toBeGreaterThan(1);
+
+  await handle.page.keyboard.type(QUILL_QUERY);
+  await expect(menu().getByRole('menuitem')).toHaveCount(1);
+  await expect(menu().getByRole('menuitem', { name: QUILL_TITLE })).toBeVisible();
+  await handle.shot('at-popup-filtered');
+
+  await handle.page.keyboard.press('Enter');
+  await expect(menu()).toHaveCount(0);
+  expect(await editorVisibleText()).toContain(`[[${QUILL_ID}]]`);
+  await clearFreshLine();
+  expect(await editorVisibleText()).toBe(original);
+});
+
+test('Escape leaves @ and the typed text with only the typed text selected', async () => {
+  await openNote();
+  const original = await editorVisibleText();
+  await startFreshLine();
+
+  await handle.page.keyboard.press('@');
+  await expect(menu()).toBeVisible();
+  await handle.page.keyboard.type(TAMSIN_QUERY);
+  await expect(menu().getByRole('menuitem')).not.toHaveCount(0);
+  await handle.page.keyboard.press('Escape');
+
+  await expect(menu()).toHaveCount(0);
+  expect(await editorVisibleText()).toContain(`@${TAMSIN_QUERY}`);
+  const selected = await handle.page.evaluate(() => window.getSelection()?.toString() ?? '');
+  expect(selected).toBe(TAMSIN_QUERY);
+  await handle.shot('at-escape-selected');
+
+  await handle.page.keyboard.press('Backspace');
+  await clearFreshLine();
+  expect(await editorVisibleText()).toBe(original);
+});
+
+test('in the event editor the link search draws above the modal and Escape keeps the modal open', async () => {
+  await openEventEditor();
+  const original = await editorVisibleText();
+  await startFreshLine();
+
+  await handle.page.keyboard.press('@');
+  await expect(menu()).toBeVisible();
+  await handle.shot('at-popup-event-editor');
+
+  const [popup] = await handle.measure(menu());
+  const hit = await handle.page.evaluate(
+    ({ x, y }) => {
+      const element = document.elementFromPoint(x, y);
+      return !!element?.closest('[role="menu"]');
+    },
+    { x: popup.box.x + popup.box.width / 2, y: popup.box.y + popup.box.height / 2 },
+  );
+  expect(hit, 'the popup centre is covered by something other than the popup').toBe(true);
+
+  await handle.page.keyboard.press('Escape');
+  await expect(menu()).toHaveCount(0);
+  await expect(eventModal()).toBeVisible();
+
+  await handle.page.keyboard.press('Backspace');
+  await clearFreshLine();
+  expect(await editorVisibleText()).toBe(original);
+  await handle.page.getByRole('button', { name: 'Close' }).click();
+  await expect(eventModal()).toHaveCount(0);
+});
+
+test('an email address earlier on the line does not stop / opening the editor menu', async () => {
+  await openNote();
+  const original = await editorVisibleText();
+  await startFreshLine();
+
+  await handle.page.keyboard.type(EMAIL_LINE);
+  await expect(menu()).toBeVisible();
+  await expect(menu().getByRole('menuitem', { name: 'Formatting' })).toBeVisible();
+  expect(await editorVisibleText()).toContain(EMAIL_ADDRESS);
+  await handle.shot('slash-menu-after-email');
+
+  await handle.page.keyboard.press('Escape');
+  await expect(menu()).toHaveCount(0);
+  await clearFreshLine();
+  expect(await editorVisibleText()).toBe(original);
+});

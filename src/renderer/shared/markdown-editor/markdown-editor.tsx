@@ -309,5 +309,7 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
     }
   }, [wikiLinksConfig?.entityLabels, isSourceMode]);
 
-  return <div ref={editorRef} className="markdown-editor-container" />;
+  return (
+    <div ref={editorRef} className="markdown-editor-container" data-testid="markdown-editor" />
+  );
 };

@@ -240,6 +240,7 @@ function CardItem({
 
   return (
     <div
+      data-testid="event-card"
       className={`event-card${card.isFuture ? ' is-future' : ''}${isExpanded ? ' is-expanded' : ''}`}
       data-filename={card.event.filename}
       style={

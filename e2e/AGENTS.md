@@ -34,6 +34,8 @@ Copy `e2e/specs/reputation-numeric.spec.ts`:
   element has no user-facing handle, add a kebab-case `data-testid` to the product component
   (inert; only the ids the specs use) and use `getByTestId`. Never CSS classes. A
   DOM-side `elementFromPoint` check uses `closest('[data-testid="…"]')`.
+  Exception: the drawn CodeMirror caret (`.cm-cursor`, scoped to the editor) may be read to
+  measure the caret line, because a selection rect on an empty line is zero-size.
 - `handle.measure(locator)` takes a Playwright `Locator`.
 - Never import from `src/` in specs or the harness. State expected values from the
   requirement in the test (a named constant with a one-line comment saying where it comes
