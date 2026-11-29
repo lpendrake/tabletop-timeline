@@ -37,7 +37,7 @@ export function RelationshipsView({
   const { activeTrack } = state;
 
   return (
-    <div className="rel-view">
+    <div className="rel-view" data-testid="relationships-view">
       <TopBar
         tabs={state.tabs}
         activeTrackId={state.activeTrackId}

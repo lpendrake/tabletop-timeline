@@ -758,7 +758,7 @@ export function TimelineView({
     <>
       <div
         ref={viewportRef}
-        data-timeline-viewport
+        data-testid="timeline-viewport"
         data-width={viewportSize.width}
         data-height={viewportSize.height}
         data-center={viewState.centerSeconds}

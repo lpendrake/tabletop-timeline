@@ -1,9 +1,10 @@
 /* The app's sans-serif stack, named once so elements mounted outside the app root can use it too. */
 :root {
-  --app-font: 'Inter', 'Segoe UI', sans-serif;
+  --app-font: 'Inter Variable', sans-serif;
 }
 
 body {
+  font-family: var(--app-font);
   margin: 0;
   padding: 0;
   background-color: var(--theme-background);
