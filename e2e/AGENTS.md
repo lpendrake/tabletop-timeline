@@ -24,6 +24,16 @@ Playwright specs that drive the real Electron app (`e2e/specs/`), plus the harne
 - Explore scripts (`npm run app:explore`) never compare. Visual-change detection needs a
   spec that calls `handle.shot()` inside a test; explore is for looking around.
 
+## Writing a spec
+
+Copy `e2e/specs/reputation-numeric.spec.ts`:
+
+- One `launchApp` per file, in `beforeAll`.
+- Take the window size from `handle.size`; compare with ±1 px tolerance.
+- Assert absence with `expect(locator).toHaveCount(0)`.
+- Call `handle.shot()` at the states that matter (hover, open popups, scrolled, edges).
+- Call `handle.failureShot(testInfo)` in `afterEach`.
+
 ## Visual-change workflow
 
 1. Before changing anything, run `npm run e2e:baseline`, unfiltered: it deletes
@@ -38,8 +48,9 @@ Playwright specs that drive the real Electron app (`e2e/specs/`), plus the harne
    then fix it or explain it in the PR.
 5. Open every new screenshot (`e2e/output/<spec>/<name>.png`) to check it, and say in the PR
    that it was new. It becomes a checkpoint at the next task's baseline.
-6. List the visual changes in the PR (name, expected or not, one line why) with the command
-   that reproduces the report: `npm run e2e -- -g "<titles>" --reporter=html`. The report is
+6. Add a "Visual changes" section to the PR: each changed screenshot (name, expected or not,
+   one line why) or "none", plus any new screenshots, with the command that reproduces the
+   report: `npm run e2e -- -g "<titles>" --reporter=html`. The report is
    written to `playwright-report/` (gitignored); view it with `npx playwright show-report`.
 7. When the task is done, delete `e2e/output/baseline/`, so a later plain `npm run e2e`
    doesn't compare against stale baselines.
@@ -51,12 +62,11 @@ Playwright specs that drive the real Electron app (`e2e/specs/`), plus the harne
 - Baselines are only valid on the machine that recorded them: fonts and rendering differ
   between Linux and Windows.
 - Coverage is the screenshots the specs take. New UI work adds or extends a spec that calls
-  `handle.shot()` at the states that matter (hover, open popups, scrolled, edges).
+  `handle.shot()`; an explore script alone gives no comparison.
 - Baselines are stored per spec file (`e2e/output/baseline/<spec file>/<name>.png`), so a
   shot name only has to be unique within its spec.
 
 ## Pointers
 
 - `run-app` skill: commands, explore scripts, fixtures, gotchas.
-- `e2e/specs/reputation-numeric.spec.ts`: the spec template (one `launchApp` per file,
-  measurements, `shot()` checkpoints, failure screenshot in `afterEach`).
+- `e2e/specs/reputation-numeric.spec.ts`: the spec template.

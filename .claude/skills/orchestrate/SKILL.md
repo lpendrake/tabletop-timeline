@@ -117,7 +117,7 @@ Before executing, show the user the plan in exactly this structure
 |---|---|
 ## Risks
 ## Verification
-The screenshots expected to change (names), or "none". UI tickets also: the run-app step (Phase 5), which view and fixture, and what the screenshots and measurements must show.
+The screenshots expected to change (names), or "none". UI tickets also: which view and fixture the Phase 5 spec/explore check uses, and what the screenshots and measurements must show.
 ```
 
 Rules for the plan:
@@ -142,13 +142,10 @@ ask permission at every step.
 
 1. Create a feature branch off `main`: `git checkout -b <branch-name>`
 2. Ensure `npm install` has been run (pre-commit hooks need it).
-3. Run `npm run e2e:baseline` before launching batch 1, for every ticket,
-   not only UI ones: the point is to catch unintended changes. The baselines
-   live in the main checkout's gitignored `e2e/output/` and persist across
-   batches; never re-record them mid-task (see `e2e/AGENTS.md`). If
-   `npm run e2e:doctor` isn't ready, tell the user what failed (with
-   doctor's fix line) and let them decide how to proceed; never call the
-   result verified.
+3. Record baselines before launching batch 1, for every ticket, not only UI
+   ones, following `e2e/AGENTS.md`. If `npm run e2e:doctor` isn't ready,
+   tell the user what failed (with doctor's fix line) and let them decide
+   how to proceed; never call the result verified.
 
 ### Launch a batch
 
@@ -192,11 +189,8 @@ docs-only or config-only tasks, copy the **Checks** table instead. The
 table format is defined in Phase 2 (*Present the plan*).
 
 **UI tasks** — where layout matters (positioning, sizing, fonts,
-overlays, z-order), the task includes an e2e spec in `e2e/specs/` or an
-explore script in `e2e/explore-scripts/` (see the `run-app` skill),
-since unit tests can't see CSS. Visual-change detection needs a spec
-(`handle.shot()` inside a test): an explore script alone gives no
-comparison. The orchestrator runs it in Phase 5.
+overlays, z-order), the task delivers an e2e spec (see `e2e/AGENTS.md`),
+since unit tests can't see CSS. The orchestrator runs it in Phase 5.
 
 **Don't include**:
 - Instructions about other tasks (the agent doesn't need to know)
@@ -350,20 +344,14 @@ Run this step ONCE, after all batches are merged and `npm test` passes.
 Phase 6 starts only after it passes. You run commands and read images and
 output yourself; you write no code.
 
-1. `npm run e2e:doctor` — must report ready. If it cannot get there, tell
-   the user what failed (with doctor's fix line) and let them decide how
-   to proceed; never call the result verified.
-2. `npm run e2e` in the main checkout — every measurement assertion
-   passes. Each failed `toHaveScreenshot(<name>.png)` is a changed screenshot.
-3. Account for every changed screenshot as in `e2e/AGENTS.md`: open its
-   `-actual` image (and `-expected`/`-diff` when unexpected) and compare
-   with the plan's Verification line. Unexpected changes go back to an
-   implementation agent with the screenshot name and what moved.
-4. UI tickets also run the explore script or spec the UI task delivered:
-   `npm run app:explore -- --fixture <name> --script <file>` (or the new
-   spec via `npm run e2e`). If none was delivered, send a task to an
-   implementation agent to write one. Read the screenshots and check
-   `measurements.json` against the ticket's intent.
+1. Run the visual-change check per `e2e/AGENTS.md` in the main checkout,
+   comparing against the plan's Verification line. Doctor not ready: see
+   Setup. Unexpected changes go back to an implementation agent with the
+   screenshot name and what moved.
+2. UI tickets also run the spec or explore script the UI task delivered
+   (see the `run-app` skill). If none was delivered, send a task to an
+   implementation agent to write one. Check the results against the
+   ticket's intent.
 
 Re-run this step after any fix. Don't ship UI work that only passed unit
 tests.
@@ -376,13 +364,11 @@ tests.
    ```
 
 2. **Create the PR** with a summary covering all sub-tasks. Reference
-   all closed issues. Use the PR template. Include a "Visual changes"
-   section: each changed screenshot (name, expected or not, one line why),
-   or "none", plus any new screenshots, and the report command from
-   `e2e/AGENTS.md`.
+   all closed issues. Use the PR template. Include the "Visual changes"
+   section defined in `e2e/AGENTS.md`.
 
-3. Once the visual changes are accounted for and listed in the PR, delete
-   `e2e/output/baseline/` in the main checkout.
+3. Once the visual changes are listed in the PR, clean up baselines as
+   `e2e/AGENTS.md` says.
 
 4. **Subscribe to PR activity** so you can respond to CI failures
    and review comments.
@@ -405,10 +391,8 @@ tests.
 4. **Keep the user informed.** State what you're doing at each phase
    transition. Report batch progress. Flag risks early.
 
-5. **Verify in the real app.** Record baselines before batch 1; run the
-   Phase 5 step before Phase 6 and account for every changed screenshot.
-   Never re-record baselines to make a difference go away, and never ship
-   UI on unit tests alone.
+5. **Verify in the real app.** Follow `e2e/AGENTS.md`; never ship UI on
+   unit tests alone.
 
 6. **One PR per orchestration.** The whole point is unified review.
    Don't split into multiple PRs unless the user asks.
