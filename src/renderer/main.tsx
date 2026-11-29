@@ -1,5 +1,7 @@
 import { StrictMode } from 'react';
 import ReactDOM from 'react-dom/client';
+// Bundled app font (Inter, variable weight); its licence ships at src/assets/fonts/inter-license.txt.
+import '@fontsource-variable/inter';
 import { ThemeProvider } from './theme';
 import App from './app.tsx';
 import { ConfirmDialogProvider } from './shared/confirm-dialog/confirm-provider';
