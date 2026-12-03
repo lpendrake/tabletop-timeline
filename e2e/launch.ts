@@ -42,7 +42,7 @@ export interface LaunchOptions {
   fixture: string;
   /** Where `shot` writes screenshots; relative paths resolve against the repo root. */
   outputDir: string;
-  /** Content size of the window; defaults to 1000×700. */
+  /** Content size of the window; defaults to 1000×600. */
   size?: { width: number; height: number };
 }
 
@@ -73,7 +73,8 @@ export interface AppHandle {
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FIXTURES_DIR = path.join(REPO_ROOT, 'e2e', 'fixtures');
-const DEFAULT_SIZE = { width: 1000, height: 700 };
+// Must fit GitHub's macOS runner: its 1024×768 screen leaves about 642 px of content height.
+const DEFAULT_SIZE = { width: 1000, height: 600 };
 
 const BUILT_OUTPUTS = ['dist/index.html', 'dist/main/index.js', 'dist/preload/index.cjs'];
 const SOURCE_ROOTS = ['src', 'index.html', 'vite.config.ts', 'tsconfig.main.json', 'package.json'];

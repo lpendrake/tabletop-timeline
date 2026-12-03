@@ -41,7 +41,7 @@ readable without the app (format in root `AGENTS.md`).
 ## Gotchas
 
 - Under xvfb the window opens at 800×600; the harness sets the content size (default
-  1000×700; `size` in `launchApp` to change). `openCampaign` dismisses the "Campaign loaded" notice.
+  1000×600; `size` in `launchApp` to change). `openCampaign` dismisses the "Campaign loaded" notice.
 - F1/F2/F3 switch to Timeline/Notes/Relationships (`goToView` presses them).
 - Text widths differ between Linux and Windows fonts; compare elements to each other, never
   absolute text widths.
