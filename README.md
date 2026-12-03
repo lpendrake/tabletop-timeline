@@ -14,6 +14,32 @@ is linked via it's ID, which all entities have and is stable, surviving renames 
 It is further enhanced by Auto-Tagging, whereby any link added to an event tags that event with the linked entity,
 making them easily filterable on the timeline.
 
+## Installing
+
+### Windows
+
+Download `TableTop-Timeline-Installer.exe` from the newest release on the [Releases page](https://github.com/lpendrake/tabletop-timeline/releases) and run it.
+Updates install from inside the app.
+
+### macOS (Apple Silicon: M1 or later; Intel Macs aren't supported)
+
+1. Download `TableTop-Timeline-mac-arm64.dmg` from the **Assets** of the newest release on the [Releases page](https://github.com/lpendrake/tabletop-timeline/releases).
+2. Open it and drag TableTop Timeline into Applications.
+3. Open the app. macOS says Apple could not verify it; click **Done**.
+4. Open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**, authenticate, then click
+   **Open Anyway** again.
+
+The app isn't signed with an Apple Developer ID or notarized by Apple, so macOS asks once for each new version.
+
+**Updating on macOS:** when the app shows "Update available", **Open download page** opens that version's release page.
+Download the new `.dmg`, quit the app, drag the new one into Applications and choose **Replace**, then approve it again
+as in step 4. Your campaigns and settings are kept.
+
+### Building it yourself on a Mac
+
+Run `npm ci` then `npm run package:test`. This produces `release/mac-arm64/TableTop Timeline.app` and the `.dmg`.
+An app you built yourself opens without the Open Anyway step.
+
 ## Guiding Principles
 
 Simplicity, speed of action and speed of access to information, all supported by automation.

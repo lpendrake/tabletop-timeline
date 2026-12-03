@@ -41,12 +41,12 @@ readable without the app (format in root `AGENTS.md`).
 ## Gotchas
 
 - Under xvfb the window opens at 800×600; the harness sets the content size (default
-  1000×700; `size` in `launchApp` to change). `openCampaign` dismisses the "Campaign loaded" notice.
+  1000×600; `size` in `launchApp` to change). `openCampaign` dismisses the "Campaign loaded" notice.
 - F1/F2/F3 switch to Timeline/Notes/Relationships (`goToView` presses them).
 - Text widths differ between Linux and Windows fonts; compare elements to each other, never
   absolute text widths.
 - Never run `playwright install`; Electron needs no browsers. Electron downloads its binary
   lazily on first run: `node node_modules/electron/install.js` (doctor prints this).
 - `TT_RENDERER=dist` makes the unpackaged app load `dist/` (harness sets it). CI's `e2e`
-  job uploads `e2e/output/` as the `e2e-screenshots` artifact.
+  job uploads `e2e/output/` as the `e2e-screenshots-Windows` / `e2e-screenshots-macOS` artifacts.
 - Linux prerequisites: `scripts/setup-linux-e2e.sh` (run by the SessionStart hook in cloud sessions).

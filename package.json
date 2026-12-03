@@ -14,8 +14,8 @@
     "build:main": "npx tsc -p tsconfig.main.json",
     "package": "npm run build && electron-builder build -mwl",
     "package:win": "npm run build && electron-builder build -w",
-    "package:test": "npm run build && electron-builder build -w --publish never",
-    "package:publish": "npm run build && electron-builder build -w --publish always",
+    "package:test": "npm run build && electron-builder build --publish never",
+    "package:publish": "npm run build && electron-builder build --publish always",
     "rebuild:win": "taskkill /F /IM \"TableTop Timeline.exe\" /T /FI \"STATUS eq RUNNING\" & npm run package:win && start \"\" \"release/TableTop Timeline Installer.exe\"",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -58,6 +58,23 @@
       "target": "nsis",
       "icon": "src/assets/images/TTT.ico"
     },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "src/assets/images/TTT.png",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "notarize": false
+    },
+    "dmg": {
+      "artifactName": "${productName} mac ${arch}.${ext}"
+    },
     "nsis": {
       "artifactName": "${productName} Installer.${ext}",
       "oneClick": true,
@@ -84,6 +101,7 @@
     "chokidar": "4.0.1",
     "electron-updater": "6.3.9",
     "gray-matter": "4.0.3",
+    "js-yaml": "4.1.1",
     "react": "19.2.6",
     "react-dom": "19.2.6"
   },

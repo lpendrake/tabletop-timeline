@@ -1,11 +1,10 @@
 import { app, BrowserWindow, ipcMain, protocol, net } from 'electron';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import pkg from 'electron-updater';
-const { autoUpdater } = pkg;
 import { windowManager } from './windowManager.js';
 import { registerIpcHandlers } from './ipcHandlers.js';
 import { registerCalendarIpcHandlers } from './calendar-ipc-handlers.js';
+import { checkForUpdates, registerAppUpdates } from './app-update.js';
 import { FileWatcher } from './fileWatcher.js';
 import { getCampaignPath, setCampaignPath } from './campaign-state.js';
 import { CampaignLoader } from './campaign-loader.js';
@@ -33,8 +32,23 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 const fileWatcher = new FileWatcher();
+
+/** Forgets the open campaign: its path, its file watcher and its relationship data. */
+function closeCampaign(): void {
+  setCampaignPath(null);
+  fileWatcher.stop();
+  getRelationshipsStore().clear();
+}
+
 registerIpcHandlers();
 registerCalendarIpcHandlers();
+registerAppUpdates();
+
+/** Checking again for each new window lets a window reopened from the macOS Dock show the update notice. */
+function openMainWindow(): void {
+  windowManager.createMainWindow();
+  checkForUpdates();
+}
 
 app.whenReady().then(() => {
   // URL shape: notes-asset://current/notes/<folder>/assets/<file>
@@ -52,12 +66,12 @@ app.whenReady().then(() => {
     return net.fetch(pathToFileURL(resolved).href);
   });
 
-  const mainWindow = windowManager.createMainWindow();
+  openMainWindow();
 
   ipcMain.handle('campaign:open', async (event, campaignPath: string) => {
     const resolvedPath = path.resolve(campaignPath);
     setCampaignPath(resolvedPath);
-    await fileWatcher.start(campaignPath, mainWindow);
+    await fileWatcher.start(campaignPath, event.sender);
 
     let entityIndex: EntityIndexEntry[] = [];
     // Filled in by the entity-index scan below (one read per file) and
@@ -100,57 +114,26 @@ app.whenReady().then(() => {
       const messages = await loader.run(event.sender);
       return { success: true, entityIndex, messages };
     } catch (err) {
-      setCampaignPath(null);
-      fileWatcher.stop();
-      getRelationshipsStore().clear();
+      closeCampaign();
       const message = err instanceof Error ? err.message : String(err);
       return { success: false, error: message };
     }
   });
 
   ipcMain.handle('campaign:close', async () => {
-    setCampaignPath(null);
-    fileWatcher.stop();
-    getRelationshipsStore().clear();
+    closeCampaign();
     return true;
   });
 
-  autoUpdater.autoDownload = false;
-
-  autoUpdater.on('update-available', (info) => {
-    const notes =
-      typeof info.releaseNotes === 'string'
-        ? info.releaseNotes
-        : Array.isArray(info.releaseNotes)
-          ? (info.releaseNotes as { note: string }[]).map((r) => r.note).join('\n')
-          : '';
-    mainWindow.webContents.send('app:updateAvailable', {
-      version: info.version,
-      releaseNotes: notes,
-    });
-  });
-
-  autoUpdater.on('update-downloaded', () => {
-    autoUpdater.quitAndInstall(false, true);
-  });
-
-  autoUpdater.on('error', (err) => {
-    console.error('Auto-updater error:', err.message);
-  });
-
-  if (app.isPackaged) {
-    autoUpdater.checkForUpdates();
-  }
-
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
-      windowManager.createMainWindow();
+      openMainWindow();
     }
   });
 });
 
 app.on('window-all-closed', () => {
-  fileWatcher.stop();
+  closeCampaign();
   if (process.platform !== 'darwin') {
     app.quit();
   }

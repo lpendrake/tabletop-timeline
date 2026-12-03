@@ -27,12 +27,15 @@ test('launches on a temp copy of the reputation fixture and opens it', async () 
   expect(existsSync(path.join(config.rootDir, 'reputation'))).toBe(true);
 });
 
+// The harness's documented default content size (1000×600, which fits GitHub's macOS runner).
+const EXPECTED_SIZE = { width: 1000, height: 600 };
+
 test('the window content has the requested size', async () => {
   const size = await handle.page.evaluate(() => ({
     width: window.innerWidth,
     height: window.innerHeight,
   }));
-  expect(size).toEqual({ width: 1000, height: 700 });
+  expect(size).toEqual(EXPECTED_SIZE);
   expect(handle.size).toEqual(size);
 });
 

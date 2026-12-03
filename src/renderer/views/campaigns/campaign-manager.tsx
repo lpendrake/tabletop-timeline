@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { Campaign } from '../../../types/global';
 import { ThemeProvider } from '../../theme';
 import { useConfirm } from '../../shared/confirm-dialog/confirm-provider';
+import type { AvailableUpdate } from '../../../shared/app-update';
+import { startUpdate, updateButtonLabel, updateHint } from './update-action';
 import tttIconUrl from '../../../assets/images/TTT.svg';
 
 interface CampaignManagerProps {
@@ -30,9 +32,7 @@ export function CampaignManager({
   const [newName, setNewName] = useState('');
   const [newDesc, setNewDesc] = useState('');
   const [appVersion, setAppVersion] = useState('');
-  const [updateInfo, setUpdateInfo] = useState<{ version: string; releaseNotes: string } | null>(
-    null,
-  );
+  const [updateInfo, setUpdateInfo] = useState<AvailableUpdate | null>(null);
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [installing, setInstalling] = useState(false);
 
@@ -61,10 +61,12 @@ export function CampaignManager({
     }
   };
 
-  const handleInstall = async () => {
-    setInstalling(true);
+  const handleUpdate = async () => {
+    if (!updateInfo) return;
+    if (updateInfo.install.kind === 'in-app') setInstalling(true);
+    else setShowUpdateModal(false);
     try {
-      await window.fsApi.installUpdate();
+      await startUpdate(updateInfo.install, window.fsApi);
     } catch {
       setInstalling(false);
     }
@@ -140,6 +142,12 @@ export function CampaignManager({
               </div>
             )}
 
+            {updateHint(updateInfo.install) && (
+              <div style={{ fontSize: '13px', color: bs.textDim }}>
+                {updateHint(updateInfo.install)}
+              </div>
+            )}
+
             <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
               <button
                 onClick={() => setShowUpdateModal(false)}
@@ -157,7 +165,7 @@ export function CampaignManager({
                 Later
               </button>
               <button
-                onClick={handleInstall}
+                onClick={handleUpdate}
                 disabled={installing}
                 style={{
                   background: installing ? bs.primaryActive : bs.primary,
@@ -173,7 +181,7 @@ export function CampaignManager({
                   gap: '8px',
                 }}
               >
-                {installing ? 'Downloading…' : 'Download & Install'}
+                {updateButtonLabel(updateInfo.install, installing)}
               </button>
             </div>
           </div>

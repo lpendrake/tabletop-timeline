@@ -96,8 +96,8 @@ contextBridge.exposeInMainWorld('fsApi', {
   // App
   getAppVersion: () => ipcRenderer.invoke('app:getVersion'),
   installUpdate: () => ipcRenderer.invoke('app:installUpdate'),
-  onUpdateAvailable: (callback: (info: { version: string; releaseNotes: string }) => void) => {
-    const listener = (_e: unknown, info: { version: string; releaseNotes: string }) => callback(info);
+  onUpdateAvailable: (callback: (update: unknown) => void) => {
+    const listener = (_e: unknown, info: unknown) => callback(info);
     ipcRenderer.on('app:updateAvailable', listener);
     return () => ipcRenderer.removeListener('app:updateAvailable', listener);
   },

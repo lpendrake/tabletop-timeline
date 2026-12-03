@@ -25,16 +25,6 @@ vi.mock('electron', () => ({
   },
 }));
 
-vi.mock('electron-updater', () => ({
-  default: {
-    autoUpdater: {
-      on: vi.fn(),
-      checkForUpdates: vi.fn(),
-      downloadUpdate: vi.fn(),
-    },
-  },
-}));
-
 vi.mock('../timelineIpcHandlers.js', () => ({
   registerTimelineIpcHandlers: vi.fn(),
 }));
