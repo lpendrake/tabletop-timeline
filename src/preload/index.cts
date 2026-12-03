@@ -101,11 +101,6 @@ contextBridge.exposeInMainWorld('fsApi', {
     ipcRenderer.on('app:updateAvailable', listener);
     return () => ipcRenderer.removeListener('app:updateAvailable', listener);
   },
-  onUpdateDownloaded: (callback: () => void) => {
-    const listener = () => callback();
-    ipcRenderer.on('app:updateDownloaded', listener);
-    return () => ipcRenderer.removeListener('app:updateDownloaded', listener);
-  },
 
   // Campaign Loading
   onLoadProgress: (callback: (data: { percentage: number; taskName: string }) => void) => {

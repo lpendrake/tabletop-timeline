@@ -118,7 +118,6 @@ declare global {
       getAppVersion: () => Promise<string>;
       installUpdate: () => Promise<void>;
       onUpdateAvailable: (callback: (update: AvailableUpdate) => void) => () => void;
-      onUpdateDownloaded: (callback: () => void) => () => void;
 
       // Campaign Loading
       onLoadProgress: (
