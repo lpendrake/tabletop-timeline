@@ -48,5 +48,5 @@ readable without the app (format in root `AGENTS.md`).
 - Never run `playwright install`; Electron needs no browsers. Electron downloads its binary
   lazily on first run: `node node_modules/electron/install.js` (doctor prints this).
 - `TT_RENDERER=dist` makes the unpackaged app load `dist/` (harness sets it). CI's `e2e`
-  job uploads `e2e/output/` as the `e2e-screenshots` artifact.
+  job uploads `e2e/output/` as the `e2e-screenshots-Windows` / `e2e-screenshots-macOS` artifacts.
 - Linux prerequisites: `scripts/setup-linux-e2e.sh` (run by the SessionStart hook in cloud sessions).
