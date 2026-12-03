@@ -38,8 +38,44 @@ jobs:
           name: windows-executable
           path: release/*.exe
 
+  package-mac:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+      # electron-builder skips signing on pull requests to protect real certificates; ad-hoc
+      # signing uses none, so sign exactly as releases do.
+      CSC_FOR_PULL_REQUEST: true
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run package:test
+
+      - name: Install and launch the app
+        run: bash scripts/smoke-test-mac-app.sh release/*.dmg
+
   e2e:
-    runs-on: windows-latest
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
     timeout-minutes: 15
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -68,6 +104,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-screenshots
+          name: e2e-screenshots-${{ runner.os }}
           path: e2e/output/
           if-no-files-found: ignore

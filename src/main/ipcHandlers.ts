@@ -2,7 +2,6 @@ import { ipcMain, dialog, app, shell } from 'electron';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import matter from 'gray-matter';
-import pkg from 'electron-updater';
 import { generateShortId } from '../shared/ids.js';
 import { buildEntityIndex } from './entity-index.js';
 import { registerTimelineIpcHandlers } from './timelineIpcHandlers.js';
@@ -26,8 +25,6 @@ import { readRootDir } from './settings/root-dir.js';
 import { getSettings, saveSettings } from './settings/app-config.js';
 import { registerRelationshipsIpcHandlers } from './relationships-ipc-handlers.js';
 import { setDefaultReputationHolder } from './settings/relationship-settings.js';
-
-const { autoUpdater } = pkg;
 
 export function registerIpcHandlers() {
   // Directory Selection
@@ -360,7 +357,4 @@ ${description}
   );
 
   ipcMain.handle('app:getVersion', () => app.getVersion());
-  ipcMain.handle('app:installUpdate', async () => {
-    await autoUpdater.downloadUpdate();
-  });
 }

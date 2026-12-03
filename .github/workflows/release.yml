@@ -1,11 +1,19 @@
 # Keeps one draft release up to date with the latest main.
 #
-# Every merge to main builds the installer and uploads it to a draft release
-# for the next version (the latest published release, bumped by one). Merges
-# before you publish all land on the same draft, replacing its files.
+# Every merge to main builds the Windows installer and the macOS (Apple
+# Silicon) disk image and uploads both to a draft release for the next version
+# (the latest published release, bumped by one). Merges before you publish all
+# land on the same draft, replacing its files. The draft is only pointed at a
+# commit once both builds have uploaded. If a run fails, the draft can hold
+# files from different commits: re-run it, or wait for the next merge, before
+# publishing.
 #
 # To release: open the draft on GitHub, write the notes, and click Publish.
-# Publishing creates the tag on the commit the installer was built from.
+# Publishing creates the tag on the commit the installers were built from.
+#
+# The Mac build is ad-hoc signed and not notarized (there is no Apple Developer
+# account), so Mac users approve each new version once in System Settings and
+# update by downloading the new disk image (see the README).
 #
 # To jump to a specific version (e.g. 0.2.0 or 1.0.0), run this workflow
 # manually from the Actions tab with a version override. Delete any draft
@@ -33,14 +41,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  draft:
-    runs-on: windows-latest
+  prepare:
+    runs-on: ubuntu-latest
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     permissions:
-      contents: write # Needed to create and update GitHub Releases
+      contents: write # Needed to create the draft GitHub Release
+
+    outputs:
+      version: ${{ steps.version.outputs.version }}
 
     steps:
       - name: Checkout code
@@ -67,18 +78,70 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
 
       - name: Lint check
         run: npm run lint
 
+      - name: Create draft release if missing
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # Both builds upload in parallel; creating the draft here stops each creating its own.
+          if ! gh release view "v$VERSION" > /dev/null 2>&1; then
+            gh release create "v$VERSION" --draft --title "$VERSION" --notes ""
+          fi
+
+  build:
+    needs: prepare
+    runs-on: ${{ matrix.os }}
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    permissions:
+      contents: write # Needed to upload files to the draft GitHub Release
+
+    strategy:
+      # Cancelling one platform mid-upload could leave an asset deleted but not re-uploaded.
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
       - name: Build and upload to draft release
         shell: bash
-        run: npm run package:publish -- -c.extraMetadata.version="${{ steps.version.outputs.version }}"
+        run: npm run package:publish -- -c.extraMetadata.version="${{ needs.prepare.outputs.version }}"
 
+  point-draft:
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }} # No checkout, so gh needs to be told the repository
+
+    permissions:
+      contents: write # Needed to update the draft GitHub Release
+
+    steps:
       - name: Point draft at this commit
         shell: bash
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           # Alpha/beta/rc versions stay prereleases, like earlier releases.
           prerelease=false

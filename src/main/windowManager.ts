@@ -6,7 +6,7 @@ export class WindowManager {
   private mainWindow: BrowserWindow | null = null;
 
   public createMainWindow(): BrowserWindow {
-    this.mainWindow = new BrowserWindow({
+    const win = new BrowserWindow({
       show: false, // Create hidden to avoid a "flicker" while maximizing
       autoHideMenuBar: true, // Clean "App" look, press Alt to show it
       icon: path.join(app.getAppPath(), 'src/assets/images/TTT.ico'),
@@ -17,16 +17,21 @@ export class WindowManager {
       },
     });
 
-    this.mainWindow.maximize();
-    this.mainWindow.show();
+    this.mainWindow = win;
+    win.on('closed', () => {
+      if (this.mainWindow === win) this.mainWindow = null;
+    });
+
+    win.maximize();
+    win.show();
 
     if (resolveRendererSource(app.isPackaged, process.env) === 'dev-server') {
-      this.mainWindow.loadURL(DEV_SERVER_URL);
+      win.loadURL(DEV_SERVER_URL);
     } else {
-      this.mainWindow.loadFile(path.join(app.getAppPath(), 'dist/index.html'));
+      win.loadFile(path.join(app.getAppPath(), 'dist/index.html'));
     }
 
-    return this.mainWindow;
+    return win;
   }
 
   public getMainWindow(): BrowserWindow | null {

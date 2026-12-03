@@ -12,6 +12,7 @@ import type {
 } from '../renderer/timeline/data/types';
 export type { EntityIndexEntry, EntityIndexDelta } from '../shared/entity-index-entry';
 import type { CalendarSpec } from '../shared/calendar';
+import type { AvailableUpdate } from '../shared/app-update';
 import type {
   AddOptionResult,
   ExternalUndatedSet,
@@ -116,9 +117,7 @@ declare global {
       // App
       getAppVersion: () => Promise<string>;
       installUpdate: () => Promise<void>;
-      onUpdateAvailable: (
-        callback: (info: { version: string; releaseNotes: string }) => void,
-      ) => () => void;
+      onUpdateAvailable: (callback: (update: AvailableUpdate) => void) => () => void;
       onUpdateDownloaded: (callback: () => void) => () => void;
 
       // Campaign Loading

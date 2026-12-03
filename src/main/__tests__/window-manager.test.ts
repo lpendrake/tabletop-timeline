@@ -9,6 +9,14 @@ vi.mock('electron', () => {
     show = vi.fn();
     loadURL = vi.fn();
     loadFile = vi.fn();
+    private listeners = new Map<string, () => void>();
+    on = vi.fn((event: string, listener: () => void) => {
+      this.listeners.set(event, listener);
+    });
+    // Stands in for Electron emitting 'closed' once the window is destroyed.
+    close() {
+      this.listeners.get('closed')?.();
+    }
   }
   return {
     app: {
@@ -53,5 +61,27 @@ describe('WindowManager.createMainWindow', () => {
 
     expect(win.loadURL).toHaveBeenCalledWith(DEV_SERVER_URL);
     expect(win.loadFile).not.toHaveBeenCalled();
+  });
+});
+
+describe('WindowManager main window tracking', () => {
+  it('getMainWindow returns null once the main window has closed', () => {
+    const manager = new WindowManager();
+    const win = manager.createMainWindow() as unknown as { close(): void };
+    expect(manager.getMainWindow()).toBe(win);
+
+    win.close();
+
+    expect(manager.getMainWindow()).toBeNull();
+  });
+
+  it('a window created after the previous one closed becomes the main window', () => {
+    const manager = new WindowManager();
+    const first = manager.createMainWindow() as unknown as { close(): void };
+    first.close();
+
+    const second = manager.createMainWindow();
+
+    expect(manager.getMainWindow()).toBe(second);
   });
 });

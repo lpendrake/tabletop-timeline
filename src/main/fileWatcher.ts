@@ -1,6 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { BrowserWindow } from 'electron';
+import type { WebContents } from 'electron';
 import * as chokidar from 'chokidar';
 import { indexSingleEntity, ASSET_EXTENSIONS } from './entity-index.js';
 import { getRelationshipsStore } from './relationships-store.js';
@@ -18,9 +18,11 @@ export function shouldNotify(result: StoreChangeResult): boolean {
 export class FileWatcher {
   private watcher: chokidar.FSWatcher | null = null;
   private campaignPath = '';
+  private renderer: WebContents | null = null;
 
-  public async start(campaignPath: string, mainWindow: BrowserWindow) {
+  public async start(campaignPath: string, renderer: WebContents) {
     this.stop();
+    this.renderer = renderer;
     this.campaignPath = campaignPath;
 
     if (!fs.existsSync(campaignPath)) {
@@ -37,22 +39,22 @@ export class FileWatcher {
 
     this.watcher
       .on('add', (filePath: string) => {
-        mainWindow.webContents.send('fs:changed', { event: 'add', path: filePath });
-        this.pushUpsertDeltas(filePath, 'add', mainWindow);
+        this.send('fs:changed', { event: 'add', path: filePath });
+        this.pushUpsertDeltas(filePath, 'add');
       })
       .on('change', (filePath: string) => {
-        mainWindow.webContents.send('fs:changed', { event: 'change', path: filePath });
-        this.pushUpsertDeltas(filePath, 'update', mainWindow);
+        this.send('fs:changed', { event: 'change', path: filePath });
+        this.pushUpsertDeltas(filePath, 'update');
       })
       .on('unlink', (filePath: string) => {
-        mainWindow.webContents.send('fs:changed', { event: 'unlink', path: filePath });
+        this.send('fs:changed', { event: 'unlink', path: filePath });
         const rel = path.relative(this.campaignPath, filePath).replace(/\\/g, '/');
         const ext = path.extname(filePath).toLowerCase();
         const tracked = ext === '.md' || ASSET_EXTENSIONS.has(ext);
         if (tracked && (rel.startsWith('notes/') || rel.startsWith('timeline/'))) {
-          mainWindow.webContents.send('entity:indexDelta', { op: 'remove', path: rel });
+          this.send('entity:indexDelta', { op: 'remove', path: rel });
         }
-        this.pushRelationshipsRemoval(rel, ext, mainWindow);
+        this.pushRelationshipsRemoval(rel, ext);
       });
 
     console.log(`[FileWatcher] Started watching ${campaignPath}`);
@@ -64,26 +66,26 @@ export class FileWatcher {
    * appends the relationship input it derives from the same parse into
    * `relationshipInputs` instead of the caller reading the file again.
    */
-  private pushUpsertDeltas(filePath: string, op: 'add' | 'update', mainWindow: BrowserWindow) {
+  private pushUpsertDeltas(filePath: string, op: 'add' | 'update') {
     const ext = path.extname(filePath).toLowerCase();
     if (ext !== '.md' && !ASSET_EXTENSIONS.has(ext)) return;
 
     const relationshipInputs: RelationshipFileInput[] = [];
     const entry = indexSingleEntity(filePath, this.campaignPath, relationshipInputs);
     if (entry) {
-      mainWindow.webContents.send('entity:indexDelta', { op, entry });
+      this.send('entity:indexDelta', { op, entry });
     }
 
     const input = relationshipInputs[0];
     if (!input) return;
     const result = getRelationshipsStore().updateFile(input);
     if (shouldNotify(result)) {
-      mainWindow.webContents.send('relationships:changed', { paths: [input.path] });
+      this.send('relationships:changed', { paths: [input.path] });
     }
   }
 
   /** Keeps the relationship store current as a note/event is deleted; notifies the renderer only when something actually changed. */
-  private pushRelationshipsRemoval(rel: string, ext: string, mainWindow: BrowserWindow) {
+  private pushRelationshipsRemoval(rel: string, ext: string) {
     if (ext !== '.md') return;
     const isNote = rel.startsWith('notes/');
     const isEvent = rel.startsWith('timeline/');
@@ -91,11 +93,17 @@ export class FileWatcher {
 
     const result = getRelationshipsStore().removeFile(rel);
     if (shouldNotify(result)) {
-      mainWindow.webContents.send('relationships:changed', { paths: [rel] });
+      this.send('relationships:changed', { paths: [rel] });
     }
   }
 
+  private send(channel: string, payload: unknown) {
+    if (!this.renderer || this.renderer.isDestroyed()) return;
+    this.renderer.send(channel, payload);
+  }
+
   public stop() {
+    this.renderer = null;
     if (this.watcher) {
       this.watcher.close();
       this.watcher = null;
