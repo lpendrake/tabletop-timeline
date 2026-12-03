@@ -50,11 +50,14 @@ export type AppView = 'timeline' | 'notes' | 'relationships';
 
 export interface AppHandle {
   app: ElectronApplication;
-  page: Page;
+  /** The most recently opened window, so it follows a window reopened after the first closed. */
+  readonly page: Page;
   /** Absolute folder `shot` writes into. */
   outputDir: string;
   /** The content size applied to the window (`page.viewportSize()` is null under Electron). */
   size: { width: number; height: number };
+  /** Absolute folder holding the campaign folders (the fixture is copied to `<workspaceDir>/<fixture>`). */
+  workspaceDir: string;
   openCampaign(name: string): Promise<void>;
   goToView(view: AppView): Promise<void>;
   shot(name: string): Promise<string>;
@@ -152,28 +155,22 @@ export async function launchApp(options: LaunchOptions): Promise<AppHandle> {
       cwd: REPO_ROOT,
       env: { ...inheritedEnv, TT_RENDERER: 'dist' } as Record<string, string>,
     });
-    const page = await app.firstWindow();
+    let page = await app.firstWindow();
+    app.on('window', (opened) => {
+      page = opened;
+    });
     await applyContentSize(app, page, size);
 
     const openApp = app;
     return {
       app: openApp,
-      page,
+      get page() {
+        return page;
+      },
       outputDir,
       size,
-      async openCampaign(name) {
-        await page.getByRole('heading', { level: 2, name, exact: true }).click();
-        const notice = page.getByTestId('load-notice');
-        const dismiss = notice.getByRole('button', { name: 'Dismiss' });
-        await dismiss.waitFor();
-        const text = ((await notice.textContent()) ?? '').replace(/×$/, '').trim();
-        if (!text.startsWith('Campaign loaded')) {
-          throw new Error(`Opening "${name}" failed: ${text}`);
-        }
-        // The notice dismisses itself after 5 s, so the button may already be gone.
-        await dismiss.click({ timeout: 1_000 }).catch(() => undefined);
-        await notice.waitFor({ state: 'detached' });
-      },
+      workspaceDir,
+      openCampaign: (name) => openCampaignIn(page, name),
       async goToView(view) {
         await page.keyboard.press(VIEW_KEYS[view]);
         await page.getByTestId(VIEW_TEST_IDS[view]).first().waitFor();
@@ -239,6 +236,20 @@ export async function launchApp(options: LaunchOptions): Promise<AppHandle> {
     await removeTempDir(tempDir);
     throw error;
   }
+}
+
+async function openCampaignIn(page: Page, name: string): Promise<void> {
+  await page.getByRole('heading', { level: 2, name, exact: true }).click();
+  const notice = page.getByTestId('load-notice');
+  const dismiss = notice.getByRole('button', { name: 'Dismiss' });
+  await dismiss.waitFor();
+  const text = ((await notice.textContent()) ?? '').replace(/×$/, '').trim();
+  if (!text.startsWith('Campaign loaded')) {
+    throw new Error(`Opening "${name}" failed: ${text}`);
+  }
+  // The notice dismisses itself after 5 s, so the button may already be gone.
+  await dismiss.click({ timeout: 1_000 }).catch(() => undefined);
+  await notice.waitFor({ state: 'detached' });
 }
 
 /** Inside a Playwright test: attaches the screenshot to the report and compares it to its baseline. */

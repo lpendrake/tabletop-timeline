@@ -7,7 +7,8 @@ All business logic that requires Node.js APIs lives here; the renderer communica
 
 ```
 main/
-  index.ts                    # app bootstrap: BrowserWindow, menu, autoUpdater
+  index.ts                    # app bootstrap: BrowserWindow, menu, campaign open/close
+  app-update.ts               # autoUpdater wiring; macOS offers the release page instead of installing
   ipcHandlers.ts              # registers all IPC handlers (delegates to sub-registrars)
   entity-index.ts             # buildEntityIndex, indexSingleEntity, findEntityById
   entity-index-handlers.ts    # IPC handlers: entity:getAll, entity:updateLabelOverride
