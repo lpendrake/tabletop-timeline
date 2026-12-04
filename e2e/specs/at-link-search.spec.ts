@@ -15,6 +15,15 @@ const TAMSIN_QUERY = 'tam';
 // Issue #269: a `/` after text containing an `@` still opens the editor's `/` menu.
 const EMAIL_ADDRESS = 'me@example.com';
 const EMAIL_LINE = `${EMAIL_ADDRESS} /`;
+// Issue #269: the link search shows 5 rows at once; the rest scrolls.
+const VISIBLE_ROWS = 5;
+// Issue #269: the search box is labelled by the shared context menu; the popup shows `@` before it.
+const SEARCH_BOX_LABEL = 'Search menu';
+const AT_PREFIX = '@';
+// Issue #269: low-caret test pushes the caret to 60-70% of the window height; blank lines are
+// added until the caret bottom passes this share of the window height.
+const LOW_CARET_SHARE = 0.65;
+const MAX_BLANK_LINES = 60;
 
 let handle: AppHandle;
 
@@ -133,6 +142,21 @@ test('typing @ in a note opens the link search below the caret without adding @ 
   await expect(menu().getByRole('menuitem', { name: QUILL_TITLE })).toBeVisible();
   await handle.shot('at-popup-note');
 
+  const searchBox = menu().getByRole('textbox', { name: SEARCH_BOX_LABEL });
+  await expect(searchBox).toBeVisible();
+  await expect(searchBox).toBeFocused();
+  await expect(menu().getByText(AT_PREFIX, { exact: true })).toBeVisible();
+
+  // The rows' shared container is the scrolling list; its height is that of 5 rows.
+  const rows = menu().getByRole('menuitem');
+  const [firstRow] = await handle.measure(rows.first());
+  const [list] = await handle.measure(rows.first().locator('..'));
+  expect(
+    Math.abs(list.box.height - VISIBLE_ROWS * firstRow.box.height),
+    `list height ${list.box.height} vs ${VISIBLE_ROWS} x row height ${firstRow.box.height}`,
+  ).toBeLessThanOrEqual(TOLERANCE);
+  expect(list.scroll.scrollHeight).toBeGreaterThan(list.scroll.clientHeight);
+
   const [popup] = await handle.measure(menu());
   const caretBottomY = await caretBottom();
   expect(
@@ -147,6 +171,47 @@ test('typing @ in a note opens the link search below the caret without adding @ 
 
   await handle.page.keyboard.press('Backspace');
   await expect(menu()).toHaveCount(0);
+  await clearFreshLine();
+  expect(await editorVisibleText()).toBe(original);
+});
+
+test('with the caret low in the note, the link search still opens below the line', async () => {
+  await openNote();
+  const original = await editorVisibleText();
+  await startFreshLine();
+  // Blank lines push the caret down; they are removed again with the fresh line.
+  let lines = 0;
+  while ((await caretBottom()) < handle.size.height * LOW_CARET_SHARE && lines < MAX_BLANK_LINES) {
+    await handle.page.keyboard.press('Enter');
+    lines++;
+  }
+  const lowCaretBottom = await caretBottom();
+  expect(lowCaretBottom, 'caret is low enough in the window').toBeGreaterThanOrEqual(
+    handle.size.height * LOW_CARET_SHARE - TOLERANCE,
+  );
+  const before = await editorVisibleText();
+
+  await handle.page.keyboard.press('@');
+  await expect(menu()).toBeVisible();
+  await expect(menu().getByRole('textbox', { name: SEARCH_BOX_LABEL })).toBeFocused();
+  await handle.shot('at-popup-low-caret');
+
+  const [popup] = await handle.measure(menu());
+  const caretBottomY = await caretBottom();
+  expect(
+    popup.box.y,
+    `popup top ${popup.box.y} vs caret bottom ${caretBottomY}`,
+  ).toBeGreaterThanOrEqual(caretBottomY - TOLERANCE);
+  expect(
+    popup.box.y + popup.box.height,
+    `popup bottom ${popup.box.y + popup.box.height} vs window height ${handle.size.height}`,
+  ).toBeLessThanOrEqual(handle.size.height + TOLERANCE);
+  expect(await editorVisibleText()).toBe(before);
+
+  await handle.page.keyboard.press('Backspace');
+  await expect(menu()).toHaveCount(0);
+  // Remove the blank lines and the fresh line.
+  for (let i = 0; i < lines; i++) await handle.page.keyboard.press('Backspace');
   await clearFreshLine();
   expect(await editorVisibleText()).toBe(original);
 });

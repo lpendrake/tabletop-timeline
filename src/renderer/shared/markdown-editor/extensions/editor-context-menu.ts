@@ -311,6 +311,9 @@ export interface CaretMenuOptions {
   backspaceCloses?: boolean;
   escapeLeavesSearch?: boolean;
   spaceCloses?: boolean;
+  searchOnOpen?: boolean;
+  searchPrefix?: string;
+  maxVisibleRows?: number;
   onClose?: (reason: ContextMenuCloseReason | undefined, query: string) => void;
 }
 

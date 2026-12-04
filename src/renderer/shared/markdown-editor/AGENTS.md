@@ -128,9 +128,9 @@ The editor is a shared rendering primitive. Hosts are responsible for wiring beh
 
 ## `@` link search
 
-Typing `@` where wiki links are configured (live mode) is held back and opens a caret-anchored menu of linkable notes and assets (`suggest('')`, filtered by the menu's own type-to-search on title, id and path). It opens under the same rule as `/` (`isCaretMenuTrigger`), so `me@example.com`, code, URLs, links, embedded ranges and an open `[[` query just type `@`.
+Typing `@` where wiki links are configured (live mode) is held back and opens a caret-anchored menu of linkable notes and assets (`suggest('')`). The menu opens below the line when it fits, with a highlighted, focused search box showing `@` and the query above a list of 5 visible rows that scrolls; typing filters on title, id and path. It opens under the same rule as `/` (`isCaretMenuTrigger`), so `me@example.com`, code, URLs, links, embedded ranges and an open `[[` query just type `@`.
 
 - **Enter** inserts `[[id]]` (or image markdown for an asset) at the caret.
 - **Escape** or **clicking outside** types `@<query>` with the query selected, so typing replaces it; with an empty query it leaves a plain `@` with the caret after it.
 - **Space** straight after `@` types a literal `@ `.
-- **Backspace** before any search closes the menu and leaves nothing.
+- **Backspace** on an empty search box closes the menu and leaves nothing.

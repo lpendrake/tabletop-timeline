@@ -1,8 +1,9 @@
 /**
  * The `@` link search. Typing `@` at a word boundary (the same trigger rule
  * as the `/` menu — see `slash-trigger.ts`) holds the `@` back and opens a
- * caret-anchored menu of linkable notes and assets; the menu's own
- * type-to-search filters it.
+ * caret-anchored menu of linkable notes and assets, below the line when it
+ * fits. The menu opens with a focused search box (showing `@` and the query)
+ * above a list of 5 rows that scrolls; typing filters it.
  *
  *  - Enter inserts the link (`[[id]]`, or image markdown for an asset).
  *  - Escape or clicking outside types `@<query>` into the document with the
@@ -11,7 +12,7 @@
  *  - A space straight after `@` types a literal `@ `.
  *  - With nothing to link, or if the lookup fails or the text changes first,
  *    a literal `@` is typed instead of opening the menu.
- *  - Backspace before any search closes the menu and leaves nothing.
+ *  - Backspace on an empty search box closes the menu and leaves nothing.
  */
 import { EditorView } from '@codemirror/view';
 import type { Extension } from '@codemirror/state';
@@ -21,6 +22,8 @@ import { isCaretMenuTrigger } from './slash-trigger';
 import { buildWikiLinkInsert, type WikiLinkSuggestion } from './wiki-link-insert';
 
 const AT = '@';
+/** Rows of the link list visible at once; the rest scrolls. */
+const AT_MENU_MAX_ROWS = 5;
 
 /** One menu action per suggestion; matches on title, id and path. */
 export function linkMenuItems(
@@ -100,8 +103,10 @@ async function openAtMenu(
       pickLink(view, view.state.selection.main.head, s),
     );
     const opened = openCaretMenu(view, before.selection.main.head, items, {
+      searchOnOpen: true,
+      searchPrefix: AT,
+      maxVisibleRows: AT_MENU_MAX_ROWS,
       backspaceCloses: true,
-      escapeLeavesSearch: false,
       spaceCloses: true,
       onClose: (reason, query) => closeAtMenu(view, reason, query),
     });

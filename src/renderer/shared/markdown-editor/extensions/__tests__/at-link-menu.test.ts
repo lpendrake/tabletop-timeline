@@ -75,13 +75,16 @@ describe('at-link-menu', () => {
   beforeEach(() => showContextMenuMock.mockClear());
   afterEach(() => vi.restoreAllMocks());
 
-  it('typing `@` at the start of a line opens the link search instead of inserting `@`', async () => {
+  it('typing `@` opens the link search with a focused search box and the menu limited to 5 rows', async () => {
     const { view, items, options } = await openAt('');
     expect(view.state.doc.toString()).toBe('');
     expect(items).toHaveLength(2);
+    expect(options.searchOnOpen).toBe(true);
+    expect(options.searchPrefix).toBe('@');
+    expect(options.maxVisibleRows).toBe(5);
     expect(options.backspaceCloses).toBe(true);
-    expect(options.escapeLeavesSearch).toBe(false);
     expect(options.spaceCloses).toBe(true);
+    expect(options.escapeLeavesSearch).toBeUndefined();
   });
 
   it('typing `@` after a space opens the link search', async () => {
