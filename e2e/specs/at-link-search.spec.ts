@@ -20,10 +20,12 @@ const VISIBLE_ROWS = 5;
 // Issue #269: the search box is labelled by the shared context menu; the popup shows `@` before it.
 const SEARCH_BOX_LABEL = 'Search menu';
 const AT_PREFIX = '@';
-// Issue #269: low-caret test pushes the caret to 60-70% of the window height; blank lines are
-// added until the caret bottom passes this share of the window height.
-const LOW_CARET_SHARE = 0.65;
-const MAX_BLANK_LINES = 60;
+// The popup keeps this far from the window edge and this far from the caret line; from
+// src/renderer/shared/context-menu/caret-position.ts (EDGE_MARGIN, GAP). e2e cannot import src.
+const EDGE_MARGIN = 8;
+const GAP = 2;
+// Safety stop for the loop that adds lines (the window is 600 px high, a line about 26 px).
+const MAX_EXTRA_LINES = 40;
 
 let handle: AppHandle;
 
@@ -118,8 +120,12 @@ async function editorVisibleText(): Promise<string> {
   return editorText().evaluate((el) => el.textContent ?? '');
 }
 
-/** The bottom edge of the drawn caret (the text line being typed on), in viewport coordinates. */
-async function caretBottom(): Promise<number> {
+/**
+ * Top and bottom of the drawn caret (the text line being typed on), in viewport coordinates.
+ * Read before pressing `@`: once the popup is open, focus is in its search box and CodeMirror
+ * hides the caret.
+ */
+async function readCaretLine(): Promise<{ top: number; bottom: number }> {
   // The drawn caret is read by class, scoped to the editor under test: a selection rect on an
   // empty line is zero-size.
   return editorText()
@@ -127,8 +133,62 @@ async function caretBottom(): Promise<number> {
     .evaluate((host) => {
       const caret = host.querySelector('.cm-cursor');
       if (!caret) throw new Error('no drawn caret');
-      return caret.getBoundingClientRect().bottom;
+      if (getComputedStyle(caret).display === 'none') throw new Error('the caret is not displayed');
+      const { top, bottom, height } = caret.getBoundingClientRect();
+      if (height === 0) throw new Error('the caret has no height');
+      return { top, bottom };
     });
+}
+
+/** The caret line once CodeMirror has finished redrawing it (the drawn caret trails the keystroke). */
+async function caretLine(): Promise<{ top: number; bottom: number }> {
+  let line = await readCaretLine();
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await handle.page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+    const next = await readCaretLine();
+    if (next.top === line.top && next.bottom === line.bottom) return next;
+    line = next;
+  }
+  throw new Error('the caret kept moving');
+}
+
+/** Opens the link search with `@`, takes a measurement of the popup, and closes it with nothing typed. */
+async function popupHeight(): Promise<number> {
+  await handle.page.keyboard.press('@');
+  await expect(menu()).toBeVisible();
+  const [popup] = await handle.measure(menu());
+  await handle.page.keyboard.press('Backspace');
+  await expect(menu()).toHaveCount(0);
+  return popup.box.height;
+}
+
+/**
+ * Presses Enter until one more line would no longer leave room for a popup of `height` below it.
+ * Returns the lines added; the caret is left on the lowest line where the popup still fits below.
+ */
+async function moveToLowestLineWithRoomBelow(height: number): Promise<number> {
+  const lastFittingBottom = handle.size.height - EDGE_MARGIN - height - GAP;
+  let lines = 0;
+  while (lines < MAX_EXTRA_LINES) {
+    await handle.page.keyboard.press('Enter');
+    if ((await caretLine()).bottom > lastFittingBottom) {
+      await handle.page.keyboard.press('Backspace');
+      return lines;
+    }
+    lines++;
+  }
+  throw new Error(`the window still had room below after ${MAX_EXTRA_LINES} lines`);
+}
+
+/** Removes `lines` extra lines and the fresh line. */
+async function removeExtraLines(lines: number): Promise<void> {
+  for (let i = 0; i < lines; i++) await handle.page.keyboard.press('Backspace');
+  await clearFreshLine();
 }
 
 test('typing @ in a note opens the link search below the caret without adding @ to the text', async () => {
@@ -136,6 +196,7 @@ test('typing @ in a note opens the link search below the caret without adding @ 
   const original = await editorVisibleText();
   await startFreshLine();
   const before = await editorVisibleText();
+  const line = await caretLine();
 
   await handle.page.keyboard.type('@');
   await expect(menu()).toBeVisible();
@@ -150,7 +211,7 @@ test('typing @ in a note opens the link search below the caret without adding @ 
   // The rows' shared container is the scrolling list; its height is that of 5 rows.
   const rows = menu().getByRole('menuitem');
   const [firstRow] = await handle.measure(rows.first());
-  const [list] = await handle.measure(rows.first().locator('..'));
+  const [list] = await handle.measure(menu().getByTestId('context-menu-list'));
   expect(
     Math.abs(list.box.height - VISIBLE_ROWS * firstRow.box.height),
     `list height ${list.box.height} vs ${VISIBLE_ROWS} x row height ${firstRow.box.height}`,
@@ -158,11 +219,10 @@ test('typing @ in a note opens the link search below the caret without adding @ 
   expect(list.scroll.scrollHeight).toBeGreaterThan(list.scroll.clientHeight);
 
   const [popup] = await handle.measure(menu());
-  const caretBottomY = await caretBottom();
   expect(
     popup.box.y,
-    `popup top ${popup.box.y} vs caret bottom ${caretBottomY}`,
-  ).toBeGreaterThanOrEqual(caretBottomY - TOLERANCE);
+    `popup top ${popup.box.y} vs caret line bottom ${line.bottom}`,
+  ).toBeGreaterThanOrEqual(line.bottom - TOLERANCE);
   expect(
     popup.box.y + popup.box.height,
     `popup bottom ${popup.box.y + popup.box.height} vs window height ${handle.size.height}`,
@@ -175,20 +235,13 @@ test('typing @ in a note opens the link search below the caret without adding @ 
   expect(await editorVisibleText()).toBe(original);
 });
 
-test('with the caret low in the note, the link search still opens below the line', async () => {
+test('the link search opens below the line whenever it fits', async () => {
   await openNote();
   const original = await editorVisibleText();
   await startFreshLine();
-  // Blank lines push the caret down; they are removed again with the fresh line.
-  let lines = 0;
-  while ((await caretBottom()) < handle.size.height * LOW_CARET_SHARE && lines < MAX_BLANK_LINES) {
-    await handle.page.keyboard.press('Enter');
-    lines++;
-  }
-  const lowCaretBottom = await caretBottom();
-  expect(lowCaretBottom, 'caret is low enough in the window').toBeGreaterThanOrEqual(
-    handle.size.height * LOW_CARET_SHARE - TOLERANCE,
-  );
+  const height = await popupHeight();
+  const lines = await moveToLowestLineWithRoomBelow(height);
+  const line = await caretLine();
   const before = await editorVisibleText();
 
   await handle.page.keyboard.press('@');
@@ -197,11 +250,10 @@ test('with the caret low in the note, the link search still opens below the line
   await handle.shot('at-popup-low-caret');
 
   const [popup] = await handle.measure(menu());
-  const caretBottomY = await caretBottom();
   expect(
     popup.box.y,
-    `popup top ${popup.box.y} vs caret bottom ${caretBottomY}`,
-  ).toBeGreaterThanOrEqual(caretBottomY - TOLERANCE);
+    `popup top ${popup.box.y} vs caret line bottom ${line.bottom}`,
+  ).toBeGreaterThanOrEqual(line.bottom - TOLERANCE);
   expect(
     popup.box.y + popup.box.height,
     `popup bottom ${popup.box.y + popup.box.height} vs window height ${handle.size.height}`,
@@ -210,9 +262,42 @@ test('with the caret low in the note, the link search still opens below the line
 
   await handle.page.keyboard.press('Backspace');
   await expect(menu()).toHaveCount(0);
-  // Remove the blank lines and the fresh line.
-  for (let i = 0; i < lines; i++) await handle.page.keyboard.press('Backspace');
-  await clearFreshLine();
+  await removeExtraLines(lines);
+  expect(await editorVisibleText()).toBe(original);
+});
+
+test('on the last lines of the window the link search opens above the line instead', async () => {
+  await openNote();
+  const original = await editorVisibleText();
+  await startFreshLine();
+  const height = await popupHeight();
+  let lines = await moveToLowestLineWithRoomBelow(height);
+  // One line lower, the popup no longer fits below.
+  await handle.page.keyboard.press('Enter');
+  lines++;
+  const line = await caretLine();
+  const before = await editorVisibleText();
+
+  await handle.page.keyboard.press('@');
+  await expect(menu()).toBeVisible();
+  await handle.shot('at-popup-flipped-above');
+
+  const [popup] = await handle.measure(menu());
+  const popupBottom = popup.box.y + popup.box.height;
+  expect(
+    popupBottom,
+    `popup bottom ${popupBottom} vs caret line top ${line.top}`,
+  ).toBeLessThanOrEqual(line.top + TOLERANCE);
+  expect(
+    Math.abs(popupBottom - (line.top - GAP)),
+    `popup bottom ${popupBottom} vs ${GAP} px above the caret line top ${line.top}`,
+  ).toBeLessThanOrEqual(TOLERANCE);
+  expect(popup.box.y).toBeGreaterThanOrEqual(-TOLERANCE);
+  expect(await editorVisibleText()).toBe(before);
+
+  await handle.page.keyboard.press('Backspace');
+  await expect(menu()).toHaveCount(0);
+  await removeExtraLines(lines);
   expect(await editorVisibleText()).toBe(original);
 });
 

@@ -280,7 +280,11 @@ export function ContextMenu({
       {maxVisibleRows === undefined ? (
         list
       ) : (
-        <div className="context-menu-list" style={listCapStyle(maxVisibleRows)}>
+        <div
+          className="context-menu-list"
+          data-testid="context-menu-list"
+          style={listCapStyle(maxVisibleRows)}
+        >
           {list}
         </div>
       )}
