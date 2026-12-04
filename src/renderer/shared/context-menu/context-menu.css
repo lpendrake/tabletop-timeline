@@ -97,6 +97,8 @@
 
 .context-menu-list {
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--theme-border-strong) transparent;
 }
 
 /* Rows in a capped list are exactly one row high, so the cap is a whole number
