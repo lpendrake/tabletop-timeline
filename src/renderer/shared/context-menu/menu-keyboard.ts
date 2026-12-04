@@ -204,8 +204,7 @@ function activateCurrentTarget(
  * arrows move the highlight and Enter activates/enters it. Printable keys
  * (outside search) start a search; Backspace (outside search) only produces
  * a `close` effect when `opts.backspaceCloses` is set. Escape while searching
- * leaves search unless `opts.escapeLeavesSearch` is `false`, in which case it
- * closes the menu; a space before any search starts closes the menu when
+ * leaves search; a space before any search starts closes the menu when
  * `opts.spaceCloses` is set. With `opts.searchOnOpen` the menu is search-first,
  * so Escape always closes it (reason 'escape') and never leaves search; there,
  * Backspace (with `backspaceCloses`) and space (with `spaceCloses`) on an
@@ -218,7 +217,6 @@ export function menuKeyDown(
   items: readonly ContextMenuItem[],
   opts: {
     backspaceCloses?: boolean;
-    escapeLeavesSearch?: boolean;
     spaceCloses?: boolean;
     searchOnOpen?: boolean;
   },
@@ -226,7 +224,7 @@ export function menuKeyDown(
   if (state.isSearching) {
     switch (key.key) {
       case 'Escape':
-        if (opts.searchOnOpen || opts.escapeLeavesSearch === false) {
+        if (opts.searchOnOpen) {
           return { state, handled: true, effect: { type: 'close', reason: 'escape' } };
         }
         return { state: exitSearch(state), handled: true };

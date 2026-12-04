@@ -28,6 +28,7 @@ import {
   showContextMenu,
   type ContextMenuItem,
   type ContextMenuCloseReason,
+  type ShowContextMenuOptions,
 } from '../../context-menu';
 import '../../context-menu/context-menu.css';
 import { copyToClipboard, readFromClipboard } from '../../clipboard';
@@ -307,15 +308,7 @@ export function triggerReinsertChange(pos: number, trigger: string, query: strin
 }
 
 /** Options for a caret-anchored menu beyond its items. */
-export interface CaretMenuOptions {
-  backspaceCloses?: boolean;
-  escapeLeavesSearch?: boolean;
-  spaceCloses?: boolean;
-  searchOnOpen?: boolean;
-  searchPrefix?: string;
-  maxVisibleRows?: number;
-  onClose?: (reason: ContextMenuCloseReason | undefined, query: string) => void;
-}
+export type CaretMenuOptions = Omit<ShowContextMenuOptions, 'anchor' | 'restoreFocus'>;
 
 /** Shows `items` in a context menu anchored at the caret rect of `pos`. False when no rect can be measured. */
 export function openCaretMenu(

@@ -42,8 +42,6 @@ export interface ContextMenuProps {
   restoreFocus?: () => void;
   /** When true, Backspace with no search open closes the menu (reason 'backspace'). */
   backspaceCloses?: boolean;
-  /** When false, Escape while searching closes the menu (reason 'escape') instead of leaving search. Default true; ignored with `searchOnOpen`, where Escape always closes. */
-  escapeLeavesSearch?: boolean;
   /** When true, a space before any search starts closes the menu (reason 'space'). */
   spaceCloses?: boolean;
   /**
@@ -69,7 +67,6 @@ export function ContextMenu({
   onClose,
   restoreFocus,
   backspaceCloses,
-  escapeLeavesSearch,
   spaceCloses,
   searchOnOpen,
   searchPrefix,
@@ -124,7 +121,7 @@ export function ContextMenu({
         stateRef.current,
         { key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey },
         items,
-        { backspaceCloses, escapeLeavesSearch, spaceCloses, searchOnOpen },
+        { backspaceCloses, spaceCloses, searchOnOpen },
       );
       setState(result.state);
       if (result.effect) {
@@ -138,15 +135,7 @@ export function ContextMenu({
       }
       return result.handled;
     },
-    [
-      items,
-      backspaceCloses,
-      escapeLeavesSearch,
-      spaceCloses,
-      searchOnOpen,
-      closeWithQuery,
-      selectAction,
-    ],
+    [items, backspaceCloses, spaceCloses, searchOnOpen, closeWithQuery, selectAction],
   );
 
   const { menuRef, pos, restoreFocusNow } = useContextMenuBehavior(x, y, closeWithQuery, {

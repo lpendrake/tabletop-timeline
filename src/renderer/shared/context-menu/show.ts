@@ -13,7 +13,6 @@ export interface ShowContextMenuOptions {
   onClose?(reason: ContextMenuCloseReason | undefined, query: string): void;
   restoreFocus?: () => void;
   backspaceCloses?: boolean;
-  escapeLeavesSearch?: boolean;
   spaceCloses?: boolean;
   searchOnOpen?: boolean;
   searchPrefix?: string;
@@ -60,7 +59,6 @@ export function showContextMenu(
       anchor: options?.anchor,
       restoreFocus: options?.restoreFocus,
       backspaceCloses: options?.backspaceCloses,
-      escapeLeavesSearch: options?.escapeLeavesSearch,
       spaceCloses: options?.spaceCloses,
       searchOnOpen: options?.searchOnOpen,
       searchPrefix: options?.searchPrefix,

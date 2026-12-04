@@ -28,7 +28,6 @@ function renderMenu(
     onClose: (reason: ContextMenuCloseReason, query: string) => void;
     restoreFocus: () => void;
     backspaceCloses: boolean;
-    escapeLeavesSearch: boolean;
   }> = {},
 ) {
   const onClose = props.onClose ?? vi.fn();
@@ -41,7 +40,6 @@ function renderMenu(
         onClose={onClose}
         restoreFocus={props.restoreFocus}
         backspaceCloses={props.backspaceCloses}
-        escapeLeavesSearch={props.escapeLeavesSearch}
       />,
     );
   });
@@ -408,21 +406,6 @@ describe('ContextMenu — focus and search', () => {
     expect(onClose).toHaveBeenCalledWith('outside', 'al');
   });
 
-  it('onClose receives the search text typed before Escape', () => {
-    const onClose = renderMenu([{ kind: 'action', label: 'Alpha', onSelect: vi.fn() }], {
-      escapeLeavesSearch: false,
-    });
-    typeChar('a');
-    typeChar('l');
-    // The search <input> owns the typed text; mirror a real edit to it.
-    const input = searchInput()!;
-    act(() => {
-      fireEvent.change(input, { target: { value: 'alp' } });
-    });
-    pressKey('Escape');
-    expect(onClose).toHaveBeenCalledWith('escape', 'alp');
-  });
-
   it('Escape while searching only leaves search by default', () => {
     const onClose = renderMenu([{ kind: 'action', label: 'Alpha', onSelect: vi.fn() }]);
     typeChar('a');
@@ -430,15 +413,5 @@ describe('ContextMenu — focus and search', () => {
     pressKey('Escape');
     expect(searchInput()).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
-  });
-
-  it('Escape while searching closes the menu when escapeLeavesSearch is false', () => {
-    const onClose = renderMenu([{ kind: 'action', label: 'Alpha', onSelect: vi.fn() }], {
-      escapeLeavesSearch: false,
-    });
-    typeChar('a');
-    pressKey('Escape');
-    expect(onClose).toHaveBeenCalledTimes(1);
-    expect(onClose).toHaveBeenCalledWith('escape', 'a');
   });
 });

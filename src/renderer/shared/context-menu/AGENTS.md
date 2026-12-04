@@ -42,13 +42,11 @@ string[]` searched alongside the label.
   does nothing. An outside `mousedown` closes with reason `'outside'`, a
   selection closes with reason `'select'`.
 - `onClose(reason, query)` also receives the search text at close time
-  (`''` when not searching). Two opt-in options change how a search ends
-  (both threaded `showContextMenu` options → `<ContextMenu>` → `menuKeyDown`):
-  `escapeLeavesSearch: false` makes Escape while searching close the whole
-  menu with reason `'escape'` (default `true`: it only leaves search), and
+  (`''` when not searching). One opt-in option changes how a search ends
+  (threaded `showContextMenu` options → `<ContextMenu>` → `menuKeyDown`):
   `spaceCloses: true` makes a space pressed before any search starts close
   the menu with reason `'space'`; once searching, space is typed into the
-  search. Ctrl/Cmd/Alt+Space is never handled by the menu. Both are off by
+  search. Ctrl/Cmd/Alt+Space is never handled by the menu. It is off by
   default. The query is supplied by `<ContextMenu>` for every close path,
   including an outside click; the programmatic `close()` handle reports
   no reason and `''`.
@@ -64,9 +62,9 @@ string[]` searched alongside the label.
     non-danger one targeted and the echo showing its label ("No matches"
     appears only when a non-empty query matches nothing). Clearing the query
     keeps the search open and lists everything again (no `exitSearch`).
-    Escape closes the menu with reason `'escape'` whatever
-    `escapeLeavesSearch` says, so a search-first menu never drops out of
-    search (the reducer enforces this in `menuKeyDown`). On an empty
+    Escape closes the menu with reason `'escape'` , so a
+    search-first menu never drops out of search (the reducer enforces this in
+    `menuKeyDown`). On an empty
     query Backspace closes with `'backspace'` (needs `backspaceCloses`) and
     space with `'space'` (needs `spaceCloses`); once there is text both go to
     the input. The input always shows the accent border, not only on focus.
@@ -148,7 +146,7 @@ string[]` searched alongside the label.
 - `caret-position.ts` — pure helper: line rect + popup size + viewport +
   preferred side → `{left, top|bottom, maxHeight}`.
 - `context-menu.tsx` — `<ContextMenu items x y onClose restoreFocus
-backspaceCloses escapeLeavesSearch spaceCloses searchOnOpen searchPrefix
+backspaceCloses spaceCloses searchOnOpen searchPrefix
 maxVisibleRows anchor>`, the declarative
   component. Renders rows recursively; a `submenu` row opens a child panel on hover, positioned via
   `submenu-position.ts`. Wires the pure search/navigation helpers to React
@@ -156,7 +154,7 @@ maxVisibleRows anchor>`, the declarative
 - `show.ts` — imperative `showContextMenu(items, x, y, options?)` for callers
   outside a React tree (e.g. a CodeMirror span's native `contextmenu`
   handler). `options` (`anchor`, `onClose`, `restoreFocus`, `backspaceCloses`,
-  `escapeLeavesSearch`, `spaceCloses`, `searchOnOpen`, `searchPrefix`, `maxVisibleRows`) is optional — existing 3-arg calls are unchanged.
+  `spaceCloses`, `searchOnOpen`, `searchPrefix`, `maxVisibleRows`) is optional — existing 3-arg calls are unchanged.
 - `context-menu.css` — panel, item, separator, header, disabled, submenu and
   search-row/highlight styles.
 

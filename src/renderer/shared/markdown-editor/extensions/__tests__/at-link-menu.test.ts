@@ -84,7 +84,6 @@ describe('at-link-menu', () => {
     expect(options.maxVisibleRows).toBe(5);
     expect(options.backspaceCloses).toBe(true);
     expect(options.spaceCloses).toBe(true);
-    expect(options.escapeLeavesSearch).toBeUndefined();
   });
 
   it('typing `@` after a space opens the link search', async () => {
