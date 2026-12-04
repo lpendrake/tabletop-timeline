@@ -149,5 +149,10 @@
     "app-builder-lib": {
       "minimatch@>=9.0.0 <11.0.0": "11.0.9"
     }
+  },
+  "allowScripts": {
+    "electron-winstaller@5.4.0": false,
+    "esbuild@0.28.2": false,
+    "fsevents@2.3.3": false
   }
 }
