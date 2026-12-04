@@ -1,6 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import matter from 'gray-matter';
+import { parseMatter, stringifyMatter } from '../../../shared/matter.js';
 import type { Migration } from '../migration.js';
 import { appendMigrationLog } from '../migration-log.js';
 import { MATTER_OPTS } from '../../matter-opts.js';
@@ -50,7 +50,7 @@ export const addEpochSecondsMigration: Migration = {
     for (const filename of eventFiles) {
       const filePath = path.join(eventsDir, filename);
       const raw = fs.readFileSync(filePath, 'utf-8');
-      const { data, content } = matter(raw, MATTER_OPTS);
+      const { data, content } = parseMatter(raw, MATTER_OPTS);
 
       if (data.epochSeconds === undefined) {
         const dateStr = data.date !== undefined ? String(data.date) : undefined;
@@ -60,7 +60,7 @@ export const addEpochSecondsMigration: Migration = {
 
         const epochSeconds = parseEpochSeconds(dateStr, `event file "${filename}"`);
         const newFm = { ...data, epochSeconds };
-        const newContent = matter.stringify(content, newFm, MATTER_OPTS);
+        const newContent = stringifyMatter(content, newFm, MATTER_OPTS);
         fs.writeFileSync(filePath, newContent, 'utf-8');
 
         appendMigrationLog(campaignPath, '0002-add-epoch-seconds', {

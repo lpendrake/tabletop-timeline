@@ -1,7 +1,7 @@
 import { ipcMain, dialog, app, shell } from 'electron';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import matter from 'gray-matter';
+import { parseMatter, stringifyMatter } from '../shared/matter.js';
 import { generateShortId } from '../shared/ids.js';
 import { buildEntityIndex } from './entity-index.js';
 import { registerTimelineIpcHandlers } from './timelineIpcHandlers.js';
@@ -102,23 +102,29 @@ export function registerIpcHandlers() {
           const configPath = path.join(campaignPath, 'campaign.md');
 
           if (fs.existsSync(configPath)) {
-            const content = fs.readFileSync(configPath, 'utf-8');
-            const { data, content: body } = matter(content);
+            try {
+              const content = fs.readFileSync(configPath, 'utf-8');
+              const { data, content: body } = parseMatter(content);
 
-            let id = data.id;
-            if (!id) {
-              id = generateShortId();
-              const updatedContent = matter.stringify(body, { ...data, id });
-              fs.writeFileSync(configPath, updatedContent, 'utf-8');
+              let id = data.id;
+              if (!id) {
+                id = generateShortId();
+                const updatedContent = stringifyMatter(body, { ...data, id });
+                fs.writeFileSync(configPath, updatedContent, 'utf-8');
+              }
+
+              campaigns.push({
+                id,
+                name: data.name || entry.name,
+                description: data.description || '',
+                folderName: entry.name,
+                path: campaignPath,
+              });
+            } catch (error) {
+              // A campaign.md that cannot be parsed (front matter that is not readable YAML/JSON)
+              // is skipped so the other campaigns still load.
+              console.error(`Skipping campaign ${entry.name}:`, error);
             }
-
-            campaigns.push({
-              id,
-              name: data.name || entry.name,
-              description: data.description || '',
-              folderName: entry.name,
-              path: campaignPath,
-            });
           }
         }
       }

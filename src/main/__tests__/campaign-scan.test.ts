@@ -20,7 +20,8 @@ vi.mock('node:fs', async (importOriginal) => {
   return { ...actual, readFileSync: countedReadFileSync };
 });
 
-import { buildEntityIndex } from '../entity-index.js';
+import { buildEntityIndex, summarizeSkipped } from '../entity-index.js';
+import type { SkippedFile } from '../entity-index.js';
 import { buildRelationshipIndex } from '../relationships-index.js';
 import { getRelationshipsStore } from '../relationships-store.js';
 import type { RelationshipFileInput } from '../relationships-store.js';
@@ -67,6 +68,7 @@ function knownNotesFrom(entityIndex: ReturnType<typeof buildEntityIndex>) {
 }
 
 afterEach(() => {
+  vi.restoreAllMocks();
   for (const dir of tmpDirs) fs.rmSync(dir, { recursive: true, force: true });
   tmpDirs.length = 0;
   getRelationshipsStore().clear();
@@ -150,5 +152,102 @@ describe('campaign open reads each note and event once', () => {
     expect(byPath.get('timeline/0001-001-battle.md')).toEqual(
       readRelationshipFileInput(dir, 'timeline/0001-001-battle.md'),
     );
+  });
+});
+
+describe('campaign scan with unreadable files', () => {
+  it('campaign scan skips a note with a JavaScript header and still loads the others', () => {
+    const dir = campaign();
+    seedCampaign(dir);
+    const marker = '__matterPwned';
+    const evilPath = 'notes/evil.md';
+    const evilContent = `---js\n(globalThis.${marker} = true, { id: "e0e0", title: "Evil" })\n---\n\nBody\n`;
+    writeFile(dir, evilPath, evilContent);
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const relationshipInputs: RelationshipFileInput[] = [];
+    const entityIndex = buildEntityIndex(dir, undefined, relationshipInputs);
+
+    expect(entityIndex.map((e) => e.id).sort()).toEqual(['a1b2', 'c3d4', 'ev01']);
+    expect(relationshipInputs).toHaveLength(3);
+    expect(consoleError).toHaveBeenCalledTimes(1);
+
+    // The standalone relationship scan skips it too.
+    getRelationshipsStore().clear();
+    buildRelationshipIndex(dir, EMPTY_LIBRARY, knownNotesFrom(entityIndex));
+
+    expect(consoleError).toHaveBeenCalledTimes(2);
+    expect(
+      getRelationshipsStore()
+        .ledgers()
+        .flatMap((l) => l.deltas.map((d) => d.declaredIn.path))
+        .sort(),
+    ).toEqual(['notes/villain.md', 'timeline/0001-001-battle.md']);
+    expect((globalThis as Record<string, unknown>)[marker]).toBeUndefined();
+    expect(fs.readFileSync(path.join(dir, evilPath), 'utf-8')).toBe(evilContent);
+  });
+
+  it('a ---constructor header does not rewrite the note', () => {
+    const dir = campaign();
+    seedCampaign(dir);
+    const content = '---constructor\ntitle: Odd\n---\n\nBody\n';
+    writeFile(dir, 'notes/odd.md', content);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const entityIndex = buildEntityIndex(dir);
+
+    expect(entityIndex.map((e) => e.id).sort()).toEqual(['a1b2', 'c3d4', 'ev01']);
+    expect(fs.readFileSync(path.join(dir, 'notes/odd.md'), 'utf-8')).toBe(content);
+  });
+
+  it('the campaign-loaded summary names files that were skipped', () => {
+    const dir = campaign();
+    seedCampaign(dir);
+    writeFile(dir, 'notes/evil.md', '---js\n({ id: "e0e0" })\n---\n\nBody\n');
+    writeFile(dir, 'timeline/0002-002-bad.md', '---\ntitle: Foo: Bar\n---\n\nBody\n');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const ticks: number[] = [];
+
+    const skipped: SkippedFile[] = [];
+    buildEntityIndex(dir, (completed) => ticks.push(completed), undefined, skipped);
+
+    expect(ticks).toEqual([1, 2, 3, 4, 5]);
+    expect(skipped.map((f) => f.path).sort()).toEqual([
+      'notes/evil.md',
+      'timeline/0002-002-bad.md',
+    ]);
+    expect(summarizeSkipped([skipped.find((f) => f.path === 'notes/evil.md')!])).toBe(
+      '1 file skipped:\nnotes/evil.md (Unsupported front matter language: js)',
+    );
+    expect(summarizeSkipped(skipped)).toBe(
+      [
+        '2 files skipped:',
+        'notes/evil.md (Unsupported front matter language: js)',
+        'timeline/0002-002-bad.md (incomplete explicit mapping pair; a key node is missed; or followed by a non-tabulated empty line at line 2, column 11)',
+      ].join('\n'),
+    );
+    expect(summarizeSkipped([])).toBeUndefined();
+  });
+
+  it('an event that fails strict YAML is still indexed and is not reported as skipped', () => {
+    const dir = campaign();
+    seedCampaign(dir);
+    writeFile(
+      dir,
+      'timeline/0002-002-dated.md',
+      '---\nid: ev02\ntitle: Dated\nwhen: !!timestamp 2020-01-01\n---\n\nBody\n',
+    );
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const skipped: SkippedFile[] = [];
+    const relationshipInputs: RelationshipFileInput[] = [];
+    const entityIndex = buildEntityIndex(dir, undefined, relationshipInputs, skipped);
+
+    expect(entityIndex.map((e) => e.id)).toContain('ev02');
+    expect(skipped).toEqual([]);
+    expect(consoleError.mock.calls.map((c) => String(c[0]))).toEqual([
+      'Could not read relationships from timeline/0002-002-dated.md:',
+    ]);
+    expect(relationshipInputs.map((i) => i.path)).not.toContain('timeline/0002-002-dated.md');
   });
 });

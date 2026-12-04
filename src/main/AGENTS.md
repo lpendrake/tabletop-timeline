@@ -60,6 +60,9 @@ so the link-suggestion UI can surface them.
 `timeline/` (`.md` only) recursively. For each `.md` file it calls `parseNote`, which assigns a
 stable `id` and `title` if the frontmatter is missing them, writing the file back when it does
 (`needsWrite`). Progress is reported as `(completed, total)` per file for the loading overlay.
+A `.md` file that cannot be parsed (malformed YAML, or a header language other than YAML/JSON) is
+skipped and logged; pass `skipped` as the fourth argument to collect them, and the "Building entity
+index" task lists them in the "Campaign loaded" summary via `summarizeSkipped`.
 
 This full build runs once at campaign open. The result is handed to the renderer via
 `openCampaign`'s return value (`{ success: true; entityIndex: EntityIndexEntry[] }`).

@@ -2,6 +2,8 @@
 
 Cross-cutting helpers used by both the renderer and any future main-process code. No React, no IO.
 
+Front matter is parsed and stringified only through `matter.ts` (`parseMatter` / `stringifyMatter`), which accepts YAML and JSON headers only and rejects every other language (notably `---js`); importing `gray-matter` anywhere else is a lint error.
+
 ## Entity tags (system-generated tags)
 
 **Intent:** when a user links an entity (NPC, location, plot thread, etc.) inside an event body, the

@@ -1,6 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import matter from 'gray-matter';
+import { parseMatter } from '../../../shared/matter.js';
 import type { Migration } from '../migration.js';
 import { appendMigrationLog } from '../migration-log.js';
 import { MATTER_OPTS } from '../../matter-opts.js';
@@ -68,7 +68,7 @@ export const renameEventFilesMigration: Migration = {
       // Read epochSeconds from frontmatter (must be present after migration 0002)
       const filePath = path.join(eventsDir, filename);
       const raw = fs.readFileSync(filePath, 'utf-8');
-      const { data } = matter(raw, MATTER_OPTS);
+      const { data } = parseMatter(raw, MATTER_OPTS);
 
       if (data.epochSeconds === undefined) {
         throw new Error(

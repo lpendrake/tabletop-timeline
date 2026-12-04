@@ -35,7 +35,7 @@ src/main/
 
 ```ts
 // src/main/campaign-loader.ts
-export type LoadingTask = (onProgress: (completed: number, total: number) => void) => Promise<void>;
+export type LoadingTask = (onProgress: (completed: number, total: number) => void) => Promise<string | void>;
 
 export interface NamedTask {
   name: string;   // shown in the loading overlay (e.g. "Building entity index")
@@ -99,7 +99,8 @@ export function validateTimeline(
 If your task is truly async (network, child process), make the function
 `async` and `await` naturally. The signature that reaches
 `CampaignLoader` is still `LoadingTask` — a function that receives
-`onProgress` and returns `Promise<void>`.
+`onProgress` and returns `Promise<string | void>`. A returned string is a summary shown in
+the "Campaign loaded" notice (multi-line is fine); return nothing when there is nothing to report.
 
 ### 2. Return data through the `campaign:open` result (if needed)
 

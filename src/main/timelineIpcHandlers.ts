@@ -1,7 +1,7 @@
 import { ipcMain, shell } from 'electron';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import matter from 'gray-matter';
+import { parseMatter, stringifyMatter } from '../shared/matter.js';
 import { generateShortId } from '../shared/ids.js';
 import { extractH1 } from '../shared/frontmatter.js';
 import { MATTER_OPTS } from './matter-opts.js';
@@ -48,7 +48,7 @@ export function parseEventFile(
   filename: string,
 ): { event: Event; lastModified: string } {
   const raw = fs.readFileSync(filePath, 'utf-8');
-  const { data, content: body } = matter(raw, MATTER_OPTS);
+  const { data, content: body } = parseMatter(raw, MATTER_OPTS);
   const lastModified = fileMtime(filePath);
   const h1 = extractH1(body.trimStart());
   const event: Event = {
@@ -97,12 +97,12 @@ export function updateEventHandler(
     'tagLabelOverride',
     'linkLabelOverride',
   ]);
-  const existing = matter(fs.readFileSync(filePath, 'utf-8'), MATTER_OPTS).data;
+  const existing = parseMatter(fs.readFileSync(filePath, 'utf-8'), MATTER_OPTS).data;
   const preserved: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(existing)) {
     if (!editorFields.has(key)) preserved[key] = value;
   }
-  const content = matter.stringify(
+  const content = stringifyMatter(
     body,
     { ...preserved, ...(frontmatter as unknown as Record<string, unknown>) },
     MATTER_OPTS,
@@ -136,7 +136,7 @@ export function createEventHandler(
   const fmWithId: EventFrontmatter = frontmatter.id
     ? frontmatter
     : { ...frontmatter, id: generateShortId() };
-  const content = matter.stringify(
+  const content = stringifyMatter(
     body,
     fmWithId as unknown as Record<string, unknown>,
     MATTER_OPTS,
@@ -153,6 +153,31 @@ export function createEventHandler(
   return { ok: true, event: parseEventFile(filePath, filename) };
 }
 
+/** The listing entry for one event file, or `null` (logged) when it cannot be read or parsed. */
+function readEventListItem(dir: string, filename: string): EventListItem | null {
+  const filePath = path.join(dir, filename);
+  try {
+    const raw = fs.readFileSync(filePath, 'utf-8');
+    const { data, content: body } = parseMatter(raw, MATTER_OPTS);
+    const h1 = extractH1(body.trimStart());
+    return {
+      filename,
+      title: h1 ?? String(data.title ?? ''),
+      ...(data.date !== undefined ? { date: String(data.date) } : {}),
+      ...(data.epochSeconds !== undefined ? { epochSeconds: Number(data.epochSeconds) } : {}),
+      tags: Array.isArray(data.tags) ? data.tags : [],
+      ...(data.id !== undefined ? { id: String(data.id) } : {}),
+      ...(data.color !== undefined ? { color: String(data.color) } : {}),
+      ...(data.status !== undefined ? { status: data.status as EventListItem['status'] } : {}),
+      mtime: fileMtime(filePath),
+    } satisfies EventListItem;
+  } catch (error) {
+    // One bad event (front matter that is not readable YAML/JSON) must not stop the timeline loading.
+    console.error(`Skipping event ${filename}:`, error);
+    return null;
+  }
+}
+
 export function registerTimelineIpcHandlers() {
   ipcMain.handle('timeline:listEvents', (_event, campaignPath: string): EventListItem[] => {
     const dir = eventsDir(campaignPath);
@@ -160,23 +185,8 @@ export function registerTimelineIpcHandlers() {
     return fs
       .readdirSync(dir)
       .filter((f) => SAFE_FILENAME_RE.test(f))
-      .map((filename) => {
-        const filePath = path.join(dir, filename);
-        const raw = fs.readFileSync(filePath, 'utf-8');
-        const { data, content: body } = matter(raw, MATTER_OPTS);
-        const h1 = extractH1(body.trimStart());
-        return {
-          filename,
-          title: h1 ?? String(data.title ?? ''),
-          ...(data.date !== undefined ? { date: String(data.date) } : {}),
-          ...(data.epochSeconds !== undefined ? { epochSeconds: Number(data.epochSeconds) } : {}),
-          tags: Array.isArray(data.tags) ? data.tags : [],
-          ...(data.id !== undefined ? { id: String(data.id) } : {}),
-          ...(data.color !== undefined ? { color: String(data.color) } : {}),
-          ...(data.status !== undefined ? { status: data.status as EventListItem['status'] } : {}),
-          mtime: fileMtime(filePath),
-        } satisfies EventListItem;
-      });
+      .map((filename) => readEventListItem(dir, filename))
+      .filter((item): item is EventListItem => item !== null);
   });
 
   ipcMain.handle(

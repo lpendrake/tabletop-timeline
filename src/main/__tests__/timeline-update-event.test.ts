@@ -6,7 +6,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import matter from 'gray-matter';
+import { parseMatter } from '../../shared/matter.js';
 import { createEventHandler, updateEventHandler } from '../timelineIpcHandlers.js';
 import type { EventFrontmatter } from '../../renderer/timeline/data/types.js';
 
@@ -117,7 +117,7 @@ describe('updateEventHandler', () => {
     const filePath = path.join(dir, 'timeline', filename);
     expect(fs.existsSync(filePath)).toBe(true);
     const raw = fs.readFileSync(filePath, 'utf-8');
-    const { data } = matter(raw);
+    const { data } = parseMatter(raw);
     expect(data.title).toBe('Updated');
   });
 

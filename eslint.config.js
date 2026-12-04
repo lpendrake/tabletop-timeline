@@ -32,6 +32,29 @@ export default tseslint.config(
     },
   },
   {
+    files: ['**/*.{ts,tsx,cts}'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['gray-matter', 'gray-matter/**'],
+              message:
+                'Import parseMatter/stringifyMatter from src/shared/matter.ts — it allows only YAML/JSON front matter.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/shared/matter.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': 'off',
+    },
+  },
+  {
     files: ['src/renderer/shared/markdown-editor/**/*.{ts,tsx}', 'src/renderer/peek/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [

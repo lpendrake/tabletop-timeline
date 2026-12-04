@@ -1,4 +1,4 @@
-import matter from 'gray-matter';
+import { parseMatter, stringifyMatter } from './matter.js';
 import { generateShortId } from './ids.js';
 
 export interface NoteFrontmatter {
@@ -19,7 +19,7 @@ export interface ParsedNote {
  * Does not touch the filesystem — caller is responsible for persisting if needsWrite is true.
  */
 export function parseNote(content: string, fallbackTitle: string): ParsedNote {
-  const { data, content: body } = matter(content);
+  const { data, content: body } = parseMatter(content);
 
   const hadId = Boolean(data.id);
   const hadTitle = Boolean(data.title ?? data.name);
@@ -39,7 +39,7 @@ export function parseNote(content: string, fallbackTitle: string): ParsedNote {
 
 /** Serialize body + frontmatter back to a markdown string. */
 export function stringifyNote(body: string, frontmatter: Record<string, unknown>): string {
-  return matter.stringify(body, frontmatter);
+  return stringifyMatter(body, frontmatter);
 }
 
 /**

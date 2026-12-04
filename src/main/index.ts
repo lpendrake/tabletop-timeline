@@ -8,8 +8,8 @@ import { checkForUpdates, registerAppUpdates } from './app-update.js';
 import { FileWatcher } from './fileWatcher.js';
 import { getCampaignPath, setCampaignPath } from './campaign-state.js';
 import { CampaignLoader } from './campaign-loader.js';
-import { buildEntityIndex } from './entity-index.js';
-import type { EntityIndexEntry } from './entity-index.js';
+import { buildEntityIndex, summarizeSkipped } from './entity-index.js';
+import type { EntityIndexEntry, SkippedFile } from './entity-index.js';
 import { buildMigrationTasks } from './migration/build-migration-tasks.js';
 import { buildRelationshipIndex } from './relationships-index.js';
 import { getRelationshipsStore } from './relationships-store.js';
@@ -88,8 +88,11 @@ app.whenReady().then(() => {
         name: 'Building entity index',
         task: async (onProgress) => {
           relationshipInputs = [];
-          entityIndex = buildEntityIndex(resolvedPath, onProgress, relationshipInputs);
-          return `${entityIndex.length} files indexed`;
+          const skipped: SkippedFile[] = [];
+          entityIndex = buildEntityIndex(resolvedPath, onProgress, relationshipInputs, skipped);
+          const indexed = `${entityIndex.length} files indexed`;
+          const skippedSummary = summarizeSkipped(skipped);
+          return skippedSummary ? `${indexed}\n${skippedSummary}` : indexed;
         },
       },
       {
