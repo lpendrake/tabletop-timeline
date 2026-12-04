@@ -36,11 +36,15 @@ const fileRow = (name: string): Locator => sidebar().getByRole('button', { name,
 const tab = (name: string): Locator =>
   handle.page.getByTestId('notes-tab').filter({ hasText: name });
 
-/** Clicks a folder row only when its contents (the probe row) are not already in the wanted state. */
+/**
+ * Gets a folder into the wanted state. The sidebar restores and reveals open folders
+ * asynchronously, so the state is re-checked before every click instead of clicking once.
+ */
 async function setFolderOpen(row: Locator, probe: Locator, open: boolean): Promise<void> {
-  if ((await probe.count()) > 0 === open) return;
-  await row.click();
-  await expect(probe).toHaveCount(open ? 1 : 0);
+  await expect(async () => {
+    if ((await probe.count()) > 0 !== open) await row.click();
+    await expect(probe).toHaveCount(open ? 1 : 0, { timeout: 1000 });
+  }).toPass();
 }
 
 /** Nested folders only show when their top-level folder is open. */
