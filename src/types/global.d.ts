@@ -137,6 +137,10 @@ declare global {
       getCampaignDefaultView: (campaignPath: string) => Promise<string | null>;
       setCampaignDefaultView: (campaignPath: string, view: string | null) => Promise<void>;
 
+      // Notes Sidebar Settings
+      getCampaignOpenNoteFolders: (campaignPath: string) => Promise<string[]>;
+      setCampaignOpenNoteFolders: (campaignPath: string, keys: string[]) => Promise<void>;
+
       // Calendar Settings
       getCampaignCalendarId: () => Promise<string | null>;
       setCampaignCalendarId: (calendarId: string | null) => Promise<void>;

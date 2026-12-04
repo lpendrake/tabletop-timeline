@@ -18,6 +18,10 @@ import {
   getCampaignDefaultView,
   setCampaignDefaultView,
 } from './settings/default-view-settings.js';
+import {
+  getCampaignOpenNoteFolders,
+  setCampaignOpenNoteFolders,
+} from './settings/notes-sidebar-settings.js';
 import { setCampaignVersion } from './migration/campaign-version.js';
 import { LATEST_VERSION } from './migration/registry.js';
 import { writeNewFile } from './write-new-file.js';
@@ -87,6 +91,16 @@ export function registerIpcHandlers() {
     'defaultViewSettings:setCampaign',
     (_event, campaignPath: string, view: string | null) =>
       setCampaignDefaultView(campaignPath, view),
+  );
+
+  // Notes Sidebar Settings
+  ipcMain.handle('notesSidebarSettings:getOpenFolders', (_event, campaignPath: string) =>
+    getCampaignOpenNoteFolders(campaignPath),
+  );
+  ipcMain.handle(
+    'notesSidebarSettings:setOpenFolders',
+    (_event, campaignPath: string, keys: string[]) =>
+      setCampaignOpenNoteFolders(campaignPath, keys),
   );
 
   // Campaign Management

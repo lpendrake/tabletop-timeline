@@ -9,6 +9,7 @@ notes/
   notes.tsx                   # view-level component
   data.ts                     # thin wrapper over window.fsApi (IO boundary)
   scan-folder.ts              # scanFolderContents — IO-only, no React
+  open-folders-settings.ts    # load/save open sidebar folders in campaign settings (debounced)
   editor-bindings.ts          # pure config-builder functions
   types.ts
   domain/                     # pure functions, no IO
@@ -34,7 +35,7 @@ notes/
 
 - **`domain/`** — pure functions. No IO, no React. Each function is a deterministic transform on
   its inputs. Tested directly in `domain/__tests__/`.
-- **Top-level `.ts` files** (`scan-folder.ts`, `editor-bindings.ts`, `data.ts`) — logic that has
+- **Top-level `.ts` files** (`scan-folder.ts`, `open-folders-settings.ts`, `editor-bindings.ts`, `data.ts`) — logic that has
   IO side effects (filesystem calls via `notesData` / `window.fsApi`). Unlike `domain/`, these are
   not pure — tests mock the IO boundary with `vi.mock`.
 - **`hooks/`** — React state and effects. May import `domain/` and the top-level helpers.

@@ -1,8 +1,6 @@
 /**
- * Debounced-save queue used by `useRelationships` to persist view-order
- * changes without writing on every keystroke/drag frame. Non-React IO
- * scheduling logic — named and testable independent of the hook, alongside
- * `view-order-data.ts`.
+ * Debounced-save queue: batches rapid changes into one write of the latest
+ * value. Non-React IO scheduling logic, usable from hooks and plain modules.
  */
 
 export interface SaveQueue<T> {
