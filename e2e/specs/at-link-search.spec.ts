@@ -79,9 +79,14 @@ async function openNote(): Promise<void> {
   editorScope = 'notes';
   await handle.goToView('notes');
   const noteButton = page.getByRole('button', { name: NOTE_FILE });
-  if ((await noteButton.count()) === 0) {
-    await page.getByText('npcs/', { exact: true }).click();
-  }
+  // The sidebar restores and reveals open folders asynchronously after mounting, so re-check the
+  // row's state before every click: a blind click could collapse a folder that just opened.
+  await expect(async () => {
+    if (!(await noteButton.isVisible())) {
+      await page.getByText('npcs/', { exact: true }).click();
+    }
+    await expect(noteButton).toBeVisible({ timeout: 1000 });
+  }).toPass();
   await noteButton.click();
   await expect(editorText()).toBeVisible();
 }

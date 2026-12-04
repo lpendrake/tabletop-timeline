@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  addCreatedNoteToFolderFiles,
-  addFolderForCreatedNote,
-  folderPathsToOpenForCreatedNote,
-} from '../created-note-state';
+import { addCreatedNoteToFolderFiles, addFolderForCreatedNote } from '../created-note-state';
 
 describe('addCreatedNoteToFolderFiles', () => {
   it('adds a top-level note to a known folder', () => {
@@ -91,22 +87,5 @@ describe('addFolderForCreatedNote', () => {
     });
 
     expect(result).toEqual(['npcs']);
-  });
-});
-
-describe('folderPathsToOpenForCreatedNote', () => {
-  it('returns just the top-level folder for a top-level note', () => {
-    expect(folderPathsToOpenForCreatedNote('npcs')).toEqual(['npcs']);
-  });
-
-  it('returns every intermediate path for a nested folder', () => {
-    expect(folderPathsToOpenForCreatedNote('factions/the-house-of-storms')).toEqual([
-      'factions',
-      'factions/the-house-of-storms',
-    ]);
-  });
-
-  it('returns no paths for the notes root', () => {
-    expect(folderPathsToOpenForCreatedNote('')).toEqual([]);
   });
 });

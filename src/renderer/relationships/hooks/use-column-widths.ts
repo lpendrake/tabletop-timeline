@@ -5,7 +5,7 @@ import {
   type ColumnWidths,
   type NumericColumn,
 } from '../domain/numeric-columns';
-import { createSaveQueue, type SaveQueue } from '../view-order-save-queue';
+import { createSaveQueue, type SaveQueue } from '../../shared/save-queue';
 import { loadColumnWidths, saveColumnWidths } from '../view-state-persistence';
 
 export interface ColumnWidthsState {

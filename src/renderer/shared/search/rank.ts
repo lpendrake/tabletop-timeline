@@ -85,3 +85,23 @@ export function matchRanges(text: string, query: string): Array<[number, number]
 export function compareRanked<T extends { rank: MatchRank; index: number }>(a: T, b: T): number {
   return a.rank - b.rank || a.index - b.index;
 }
+
+export interface HighlightSegment {
+  text: string;
+  match: boolean;
+}
+
+/** Splits `text` into matched / unmatched segments for the trimmed `query`. */
+export function highlightSegments(text: string, query: string): HighlightSegment[] {
+  const segments: HighlightSegment[] = [];
+  let cursor = 0;
+  for (const [start, end] of matchRanges(text, query)) {
+    if (start > cursor) segments.push({ text: text.slice(cursor, start), match: false });
+    segments.push({ text: text.slice(start, end), match: true });
+    cursor = end;
+  }
+  if (cursor < text.length || segments.length === 0) {
+    segments.push({ text: text.slice(cursor), match: false });
+  }
+  return segments;
+}

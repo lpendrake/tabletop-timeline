@@ -140,6 +140,12 @@ contextBridge.exposeInMainWorld('fsApi', {
   setCampaignDefaultView: (campaignPath: string, view: string | null) =>
     ipcRenderer.invoke('defaultViewSettings:setCampaign', campaignPath, view),
 
+  // Notes Sidebar Settings
+  getCampaignOpenNoteFolders: (campaignPath: string) =>
+    ipcRenderer.invoke('notesSidebarSettings:getOpenFolders', campaignPath),
+  setCampaignOpenNoteFolders: (campaignPath: string, keys: string[]) =>
+    ipcRenderer.invoke('notesSidebarSettings:setOpenFolders', campaignPath, keys),
+
   // Calendar Settings
   getCampaignCalendarId: () => ipcRenderer.invoke('calendar:getCampaignId'),
   setCampaignCalendarId: (calendarId: string | null) =>

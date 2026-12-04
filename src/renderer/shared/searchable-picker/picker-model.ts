@@ -4,7 +4,7 @@
  * state.
  */
 import { matchPath } from '../search/path-match';
-import { compareRanked, matchRanges, type MatchRank } from '../search/rank';
+import { compareRanked, type MatchRank } from '../search/rank';
 import { wrapIndex } from '../search/wrap-index';
 
 export interface PickerOption {
@@ -39,11 +39,6 @@ export interface FlatPickerEntry {
   groupIndex: number;
   optionIndex: number;
   option: PickerOption;
-}
-
-export interface HighlightSegment {
-  text: string;
-  match: boolean;
 }
 
 /**
@@ -90,21 +85,6 @@ export function flatIndexOf(
   let index = optionIndex;
   for (let g = 0; g < groupIndex; g++) index += groups[g].options.length;
   return index;
-}
-
-/** Splits `text` into matched / unmatched segments for the trimmed `query`. */
-export function highlightSegments(text: string, query: string): HighlightSegment[] {
-  const segments: HighlightSegment[] = [];
-  let cursor = 0;
-  for (const [start, end] of matchRanges(text, query)) {
-    if (start > cursor) segments.push({ text: text.slice(cursor, start), match: false });
-    segments.push({ text: text.slice(start, end), match: true });
-    cursor = end;
-  }
-  if (cursor < text.length || segments.length === 0) {
-    segments.push({ text: text.slice(cursor), match: false });
-  }
-  return segments;
 }
 
 /**

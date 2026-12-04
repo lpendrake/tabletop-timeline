@@ -58,15 +58,3 @@ export function addFolderForCreatedNote(folders: string[], note: CreatedNoteForS
   const topLevel = note.folder.split('/')[0];
   return folders.includes(topLevel) ? folders : [...folders, topLevel].sort();
 }
-
-/**
- * Every folder path that should be expanded in the sidebar so a
- * newly-created note under `folder` is visible without further clicks:
- * the top-level folder plus every intermediate nested path. `''` (notes
- * root) yields no paths, since the root has no folder row to expand.
- */
-export function folderPathsToOpenForCreatedNote(folder: string): string[] {
-  if (folder === '') return [];
-  const segments = folder.split('/');
-  return segments.map((_, i) => segments.slice(0, i + 1).join('/'));
-}

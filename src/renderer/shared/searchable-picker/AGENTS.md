@@ -40,8 +40,9 @@ New Note folder picker.
   carry `data-index`; scroll-into-view looks up `[data-index]` — never
   `children[highlight]`, since headers are children too.
 - `PickerOption.count` renders muted on the right of the row.
-- `highlightMatches` wraps the typed text in `<mark class="searchable-picker-match">`
-  using `highlightSegments` (built on `matchRanges` in `shared/search/rank.ts`,
+- `highlightMatches` wraps the typed text in `<mark class="search-match">`
+  via the shared `HighlightedText` (`shared/search/highlighted-text.tsx`, which owns
+  the `.search-match` style and uses `highlightSegments` from `shared/search/rank.ts`, built on `matchRanges`,
   all case-insensitive occurrences of the trimmed query in the label).
 
 ## Recents

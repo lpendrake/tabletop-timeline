@@ -55,6 +55,7 @@
 }
 .folder-row:hover { background: var(--theme-panel); color: var(--theme-text-primary); }
 .folder-row.is-open { color: var(--theme-text-primary); }
+.folder-row.is-filtering { cursor: default; }
 
 .folder-caret {
   display: inline-block;

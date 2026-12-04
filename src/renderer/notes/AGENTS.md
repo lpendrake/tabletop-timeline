@@ -9,17 +9,21 @@ notes/
   notes.tsx                   # view-level component
   data.ts                     # thin wrapper over window.fsApi (IO boundary)
   scan-folder.ts              # scanFolderContents — IO-only, no React
+  open-folders-settings.ts    # load/save open sidebar folders in campaign settings (debounced)
   editor-bindings.ts          # pure config-builder functions
   types.ts
   domain/                     # pure functions, no IO
     slugify.ts
     open-note-by-path.ts      # parseNotePath — also used by global search-to-notes flow
     link-resolution.ts        # resolveLinkById, resolveMarkdownHref
+    folder-expansion.ts       # which sidebar folders to reveal, sidebar filter (`filterTree`/`filterTrees`: a node matches by its displayed name, a file also by title, a folder also when a descendant matches; a matching folder or top-level folder keeps everything beneath it; `nodeDisplayName` is the shown name), prune/persist open folders; folder key = top-level name, nested = `${topFolder}/${node.path}`
+    created-note-state.ts     # folderFiles/folders updates after a note is created
     __tests__/
   hooks/
     useNotesController.ts     # orchestrator (see ceiling note)
     useSaveSync.ts
     useFolderTree.ts
+    use-scroll-active-row-into-view.ts  # scrolls the sidebar's active row into view on file switch
   components/
     folder-sidebar.tsx
     editor-tabs.tsx
@@ -34,7 +38,7 @@ notes/
 
 - **`domain/`** — pure functions. No IO, no React. Each function is a deterministic transform on
   its inputs. Tested directly in `domain/__tests__/`.
-- **Top-level `.ts` files** (`scan-folder.ts`, `editor-bindings.ts`, `data.ts`) — logic that has
+- **Top-level `.ts` files** (`scan-folder.ts`, `open-folders-settings.ts`, `editor-bindings.ts`, `data.ts`) — logic that has
   IO side effects (filesystem calls via `notesData` / `window.fsApi`). Unlike `domain/`, these are
   not pure — tests mock the IO boundary with `vi.mock`.
 - **`hooks/`** — React state and effects. May import `domain/` and the top-level helpers.

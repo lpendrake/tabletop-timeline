@@ -26,6 +26,7 @@ export function EditorTabs({ tabs, activeTab, openFiles, onSelect, onClose }: Ed
           <div
             key={tabKey(tab)}
             className={`tab${isActive ? ' is-active' : ''}`}
+            data-testid="notes-tab"
             style={{ '--kind-color': folderColor(tab.folder) } as React.CSSProperties}
             onClick={() => onSelect(tab)}
             onMouseDown={(e) => {

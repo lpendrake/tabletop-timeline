@@ -144,6 +144,8 @@ The `calendar` key is a 4-character calendar ID referencing the active calendar 
 
 The `defaultReputationHolder` key is the entity id (usually "The Party") relationship directives default to as `holder` when not otherwise specified. New campaigns create a "The Party" note (`notes/party/the-party.md`) and set it here automatically.
 
+The `notesOpenFolders` key is UI state: the list of folder keys (e.g. `"npcs"`, `"npcs/sub/deeper"`) that are open in the notes sidebar. Entries for folders that no longer exist are ignored.
+
 ## Relationships
 
 Relationship values are derived from directives (`{{trackId.actionKey ...}}`) written in note/event bodies — see `src/shared/relationships/AGENTS.md`. Custom relationship tracks and options added to system tracks are stored workspace-wide in `<root>/relationship-tracks.json`. Nothing computed is persisted; the on-open relationship index (`src/main/relationships-index.ts`) re-derives everything from file contents.

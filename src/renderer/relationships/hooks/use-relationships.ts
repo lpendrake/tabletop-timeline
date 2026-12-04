@@ -12,7 +12,7 @@ import { CalendarProvider } from '../../timeline/calendar/provider';
 import { deriveInGameNowSeconds } from '../../shared/in-game-now';
 import { relationshipsData } from '../data';
 import { viewOrderData } from '../view-order-data';
-import { createSaveQueue } from '../view-order-save-queue';
+import { createSaveQueue } from '../../shared/save-queue';
 import {
   loadGroupBy,
   loadSelectedHolder,
