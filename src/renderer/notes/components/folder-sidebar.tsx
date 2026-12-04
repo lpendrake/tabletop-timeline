@@ -355,7 +355,6 @@ export function FolderSidebar(props: FolderSidebarProps) {
   return (
     <aside className="notes-sidebar">
       <div className="sidebar-header">
-        <div className="sidebar-title">VAULT · last-gasp</div>
         <input
           className="sidebar-filter"
           placeholder="filter notes…"

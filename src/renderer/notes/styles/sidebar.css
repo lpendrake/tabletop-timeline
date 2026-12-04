@@ -11,17 +11,6 @@
 .sidebar-header {
   padding: 10px 12px 8px;
   border-bottom: 1px solid var(--theme-border);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.sidebar-title {
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--theme-text-muted);
-  font-family: ui-monospace, 'Consolas', monospace;
 }
 
 .sidebar-filter {
@@ -33,6 +22,7 @@
   padding: 5px 8px;
   border-radius: 2px;
   width: 100%;
+  box-sizing: border-box;
 }
 .sidebar-filter:focus {
   outline: none;
