@@ -411,10 +411,13 @@ function paintedIndexes(backgrounds: string[]): number[] {
   return backgrounds.flatMap((colour, index) => (colour === plain ? [] : [index]));
 }
 
-async function moveMouseOntoRow(index: number): Promise<void> {
+/** Moves the real mouse to the middle of row `index`; returns where the pointer now rests. */
+async function moveMouseOntoRow(index: number): Promise<{ x: number; y: number }> {
   const box = await menu().getByRole('menuitem').nth(index).boundingBox();
   if (!box) throw new Error(`row ${index} has no box`);
-  await handle.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await handle.page.mouse.move(point.x, point.y);
+  return point;
 }
 
 test('the mouse and the arrow keys share one highlight in the link search', async () => {
@@ -429,13 +432,25 @@ test('the mouse and the arrow keys share one highlight in the link search', asyn
   const arrowedIndex = HOVERED_ROW + ARROW_PRESSES;
 
   // The mouse takes the highlight; the arrow keys continue from that row and scroll the list.
-  await moveMouseOntoRow(HOVERED_ROW);
+  const pointer = await moveMouseOntoRow(HOVERED_ROW);
   await expect.poll(async () => paintedIndexes(await rowBackgrounds())).toEqual([HOVERED_ROW]);
   for (let i = 0; i < ARROW_PRESSES; i++) await handle.page.keyboard.press('ArrowDown');
   await expect.poll(async () => paintedIndexes(await rowBackgrounds())).toEqual([arrowedIndex]);
-  // Rows scrolled under the unmoved pointer, yet the arrowed-to row keeps the highlight.
-  await handle.page.waitForTimeout(200);
+  // Rows scrolled under the unmoved pointer: wait until the browser has hovered the row now under
+  // it, then the arrowed-to row must still be the only painted one.
+  const underPointer = await handle.page.evaluate(
+    ({ x, y }) => document.elementFromPoint(x, y)?.closest('[role="menuitem"]')?.textContent,
+    pointer,
+  );
+  expect(underPointer).toBeTruthy();
+  expect(underPointer).not.toBe(await rows.nth(arrowedIndex).textContent());
+  await expect
+    .poll(() =>
+      handle.page.evaluate(() => document.querySelector('[role="menuitem"]:hover')?.textContent),
+    )
+    .toBe(underPointer);
   expect(paintedIndexes(await rowBackgrounds())).toEqual([arrowedIndex]);
+  await handle.shot('at-popup-hover-and-arrows');
 
   // A real mouse move onto another row takes the highlight back.
   await moveMouseOntoRow(arrowedIndex - 1);

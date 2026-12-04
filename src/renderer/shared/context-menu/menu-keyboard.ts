@@ -318,12 +318,13 @@ export function menuQueryChange(
 
 /** Mouse hover over a row outside search mode: sets the highlight. */
 export function menuHover(state: MenuKeyState, path: number[]): MenuKeyState {
+  if (pathsEqual(state.highlightPath, path)) return state;
   return { ...state, highlightPath: path };
 }
 
 /** Mouse hover over a row while searching: sets the target, if it's one of the current matches. */
 export function menuSearchHover(state: MenuKeyState, path: number[]): MenuKeyState {
   const idx = state.filtered.targets.findIndex((t) => pathsEqual(t.path, path));
-  if (idx === -1) return state;
+  if (idx === -1 || idx === state.targetIndex) return state;
   return { ...state, targetIndex: idx };
 }

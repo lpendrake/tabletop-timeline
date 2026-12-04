@@ -50,7 +50,8 @@ function findSubmenuWrap(label: string): HTMLElement {
 function hoverSubmenu(label: string) {
   const wrap = findSubmenuWrap(label);
   act(() => {
-    fireEvent.mouseEnter(wrap);
+    const row = wrap.querySelector('.context-menu-item--submenu')!;
+    fireEvent.mouseMove(row);
   });
 }
 
@@ -236,9 +237,9 @@ describe('ContextMenu — one highlight for mouse and keyboard', () => {
   const highlighted = () =>
     [...container.querySelectorAll('.context-menu-item--highlighted')].map((e) => e.textContent);
 
-  function moveMouse(label: string, screenX: number, screenY: number) {
+  function moveMouse(label: string) {
     act(() => {
-      fireEvent.mouseMove(findActionButton(label)!, { screenX, screenY });
+      fireEvent.mouseMove(findActionButton(label)!);
     });
   }
 
@@ -254,24 +255,10 @@ describe('ContextMenu — one highlight for mouse and keyboard', () => {
     renderMenu(rows());
     expect(highlighted()).toEqual(['One']);
 
-    moveMouse('Three', 30, 60);
+    moveMouse('Three');
     expect(highlighted()).toEqual(['Three']);
 
     arrowDown();
-    expect(highlighted()).toEqual(['Four']);
-  });
-
-  it('a mouse event without pointer movement does not move the highlight', () => {
-    renderMenu(rows());
-    moveMouse('Two', 30, 60);
-    arrowDown();
-    expect(highlighted()).toEqual(['Three']);
-
-    // The list scrolled under a stationary pointer: same screen position, different row.
-    moveMouse('Four', 30, 60);
-    expect(highlighted()).toEqual(['Three']);
-
-    moveMouse('Four', 31, 60);
     expect(highlighted()).toEqual(['Four']);
   });
 });

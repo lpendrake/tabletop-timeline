@@ -13,13 +13,7 @@ import type { SubmenuSide } from './submenu-position';
 import { computeCaretPlacement, type CaretPlacement } from './caret-position';
 import { listCapStyle, placementStyle } from './placement-style';
 import { scrollHighlightedRowIntoView } from './scroll-target';
-import {
-  hasPointerMoved,
-  isPathPrefix,
-  itemAtPath,
-  pathsEqual,
-  type PointerPosition,
-} from './menu-navigation';
+import { isPathPrefix, itemAtPath, pathsEqual } from './menu-navigation';
 import type { FilteredNode } from './menu-search';
 import {
   highlightedRowKey,
@@ -193,17 +187,11 @@ export function ContextMenu({
       : { visibility: 'hidden' }
     : { left: pos.x, top: pos.y };
 
-  const lastPointerRef = useRef<PointerPosition | null>(null);
-
-  function handleHover(path: number[], pointer: PointerPosition) {
-    if (!hasPointerMoved(lastPointerRef.current, pointer)) return;
-    lastPointerRef.current = { screenX: pointer.screenX, screenY: pointer.screenY };
+  function handleHover(path: number[]) {
     setState((s) => menuHover(s, path));
   }
 
-  function handleSearchHover(path: number[], pointer: PointerPosition) {
-    if (!hasPointerMoved(lastPointerRef.current, pointer)) return;
-    lastPointerRef.current = { screenX: pointer.screenX, screenY: pointer.screenY };
+  function handleSearchHover(path: number[]) {
     setState((s) => menuSearchHover(s, path));
   }
 
@@ -322,7 +310,7 @@ function ContextMenuItemList({
   preferLeft: boolean;
   highlightPath: number[] | null;
   keyboardOpenPath: number[];
-  onHover: (path: number[], pointer: PointerPosition) => void;
+  onHover: (path: number[]) => void;
 }) {
   return (
     <Fragment>
@@ -357,7 +345,7 @@ function ContextMenuRow({
   preferLeft: boolean;
   highlightPath: number[] | null;
   keyboardOpenPath: number[];
-  onHover: (path: number[], pointer: PointerPosition) => void;
+  onHover: (path: number[]) => void;
 }) {
   switch (item.kind) {
     case 'separator':
@@ -401,7 +389,7 @@ function ActionRow({
   path: number[];
   onSelectAction: (item: ActionItem) => void;
   highlighted: boolean;
-  onHover: (path: number[], pointer: PointerPosition) => void;
+  onHover: (path: number[]) => void;
 }) {
   const disabled = !!item.disabled;
   return (
@@ -411,8 +399,8 @@ function ActionRow({
       className={itemClassName('context-menu-item', item.variant, disabled, highlighted)}
       disabled={disabled}
       aria-disabled={disabled}
-      onMouseMove={(e) => {
-        if (!disabled) onHover(path, e);
+      onMouseMove={() => {
+        if (!disabled) onHover(path);
       }}
       onClick={() => {
         if (disabled) return;
@@ -440,7 +428,7 @@ function SubmenuRow({
   preferLeft: boolean;
   highlightPath: number[] | null;
   keyboardOpenPath: number[];
-  onHover: (path: number[], pointer: PointerPosition) => void;
+  onHover: (path: number[]) => void;
   highlighted: boolean;
 }) {
   const disabled = !!item.disabled;
@@ -472,21 +460,17 @@ function SubmenuRow({
   }, [open, preferLeft]);
 
   return (
-    <div
-      className="context-menu-submenu-wrap"
-      onMouseEnter={() => {
-        if (!disabled) setHoverOpen(true);
-      }}
-      onMouseLeave={() => setHoverOpen(false)}
-    >
+    <div className="context-menu-submenu-wrap" onMouseLeave={() => setHoverOpen(false)}>
       <div
         ref={rowRef}
         role="menuitem"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-disabled={disabled}
-        onMouseMove={(e) => {
-          if (!disabled) onHover(path, e);
+        onMouseMove={() => {
+          if (disabled) return;
+          setHoverOpen(true);
+          onHover(path);
         }}
         className={itemClassName(
           'context-menu-item context-menu-item--submenu',
@@ -544,7 +528,7 @@ function FilteredList({
   currentTargetPath: number[] | null;
   depth: number;
   onActivate: (item: ActionItem) => void;
-  onHover: (path: number[], pointer: PointerPosition) => void;
+  onHover: (path: number[]) => void;
 }) {
   return (
     <Fragment>
@@ -558,7 +542,7 @@ function FilteredList({
               role="menuitem"
               className={searchLeafClassName(node.item.variant, highlighted)}
               style={{ paddingLeft: 14 + depth * 14 }}
-              onMouseMove={(e) => onHover(node.path, e)}
+              onMouseMove={() => onHover(node.path)}
               onClick={() => onActivate(node.item)}
             >
               {node.item.label}

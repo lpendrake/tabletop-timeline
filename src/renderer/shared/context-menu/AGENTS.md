@@ -24,10 +24,10 @@ and keyboard navigation for free, with no call-site changes.
   background, so exactly one row looks highlighted. Moving the mouse over a row
   (`onMouseMove` on action rows, search-result rows and submenu trigger rows) sets
   that highlight and the arrow keys continue from it; leaving the menu keeps the
-  last highlight. A mouse event whose `screenX/screenY` equals the previous one
-  (`hasPointerMoved` in `menu-navigation.ts`) is ignored: in a capped list,
-  arrowing scrolls rows under a stationary pointer and Chromium fires mouse
-  events at the row now under it, which must not take the highlight.
+  last highlight. Rows set the highlight on `mousemove`, not `mouseenter`,
+  because a list scrolling under a still pointer (arrowing in a capped list)
+  fires only enter/over events and must not take the highlight. A submenu opens
+  on the trigger row's `mousemove` for the same reason.
 - Typing a printable character opens a search box above the first item and
   filters the tree: matching actions stay, a submenu stays only if a
   descendant matches (rendered expanded inline, indented, under its label),
@@ -127,8 +127,7 @@ string[]` searched alongside the label.
   / `header`), `ContextMenuVariant`, `ContextMenuCloseReason` and
   `CaretAnchor`. Recursive, no hardcoded depth limit.
 - `menu-navigation.ts` — pure highlight movement: next/prev enabled index at
-  a level (skipping separators/headers/disabled, with wraparound), `hasPointerMoved`
-  (a mouse event is real movement only if its screen position changed), plus path
+  a level (skipping separators/headers/disabled, with wraparound), plus path
   helpers (`itemAtPath`, `itemsAtPath`, `isPathPrefix`) for walking into and
   out of nested submenus by index path.
 - `menu-search.ts` — pure `filterMenu(items, query)` and `listAllActions(items)` (visible tree + ordered

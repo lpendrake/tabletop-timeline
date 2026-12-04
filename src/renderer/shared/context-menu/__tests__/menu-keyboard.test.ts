@@ -4,6 +4,8 @@ import {
   initialMenuKeyState,
   initialMenuKeyStateFor,
   isPrintableKey,
+  menuHover,
+  menuSearchHover,
   menuKeyDown,
   menuQueryChange,
   type MenuKeyState,
@@ -346,5 +348,19 @@ describe('highlightedRowKey', () => {
     const searching = menuKeyDown(idle, key('h'), items, {}).state;
     expect(highlightedRowKey(searching)).toBe('4.0.0');
     expect(highlightedRowKey(initialMenuKeyState)).toBeNull();
+  });
+});
+
+describe('menuHover and menuSearchHover', () => {
+  it('hovering the highlighted row returns the same state object', () => {
+    const state = initialMenuKeyStateFor(formattingMenu());
+    expect(menuHover(state, state.highlightPath!)).toBe(state);
+    expect(menuHover(state, [2])).not.toBe(state);
+  });
+
+  it('hovering the current search target returns the same state object', () => {
+    const searching = menuKeyDown(initialMenuKeyState, key('d'), formattingMenu(), {}).state;
+    const target = searching.filtered.targets[searching.targetIndex];
+    expect(menuSearchHover(searching, target.path)).toBe(searching);
   });
 });
