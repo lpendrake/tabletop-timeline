@@ -38,9 +38,10 @@ export const GAP = 2;
  *
  * Tries `prefer` first; if the popup fits there (within EDGE_MARGIN of the
  * viewport edge) it's used. Otherwise the other side is tried. If neither
- * side has room, the side with more available space is used as a best fit,
- * clamped to stay fully within the viewport — which may mean the popup
- * overlaps the line, but only when nothing else fits.
+ * side has room, the side with more available space is used. In every case
+ * the popup stays anchored next to the line (never over it); when it does
+ * not fit, `maxHeight` is the space on the chosen side and the caller caps
+ * the panel to it so it scrolls.
  */
 export function computeCaretPlacement(
   lineRect: Rect,
@@ -75,20 +76,9 @@ export function computeCaretPlacement(
   const left = clampLeft(lineRect.left, popupSize.width, viewport);
 
   if (side === 'below') {
-    let top = below.top;
-    if (!belowFits) {
-      top = Math.min(top, viewport.height - EDGE_MARGIN - popupSize.height);
-      top = Math.max(top, EDGE_MARGIN);
-    }
-    return { left, top, side, maxHeight: below.maxHeight };
+    return { left, top: below.top, side, maxHeight: below.maxHeight };
   }
-
-  let bottom = above.bottom;
-  if (!aboveFits) {
-    bottom = Math.min(bottom, viewport.height - EDGE_MARGIN - popupSize.height);
-    bottom = Math.max(bottom, EDGE_MARGIN);
-  }
-  return { left, bottom, side, maxHeight: above.maxHeight };
+  return { left, bottom: above.bottom, side, maxHeight: above.maxHeight };
 }
 
 function belowSpace(lineRect: Rect, viewport: Size): { top: number; maxHeight: number } {

@@ -395,8 +395,8 @@ export function EventEditorModal({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        // An open completion list (a relationship blank's choices, or an
-        // `@` link search) closes on this Escape — the modal must not also
+        // An open completion list (a relationship blank's choices, or a
+        // `[[` link search) closes on this Escape — the modal must not also
         // close on the same keypress.
         if (isEditorPopupOpen(e.target)) return;
         e.stopPropagation();
@@ -553,7 +553,7 @@ export function EventEditorModal({
           if (e.target === e.currentTarget && !isBusy) requestClose();
         }}
       >
-        <div className="event-editor-modal">
+        <div className="event-editor-modal" data-testid="event-editor-modal">
           {/* Loading / load-error */}
           {loadState === 'loading' && <div className="event-editor-loading">Loading…</div>}
           {loadState === 'load-error' && (

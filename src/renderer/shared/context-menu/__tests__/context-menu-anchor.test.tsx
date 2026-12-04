@@ -116,4 +116,36 @@ describe('ContextMenu — caret anchor', () => {
     expect(panel().style.bottom).not.toBe('');
     expect(panel().style.top).toBe('');
   });
+
+  it('a caret menu taller than the space beside the line scrolls instead of covering the line', () => {
+    HTMLElement.prototype.getBoundingClientRect = vi.fn(() => ({
+      width: 200,
+      height: 900,
+      top: 0,
+      left: 0,
+      right: 200,
+      bottom: 900,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    })) as unknown as typeof HTMLElement.prototype.getBoundingClientRect;
+
+    const items: ContextMenuItem[] = [{ kind: 'action', label: 'Item', onSelect: vi.fn() }];
+    act(() => {
+      root.render(
+        <ContextMenu
+          items={items}
+          x={0}
+          y={0}
+          onClose={vi.fn()}
+          anchor={{ lineRect: LINE_RECT, prefer: 'below' }}
+        />,
+      );
+    });
+
+    expect(panel().style.top).toBe('122px');
+    expect(panel().style.maxHeight).toBe('470px');
+    expect(panel().style.overflowY).toBe('auto');
+    expect(panel().style.boxSizing).toBe('border-box');
+  });
 });

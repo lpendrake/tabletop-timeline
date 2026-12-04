@@ -1,8 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
+  highlightedRowKey,
   initialMenuKeyState,
   initialMenuKeyStateFor,
   isPrintableKey,
+  menuHover,
+  menuSearchHover,
   menuKeyDown,
   menuQueryChange,
   type MenuKeyState,
@@ -205,6 +208,49 @@ describe('menuKeyDown', () => {
   });
 });
 
+describe('menuKeyDown — space', () => {
+  it("a leading space closes the menu with reason 'space' when spaceCloses is set", () => {
+    const result = menuKeyDown(initialMenuKeyState, key(' '), formattingMenu(), {
+      spaceCloses: true,
+    });
+    expect(result.handled).toBe(true);
+    expect(result.effect).toEqual({ type: 'close', reason: 'space' });
+    expect(result.state.isSearching).toBe(false);
+  });
+
+  it('a space after search has started is typed into the search', () => {
+    const items = formattingMenu();
+    const searching = menuKeyDown(initialMenuKeyState, key('d'), items, {
+      spaceCloses: true,
+    }).state;
+    const result = menuKeyDown(searching, key(' '), items, { spaceCloses: true });
+    expect(result.handled).toBe(false);
+    expect(result.effect).toBeUndefined();
+  });
+
+  it('Ctrl+Space is not handled by the menu', () => {
+    for (const opts of [{}, { spaceCloses: true }]) {
+      const result = menuKeyDown(
+        initialMenuKeyState,
+        { key: ' ', ctrlKey: true, metaKey: false, altKey: false },
+        formattingMenu(),
+        opts,
+      );
+      expect(result.handled).toBe(false);
+      expect(result.effect).toBeUndefined();
+      expect(result.state.isSearching).toBe(false);
+    }
+  });
+
+  it('a leading space starts a search when spaceCloses is not set', () => {
+    const result = menuKeyDown(initialMenuKeyState, key(' '), formattingMenu(), {});
+    expect(result.handled).toBe(true);
+    expect(result.effect).toBeUndefined();
+    expect(result.state.isSearching).toBe(true);
+    expect(result.state.query).toBe(' ');
+  });
+});
+
 describe('initialMenuKeyStateFor', () => {
   it('initial state skips separators, headers and disabled items', () => {
     const items: ContextMenuItem[] = [
@@ -238,5 +284,83 @@ describe('initialMenuKeyStateFor', () => {
   it('highlights nothing when nothing is navigable', () => {
     const items: ContextMenuItem[] = [{ kind: 'separator' }, { kind: 'header', label: 'X' }];
     expect(initialMenuKeyStateFor(items).highlightPath).toBeNull();
+  });
+});
+
+describe('searchOnOpen', () => {
+  it('opens searching with an empty query, every top-level action listed and the first non-danger targeted', () => {
+    const state = initialMenuKeyStateFor(formattingMenu(), true);
+    expect(state.isSearching).toBe(true);
+    expect(state.query).toBe('');
+    expect(state.filtered.targets.map((t) => t.labels)).toEqual([
+      ['Copy'],
+      ['Delete'],
+      ['Details'],
+      ['Formatting', 'Heading', 'Heading 1'],
+    ]);
+    expect(state.targetIndex).toBe(0);
+  });
+
+  it('clearing the query stays in search and lists everything again', () => {
+    const items = formattingMenu();
+    const typed = menuQueryChange(initialMenuKeyStateFor(items, true), 'det', items, true);
+    expect(typed.filtered.targets).toHaveLength(1);
+    const cleared = menuQueryChange(typed, '', items, true);
+    expect(cleared.isSearching).toBe(true);
+    expect(cleared.filtered.targets).toHaveLength(4);
+  });
+
+  it('Escape closes the menu even with default options', () => {
+    const items = formattingMenu();
+    const result = menuKeyDown(initialMenuKeyStateFor(items, true), key('Escape'), items, {
+      searchOnOpen: true,
+    });
+    expect(result.effect).toEqual({ type: 'close', reason: 'escape' });
+    expect(result.state.isSearching).toBe(true);
+  });
+
+  it('Backspace and space close only on an empty query, and only when their option is set', () => {
+    const items = formattingMenu();
+    const opts = { searchOnOpen: true, backspaceCloses: true, spaceCloses: true };
+    const empty = initialMenuKeyStateFor(items, true);
+    expect(menuKeyDown(empty, key('Backspace'), items, opts).effect).toEqual({
+      type: 'close',
+      reason: 'backspace',
+    });
+    expect(menuKeyDown(empty, key(' '), items, opts).effect).toEqual({
+      type: 'close',
+      reason: 'space',
+    });
+    expect(menuKeyDown(empty, key('Backspace'), items, { searchOnOpen: true }).handled).toBe(false);
+    const typed = menuQueryChange(empty, 'c', items, true);
+    expect(menuKeyDown(typed, key('Backspace'), items, opts).handled).toBe(false);
+    expect(menuKeyDown(typed, key(' '), items, opts).handled).toBe(false);
+  });
+});
+
+describe('highlightedRowKey', () => {
+  it('follows the highlighted path outside search and the target while searching', () => {
+    const items = formattingMenu();
+    const idle = initialMenuKeyStateFor(items);
+    expect(highlightedRowKey(idle)).toBe('0');
+    const moved = menuKeyDown(idle, key('ArrowDown'), items, {}).state;
+    expect(highlightedRowKey(moved)).toBe('1');
+    const searching = menuKeyDown(idle, key('h'), items, {}).state;
+    expect(highlightedRowKey(searching)).toBe('4.0.0');
+    expect(highlightedRowKey(initialMenuKeyState)).toBeNull();
+  });
+});
+
+describe('menuHover and menuSearchHover', () => {
+  it('hovering the highlighted row returns the same state object', () => {
+    const state = initialMenuKeyStateFor(formattingMenu());
+    expect(menuHover(state, state.highlightPath!)).toBe(state);
+    expect(menuHover(state, [2])).not.toBe(state);
+  });
+
+  it('hovering the current search target returns the same state object', () => {
+    const searching = menuKeyDown(initialMenuKeyState, key('d'), formattingMenu(), {}).state;
+    const target = searching.filtered.targets[searching.targetIndex];
+    expect(menuSearchHover(searching, target.path)).toBe(searching);
   });
 });

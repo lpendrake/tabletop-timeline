@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { filterMenu, pickAutoTarget } from '../menu-search';
+import { filterMenu, listAllActions, pickAutoTarget } from '../menu-search';
 import { compareRanked } from '../../search/rank';
 import type { ContextMenuItem } from '../types';
 
@@ -130,5 +130,26 @@ describe('pickAutoTarget', () => {
     const { targets } = filterMenu(items, 'del');
     expect(targets).toHaveLength(1);
     expect(pickAutoTarget(targets)).toBeNull();
+  });
+});
+
+describe('listAllActions', () => {
+  it('lists enabled actions at every depth in menu order and skips everything else', () => {
+    const items: ContextMenuItem[] = [
+      { kind: 'header', label: 'H' },
+      { kind: 'action', label: 'One', onSelect: vi.fn() },
+      { kind: 'action', label: 'Off', onSelect: vi.fn(), disabled: true },
+      { kind: 'separator' },
+      {
+        kind: 'submenu',
+        label: 'Sub',
+        items: [{ kind: 'action', label: 'In', onSelect: vi.fn() }],
+      },
+      { kind: 'action', label: 'Del', onSelect: vi.fn(), variant: 'danger' },
+    ];
+    const { visible, targets } = listAllActions(items);
+    expect(visible.map((n) => n.path)).toEqual([[1], [4], [5]]);
+    expect(targets.map((t) => t.labels)).toEqual([['One'], ['Sub', 'In'], ['Del']]);
+    expect(pickAutoTarget(targets)?.path).toEqual([1]);
   });
 });

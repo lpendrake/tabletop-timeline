@@ -3,7 +3,7 @@
  * `context-menu.tsx` holds this as a single `useState<MenuKeyState>` and
  * wires `menuKeyDown`/`menuQueryChange`/`menuHover`/`menuSearchHover` to
  * React state and to the two side effects a keystroke can request
- * (`MenuEffect`: run an action, or close the menu on Backspace).
+ * (`MenuEffect`: run an action, or close the menu on Backspace, Escape or space).
  */
 import { wrapIndex } from '../search/wrap-index';
 import {
@@ -14,7 +14,7 @@ import {
   nextNavigableIndex,
   pathsEqual,
 } from './menu-navigation';
-import { filterMenu, pickAutoTarget, type FilterMenuResult } from './menu-search';
+import { filterMenu, listAllActions, pickAutoTarget, type FilterMenuResult } from './menu-search';
 import type { ContextMenuItem } from './types';
 
 const emptyFiltered: FilterMenuResult = { visible: [], targets: [] };
@@ -52,9 +52,19 @@ export const initialMenuKeyState: MenuKeyState = {
  * danger, nothing is highlighted. This is also what Escape/backspace-to-empty
  * restore after a search, via `preSearchHighlight`.
  */
-export function initialMenuKeyStateFor(items: readonly ContextMenuItem[]): MenuKeyState {
+export function initialMenuKeyStateFor(
+  items: readonly ContextMenuItem[],
+  searchOnOpen?: boolean,
+): MenuKeyState {
   const index = firstNonDangerNavigableIndex(items);
-  return { ...initialMenuKeyState, highlightPath: index === null ? null : [index] };
+  const state = { ...initialMenuKeyState, highlightPath: index === null ? null : [index] };
+  if (!searchOnOpen) return state;
+  return retargetedAfter(
+    { ...state, isSearching: true, preSearchHighlight: state.highlightPath },
+    '',
+    items,
+    true,
+  );
 }
 
 /** A plain description of a keydown — whatever fields the caller reads off the DOM event. */
@@ -68,7 +78,7 @@ export interface KeyInput {
 /** A side effect a keystroke requests, for the component to carry out. */
 export type MenuEffect =
   | { type: 'select'; path: number[] }
-  | { type: 'close'; reason: 'backspace' };
+  | { type: 'close'; reason: 'backspace' | 'escape' | 'space' };
 
 export interface MenuKeyResult {
   state: MenuKeyState;
@@ -135,8 +145,10 @@ function retargetedAfter(
   state: MenuKeyState,
   query: string,
   items: readonly ContextMenuItem[],
+  searchOnOpen: boolean,
 ): MenuKeyState {
-  const filtered = filterMenu(items, query);
+  const filtered =
+    searchOnOpen && query.trim() === '' ? listAllActions(items) : filterMenu(items, query);
   const auto = pickAutoTarget(filtered.targets);
   const targetIndex = auto ? filtered.targets.indexOf(auto) : -1;
   return { ...state, query, targetIndex, filtered };
@@ -151,6 +163,7 @@ function startSearch(
     { ...state, isSearching: true, preSearchHighlight: state.highlightPath },
     char,
     items,
+    false,
   );
 }
 
@@ -190,17 +203,30 @@ function activateCurrentTarget(
  * while searching, arrows move the target and Enter activates it; otherwise
  * arrows move the highlight and Enter activates/enters it. Printable keys
  * (outside search) start a search; Backspace (outside search) only produces
- * a `close` effect when `opts.backspaceCloses` is set.
+ * a `close` effect when `opts.backspaceCloses` is set. Escape while searching
+ * leaves search; a space before any search starts closes the menu when
+ * `opts.spaceCloses` is set. With `opts.searchOnOpen` the menu is search-first,
+ * so Escape always closes it (reason 'escape') and never leaves search; there,
+ * Backspace (with `backspaceCloses`) and space (with `spaceCloses`) on an
+ * empty query close the menu too, and once the query has text both go to the
+ * search input.
  */
 export function menuKeyDown(
   state: MenuKeyState,
   key: KeyInput,
   items: readonly ContextMenuItem[],
-  opts: { backspaceCloses?: boolean },
+  opts: {
+    backspaceCloses?: boolean;
+    spaceCloses?: boolean;
+    searchOnOpen?: boolean;
+  },
 ): MenuKeyResult {
   if (state.isSearching) {
     switch (key.key) {
       case 'Escape':
+        if (opts.searchOnOpen) {
+          return { state, handled: true, effect: { type: 'close', reason: 'escape' } };
+        }
         return { state: exitSearch(state), handled: true };
       case 'ArrowDown':
         return { state: moveTarget(state, 1), handled: true };
@@ -210,6 +236,16 @@ export function menuKeyDown(
         const result = activateCurrentTarget(state, items);
         return { state: result.state, handled: true, effect: result.effect };
       }
+      case 'Backspace':
+        if (opts.searchOnOpen && opts.backspaceCloses && state.query === '') {
+          return { state, handled: true, effect: { type: 'close', reason: 'backspace' } };
+        }
+        return { state, handled: false };
+      case ' ':
+        if (opts.searchOnOpen && opts.spaceCloses && state.query === '' && isPrintableKey(key)) {
+          return { state, handled: true, effect: { type: 'close', reason: 'space' } };
+        }
+        return { state, handled: false };
       default:
         // Let printable characters, Backspace, paste, etc. reach the
         // focused search <input> normally.
@@ -238,6 +274,12 @@ export function menuKeyDown(
         return { state, handled: true, effect: { type: 'close', reason: 'backspace' } };
       }
       return { state, handled: false };
+    case ' ':
+      if (!isPrintableKey(key)) return { state, handled: false };
+      if (opts.spaceCloses) {
+        return { state, handled: true, effect: { type: 'close', reason: 'space' } };
+      }
+      return { state: startSearch(state, key.key, items), handled: true };
     default:
       if (isPrintableKey(key)) {
         return { state: startSearch(state, key.key, items), handled: true };
@@ -247,27 +289,42 @@ export function menuKeyDown(
 }
 
 /**
+ * The identity of the row the keyboard points at, in either mode: the current
+ * search target while searching, otherwise the highlighted path. `null` when
+ * nothing is highlighted. Changes exactly when the highlighted row changes.
+ */
+export function highlightedRowKey(state: MenuKeyState): string | null {
+  const path = state.isSearching
+    ? (state.filtered.targets[state.targetIndex]?.path ?? null)
+    : state.highlightPath;
+  return path ? path.join('.') : null;
+}
+
+/**
  * Handles a change to the search box's value: clearing it exits search
- * (restoring the pre-search highlight, same as Escape); otherwise sets the
- * query and re-targets via `pickAutoTarget`.
+ * (restoring the pre-search highlight, same as Escape) unless the menu was
+ * opened with `searchOnOpen`, where it stays in search and lists everything
+ * again; otherwise sets the query and re-targets via `pickAutoTarget`.
  */
 export function menuQueryChange(
   state: MenuKeyState,
   value: string,
   items: readonly ContextMenuItem[],
+  searchOnOpen?: boolean,
 ): MenuKeyState {
-  if (value === '') return exitSearch(state);
-  return retargetedAfter(state, value, items);
+  if (value === '' && !searchOnOpen) return exitSearch(state);
+  return retargetedAfter(state, value, items, !!searchOnOpen);
 }
 
 /** Mouse hover over a row outside search mode: sets the highlight. */
 export function menuHover(state: MenuKeyState, path: number[]): MenuKeyState {
+  if (pathsEqual(state.highlightPath, path)) return state;
   return { ...state, highlightPath: path };
 }
 
 /** Mouse hover over a row while searching: sets the target, if it's one of the current matches. */
 export function menuSearchHover(state: MenuKeyState, path: number[]): MenuKeyState {
   const idx = state.filtered.targets.findIndex((t) => pathsEqual(t.path, path));
-  if (idx === -1) return state;
+  if (idx === -1 || idx === state.targetIndex) return state;
   return { ...state, targetIndex: idx };
 }

@@ -11,10 +11,12 @@ import { useContextMenuBehavior } from './use-context-menu-behavior';
 import { computeSubmenuPosition } from './submenu-position';
 import type { SubmenuSide } from './submenu-position';
 import { computeCaretPlacement, type CaretPlacement } from './caret-position';
-import { placementStyle } from './placement-style';
-import { itemAtPath, isPathPrefix, pathsEqual } from './menu-navigation';
+import { listCapStyle, placementStyle } from './placement-style';
+import { scrollHighlightedRowIntoView } from './scroll-target';
+import { isPathPrefix, itemAtPath, pathsEqual } from './menu-navigation';
 import type { FilteredNode } from './menu-search';
 import {
+  highlightedRowKey,
   initialMenuKeyStateFor,
   menuHover,
   menuKeyDown,
@@ -34,11 +36,23 @@ export interface ContextMenuProps {
   items: ContextMenuItem[];
   x: number;
   y: number;
-  onClose: (reason?: ContextMenuCloseReason) => void;
+  /** `query` is the search text at close time (`''` when not searching). */
+  onClose: (reason: ContextMenuCloseReason, query: string) => void;
   /** Called instead of refocusing the pre-open `document.activeElement` on close. */
   restoreFocus?: () => void;
   /** When true, Backspace with no search open closes the menu (reason 'backspace'). */
   backspaceCloses?: boolean;
+  /** When true, a space before any search starts closes the menu (reason 'space'). */
+  spaceCloses?: boolean;
+  /**
+   * Opens with the search box shown and focused, listing every top-level
+   * action. Clearing the query keeps the search open, and Escape closes the menu.
+   */
+  searchOnOpen?: boolean;
+  /** A fixed label shown inside the search row, before the input (e.g. `@`). */
+  searchPrefix?: string;
+  /** Caps the item list to this many rows (the search row stays pinned); the rest scrolls. */
+  maxVisibleRows?: number;
   /** Anchors the panel to a text caret's line instead of the fixed x/y point. */
   anchor?: CaretAnchor;
 }
@@ -53,9 +67,15 @@ export function ContextMenu({
   onClose,
   restoreFocus,
   backspaceCloses,
+  spaceCloses,
+  searchOnOpen,
+  searchPrefix,
+  maxVisibleRows,
   anchor,
 }: ContextMenuProps) {
-  const [state, setState] = useState<MenuKeyState>(() => initialMenuKeyStateFor(items));
+  const [state, setState] = useState<MenuKeyState>(() =>
+    initialMenuKeyStateFor(items, searchOnOpen),
+  );
   const { highlightPath, isSearching, query, targetIndex, filtered } = state;
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -66,22 +86,33 @@ export function ContextMenu({
     [highlightPath],
   );
 
+  const [anchorPlacement, setAnchorPlacement] = useState<CaretPlacement | null>(null);
+  // An anchored panel stays `visibility: hidden` until it is placed, and a
+  // hidden input can't take focus, so focusing waits for placement.
+  const isPlaced = !anchor || anchorPlacement !== null;
+
   useEffect(() => {
-    if (isSearching) inputRef.current?.focus({ preventScroll: true });
-  }, [isSearching]);
+    if (isSearching && isPlaced) inputRef.current?.focus({ preventScroll: true });
+  }, [isSearching, isPlaced]);
 
   // Reports this menu as open for the lifetime of the mount — covers both
   // an in-tree `<ContextMenu>` and `showContextMenu`'s own root, so hosts
   // (e.g. the peek stack) can subscribe instead of watching the DOM.
   useEffect(() => registerContextMenuOpen(), []);
 
+  // Every close path (keyboard, select, outside click) reports the live query.
+  const closeWithQuery = useCallback(
+    (reason: ContextMenuCloseReason) => onClose(reason, stateRef.current.query),
+    [onClose],
+  );
+
   const selectAction = useCallback(
     (item: ActionItem) => {
       restoreFocusNowRef.current();
       item.onSelect();
-      onClose('select');
+      closeWithQuery('select');
     },
-    [onClose],
+    [closeWithQuery],
   );
 
   const handleKeyDown = useCallback(
@@ -90,7 +121,7 @@ export function ContextMenu({
         stateRef.current,
         { key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey },
         items,
-        { backspaceCloses },
+        { backspaceCloses, spaceCloses, searchOnOpen },
       );
       setState(result.state);
       if (result.effect) {
@@ -99,15 +130,15 @@ export function ContextMenu({
           if (item && item.kind === 'action') selectAction(item);
         } else {
           restoreFocusNowRef.current();
-          onClose('backspace');
+          closeWithQuery(result.effect.reason);
         }
       }
       return result.handled;
     },
-    [items, backspaceCloses, onClose, selectAction],
+    [items, backspaceCloses, spaceCloses, searchOnOpen, closeWithQuery, selectAction],
   );
 
-  const { menuRef, pos, restoreFocusNow } = useContextMenuBehavior(x, y, onClose, {
+  const { menuRef, pos, restoreFocusNow } = useContextMenuBehavior(x, y, closeWithQuery, {
     restoreFocus,
     onKeyDown: handleKeyDown,
   });
@@ -129,7 +160,6 @@ export function ContextMenu({
     wasSearchingRef.current = isSearching;
   }, [isSearching, menuRef]);
 
-  const [anchorPlacement, setAnchorPlacement] = useState<CaretPlacement | null>(null);
   const anchorMeasuredRef = useRef(false);
 
   useLayoutEffect(() => {
@@ -166,12 +196,40 @@ export function ContextMenu({
   }
 
   function handleQueryChange(value: string) {
-    setState((s) => menuQueryChange(s, value, items));
+    setState((s) => menuQueryChange(s, value, items, searchOnOpen));
   }
 
   const currentTargetPath = targetIndex >= 0 ? (filtered.targets[targetIndex]?.path ?? null) : null;
   const currentTargetLabels =
     targetIndex >= 0 ? (filtered.targets[targetIndex]?.labels ?? null) : null;
+
+  const rowKey = highlightedRowKey(state);
+  useEffect(() => {
+    if (maxVisibleRows !== undefined) scrollHighlightedRowIntoView(menuRef.current);
+  }, [maxVisibleRows, rowKey, filtered, menuRef]);
+
+  const searchList = (
+    <FilteredList
+      nodes={filtered.visible}
+      currentTargetPath={currentTargetPath}
+      depth={0}
+      onActivate={selectAction}
+      onHover={handleSearchHover}
+    />
+  );
+  const itemList = (
+    <ContextMenuItemList
+      items={items}
+      path={[]}
+      onSelectAction={selectAction}
+      preferLeft={false}
+      highlightPath={highlightPath}
+      keyboardOpenPath={keyboardOpenPath}
+      onHover={handleHover}
+    />
+  );
+  const list = isSearching ? searchList : itemList;
+  const hasNoMatches = filtered.targets.length === 0 && query !== '';
 
   return (
     <div
@@ -184,45 +242,40 @@ export function ContextMenu({
     >
       {isSearching && (
         <div className="context-menu-search-row">
+          {searchPrefix && <span className="context-menu-search-prefix">{searchPrefix}</span>}
           <input
             ref={inputRef}
             type="text"
-            className="context-menu-search-input"
+            className={
+              searchOnOpen
+                ? 'context-menu-search-input context-menu-search-input--always-active'
+                : 'context-menu-search-input'
+            }
             aria-label="Search menu"
             value={query}
             onChange={(e) => handleQueryChange(e.target.value)}
           />
           <span
             className={
-              filtered.targets.length === 0
+              hasNoMatches
                 ? 'context-menu-search-echo context-menu-search-echo--empty'
                 : 'context-menu-search-echo'
             }
           >
-            {filtered.targets.length === 0
-              ? 'No matches'
-              : (currentTargetLabels?.join(' › ') ?? '')}
+            {hasNoMatches ? 'No matches' : (currentTargetLabels?.join(' › ') ?? '')}
           </span>
         </div>
       )}
-      {isSearching ? (
-        <FilteredList
-          nodes={filtered.visible}
-          currentTargetPath={currentTargetPath}
-          depth={0}
-          onActivate={selectAction}
-          onHover={handleSearchHover}
-        />
+      {maxVisibleRows === undefined ? (
+        list
       ) : (
-        <ContextMenuItemList
-          items={items}
-          path={[]}
-          onSelectAction={selectAction}
-          preferLeft={false}
-          highlightPath={highlightPath}
-          keyboardOpenPath={keyboardOpenPath}
-          onHover={handleHover}
-        />
+        <div
+          className="context-menu-list"
+          data-testid="context-menu-list"
+          style={listCapStyle(maxVisibleRows)}
+        >
+          {list}
+        </div>
       )}
     </div>
   );
@@ -346,7 +399,7 @@ function ActionRow({
       className={itemClassName('context-menu-item', item.variant, disabled, highlighted)}
       disabled={disabled}
       aria-disabled={disabled}
-      onMouseEnter={() => {
+      onMouseMove={() => {
         if (!disabled) onHover(path);
       }}
       onClick={() => {
@@ -407,22 +460,18 @@ function SubmenuRow({
   }, [open, preferLeft]);
 
   return (
-    <div
-      className="context-menu-submenu-wrap"
-      onMouseEnter={() => {
-        if (!disabled) {
-          setHoverOpen(true);
-          onHover(path);
-        }
-      }}
-      onMouseLeave={() => setHoverOpen(false)}
-    >
+    <div className="context-menu-submenu-wrap" onMouseLeave={() => setHoverOpen(false)}>
       <div
         ref={rowRef}
         role="menuitem"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-disabled={disabled}
+        onMouseMove={() => {
+          if (disabled) return;
+          setHoverOpen(true);
+          onHover(path);
+        }}
         className={itemClassName(
           'context-menu-item context-menu-item--submenu',
           item.variant,
@@ -493,7 +542,7 @@ function FilteredList({
               role="menuitem"
               className={searchLeafClassName(node.item.variant, highlighted)}
               style={{ paddingLeft: 14 + depth * 14 }}
-              onMouseEnter={() => onHover(node.path)}
+              onMouseMove={() => onHover(node.path)}
               onClick={() => onActivate(node.item)}
             >
               {node.item.label}

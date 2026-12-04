@@ -50,7 +50,8 @@ function findSubmenuWrap(label: string): HTMLElement {
 function hoverSubmenu(label: string) {
   const wrap = findSubmenuWrap(label);
   act(() => {
-    fireEvent.mouseEnter(wrap);
+    const row = wrap.querySelector('.context-menu-item--submenu')!;
+    fireEvent.mouseMove(row);
   });
 }
 
@@ -219,5 +220,45 @@ describe('ContextMenu', () => {
       document.body.dispatchEvent(event);
     });
     expect(onCloseOutsideClick).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ContextMenu — one highlight for mouse and keyboard', () => {
+  beforeEach(setup);
+  afterEach(teardown);
+
+  const rows = (): ContextMenuItem[] =>
+    ['One', 'Two', 'Three', 'Four'].map((label) => ({
+      kind: 'action',
+      label,
+      onSelect: vi.fn(),
+    }));
+
+  const highlighted = () =>
+    [...container.querySelectorAll('.context-menu-item--highlighted')].map((e) => e.textContent);
+
+  function moveMouse(label: string) {
+    act(() => {
+      fireEvent.mouseMove(findActionButton(label)!);
+    });
+  }
+
+  function arrowDown() {
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+      );
+    });
+  }
+
+  it('moving the mouse onto a row highlights it and the arrow keys continue from it', () => {
+    renderMenu(rows());
+    expect(highlighted()).toEqual(['One']);
+
+    moveMouse('Three');
+    expect(highlighted()).toEqual(['Three']);
+
+    arrowDown();
+    expect(highlighted()).toEqual(['Four']);
   });
 });

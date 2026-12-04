@@ -9,6 +9,7 @@
   padding: 4px 0;
   font-family: ui-monospace, 'Consolas', monospace;
   font-size: 13px;
+  --context-menu-row-height: 25px;
 }
 
 .context-menu:focus {
@@ -30,19 +31,7 @@
   font-size: inherit;
 }
 
-.context-menu-item:hover {
-  background: var(--theme-panel);
-  color: var(--theme-text-primary);
-}
-
-.context-menu-item.is-danger:hover,
-.context-menu-item--danger:hover {
-  background: var(--theme-danger-hover);
-  color: var(--theme-danger);
-}
-
-.context-menu-item--disabled,
-.context-menu-item--disabled:hover {
+.context-menu-item--disabled {
   color: var(--theme-text-muted);
   cursor: default;
   background: transparent;
@@ -82,6 +71,35 @@
 .context-menu-search-input:focus {
   outline: none;
   border-color: var(--theme-accent);
+}
+
+.context-menu-search-input--always-active {
+  border-color: var(--theme-accent);
+}
+
+.context-menu-search-prefix {
+  flex: 0 0 auto;
+  color: var(--theme-accent);
+  user-select: none;
+}
+
+.context-menu-list {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--theme-border-strong) transparent;
+}
+
+/* Rows in a capped list are exactly one row high, so the cap is a whole number
+   of rows; a long label ends in an ellipsis instead of wrapping. */
+.context-menu-list .context-menu-item {
+  display: block;
+  height: var(--context-menu-row-height);
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: var(--context-menu-row-height);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .context-menu-search-echo {

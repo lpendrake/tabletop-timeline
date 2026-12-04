@@ -8,6 +8,7 @@ describe('placementStyle', () => {
       top: 20,
       bottom: undefined,
       maxHeight: 300,
+      boxSizing: 'border-box',
     });
   });
   it('maps an above placement to bottom and a cap', () => {
@@ -16,6 +17,7 @@ describe('placementStyle', () => {
       top: undefined,
       bottom: 40,
       maxHeight: 200,
+      boxSizing: 'border-box',
     });
   });
 });

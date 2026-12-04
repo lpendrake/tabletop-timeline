@@ -48,22 +48,44 @@ describe('computeCaretPlacement', () => {
     expect(placement.bottom).toBeUndefined();
   });
 
-  it('best fit when neither side fits (both preferences pick the side with more room)', () => {
+  it('when neither side fits, the popup opens below the line on the side with more room and is capped to that space', () => {
+    const line = rect({ top: 100, bottom: 120 });
+    const popupSize = { width: 200, height: 600 };
+    for (const prefer of ['below', 'above'] as const) {
+      const placement = computeCaretPlacement(line, popupSize, VIEWPORT, prefer);
+      expect(placement.side).toBe('below');
+      expect(placement.top).toBe(122); // lineRect.bottom + GAP, not clamped
+      expect(placement.bottom).toBeUndefined();
+      expect(placement.maxHeight).toBe(470); // 600 - 8 - 122
+    }
+  });
+
+  it('when neither side fits and there is more room above, the popup opens above the line and is capped to that space', () => {
     const line = rect({ top: 300, bottom: 320 });
-    const popupSize = { width: 200, height: 320 }; // taller than either side's available space
-    const preferBelow = computeCaretPlacement(line, popupSize, VIEWPORT, 'below');
-    const preferAbove = computeCaretPlacement(line, popupSize, VIEWPORT, 'above');
+    const popupSize = { width: 200, height: 600 };
+    for (const prefer of ['below', 'above'] as const) {
+      const placement = computeCaretPlacement(line, popupSize, VIEWPORT, prefer);
+      expect(placement.side).toBe('above');
+      expect(placement.bottom).toBe(302); // 600 - 300 + GAP, not clamped
+      expect(placement.top).toBeUndefined();
+      expect(placement.maxHeight).toBe(290); // 300 - 2 - 8
+    }
+  });
 
-    // above has 290px of room vs below's 270px, so both preferences land on 'above'.
-    expect(preferBelow.side).toBe('above');
-    expect(preferAbove.side).toBe('above');
-    expect(preferBelow.maxHeight).toBe(290);
-    expect(preferAbove.maxHeight).toBe(290);
-
-    // Clamped to stay within the viewport (top-edge >= EDGE_MARGIN).
-    expect(preferAbove.bottom).toBeDefined();
-    expect(preferAbove.bottom as number).toBeGreaterThanOrEqual(8);
-    expect(preferAbove.bottom as number).toBeLessThanOrEqual(VIEWPORT.height - 8);
+  it('the popup never overlaps the caret line', () => {
+    const popupSize = { width: 200, height: 900 };
+    for (const lineTop of [0, 50, 100, 290, 300, 310, 500, 580]) {
+      const line = rect({ top: lineTop, bottom: lineTop + 20 });
+      for (const prefer of ['below', 'above'] as const) {
+        const p = computeCaretPlacement(line, popupSize, VIEWPORT, prefer);
+        if (p.side === 'below') {
+          expect(p.top as number).toBeGreaterThanOrEqual(line.bottom);
+        } else {
+          // Panel's bottom edge sits at viewport.height - bottom, at or above the line top.
+          expect(VIEWPORT.height - (p.bottom as number)).toBeLessThanOrEqual(line.top);
+        }
+      }
+    }
   });
 
   it('side does not depend on later height growth', () => {
