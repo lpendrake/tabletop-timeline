@@ -51,6 +51,16 @@ if [[ "$output" == *"setup-linux-e2e: installed:"* ]]; then
   summary+=("Linux prerequisites installed")
 fi
 
+# package.json devEngines requires npm >= 11.10, which the container's Node ships older.
+# The install runs from /tmp so the devEngines check of this project does not block it.
+step="npm version"
+min_npm="11.10.0"
+if [[ "$(printf '%s\n' "$min_npm" "$(cd /tmp && npm -v)" | sort -V | head -n1)" != "$min_npm" ]]; then
+  run "" bash -c 'cd /tmp && npm install -g npm@^11.10.0'
+  record
+  summary+=("npm upgraded to $(npm -v)")
+fi
+
 # npm writes node_modules/.package-lock.json at the end of a successful install, so a
 # missing file means no install or an interrupted one.
 step="npm ci"
