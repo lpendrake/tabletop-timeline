@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   existingFolderKeys,
-  filterMatchesNode,
   filterTree,
   filterTrees,
   folderKeysToReveal,
@@ -76,41 +75,41 @@ describe('revealTabFolders', () => {
   });
 });
 
-describe('filterMatchesNode', () => {
+describe('filterTree', () => {
   it('a file matches the filter by title or by its name, case-insensitively', () => {
     const f = file('sub/bob.md', 'Captain Varr');
-    expect(filterMatchesNode(f, 'varr')).toBe(true);
-    expect(filterMatchesNode(f, 'bo')).toBe(true);
-    expect(filterMatchesNode(file('sub/BOB.md', 'Other'), 'bob')).toBe(true);
-    expect(filterMatchesNode(f, 'zzz')).toBe(false);
+    expect(filterTree([f], 'varr')).toEqual([f]);
+    expect(filterTree([f], 'bo')).toEqual([f]);
+    expect(filterTree([file('sub/BOB.md', 'Other')], 'bob')).toHaveLength(1);
+    expect(filterTree([f], 'zzz')).toEqual([]);
   });
 
   it('a folder matches when some file beneath it matches', () => {
     const tree = dir('a', [dir('a/b', [file('a/b/x.md', 'Dragon')]), file('a/y.md', 'Elf')]);
-    expect(filterMatchesNode(tree, 'dragon')).toBe(true);
-    expect(filterMatchesNode(tree, 'elf')).toBe(true);
-    expect(filterMatchesNode(tree, 'orc')).toBe(false);
-    expect(filterMatchesNode(dir('empty', []), 'a')).toBe(false);
+    expect(filterTree([tree], 'dragon')).toHaveLength(1);
+    expect(filterTree([tree], 'elf')).toHaveLength(1);
+    expect(filterTree([tree], 'orc')).toEqual([]);
+    expect(filterTree([dir('empty', [])], 'a')).toEqual([]);
   });
 
   it('a folder whose name matches shows with everything beneath it', () => {
     const deep = file('inner/deep/rock.md', 'Rock');
     const inner = dir('inner', [dir('inner/deep', [deep])]);
-    expect(filterMatchesNode(inner, 'inn')).toBe(true);
-    expect(filterMatchesNode(deep, 'inn', true)).toBe(true);
-    expect(filterMatchesNode(deep, 'inn')).toBe(false);
+    expect(filterTree([inner], 'inn')).toEqual([inner]);
+    expect(filterTree([deep], 'inn', true)).toHaveLength(1);
+    expect(filterTree([deep], 'inn')).toEqual([]);
 
     const partyRoom = dir('crew/party-room', [file('crew/party-room/a.md', 'A')]);
-    expect(filterMatchesNode(partyRoom, 'party')).toBe(true);
-    expect(filterMatchesNode(partyRoom.children[0], 'party', true)).toBe(true);
+    expect(filterTree([partyRoom], 'party')).toEqual([partyRoom]);
+    expect(filterTree([partyRoom.children[0]], 'party', true)).toHaveLength(1);
   });
 
   it('a query containing a slash or file extension matches nothing', () => {
     const tree = dir('party', [file('party/the-party.md', 'The Party')]);
-    expect(filterMatchesNode(tree, '/')).toBe(false);
-    expect(filterMatchesNode(tree, 'md')).toBe(false);
-    expect(filterMatchesNode(tree, '.md')).toBe(false);
-    expect(filterMatchesNode(tree, 'party/the')).toBe(false);
+    expect(filterTree([tree], '/')).toEqual([]);
+    expect(filterTree([tree], 'md')).toEqual([]);
+    expect(filterTree([tree], '.md')).toEqual([]);
+    expect(filterTree([tree], 'party/the')).toEqual([]);
     expect(foldersContainingMatches({ party: [tree] }, '/').size).toBe(0);
   });
 
@@ -118,8 +117,8 @@ describe('filterMatchesNode', () => {
     const note = file('guilds/lantern.md', 'Lantern');
     const guilds = dir('guilds', [note]);
     expect(filterTree([guilds], 'guild')).toEqual([guilds]);
-    expect(filterMatchesNode(note, 'guild', true)).toBe(true);
-    expect(filterMatchesNode(note, 'guild')).toBe(false);
+    expect(filterTree([note], 'guild', true)).toHaveLength(1);
+    expect(filterTree([note], 'guild')).toEqual([]);
     expect(filterTrees({ factions: [guilds] }, 'factions')).toEqual({ factions: [guilds] });
   });
 
@@ -178,7 +177,7 @@ describe('foldersContainingMatches', () => {
   it("a file still matches by its own name inside a folder that doesn't match", () => {
     const party = { party: [file('the-best-team.md', 'The Best Team')] };
     expect(foldersContainingMatches(party, 'best')).toEqual(new Set(['party']));
-    expect(filterMatchesNode(party.party[0], 'best')).toBe(true);
+    expect(filterTree(party.party, 'best')).toEqual(party.party);
     expect(foldersContainingMatches(party, 'party')).toEqual(new Set(['party']));
   });
 });

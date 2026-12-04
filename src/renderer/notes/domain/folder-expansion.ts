@@ -64,11 +64,6 @@ export function filterTree(nodes: TreeNode[], q: string, parentMatched = false):
   return kept;
 }
 
-/** Whether `node` is kept by `filterTree`; `parentMatched` is true when a folder above it matched. */
-export function filterMatchesNode(node: TreeNode, q: string, parentMatched = false): boolean {
-  return filterTree([node], q, parentMatched).length > 0;
-}
-
 /**
  * The top-level folders that match `q` (by name, or through a matching node
  * beneath them), each with its filtered tree.
