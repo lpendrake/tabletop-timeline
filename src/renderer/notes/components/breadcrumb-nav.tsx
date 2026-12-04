@@ -24,8 +24,6 @@ export function BreadcrumbNav({ activeTab, savingState, savedAt }: BreadcrumbNav
   const pathParts = activeTab.path.split('/');
   return (
     <div className="breadcrumbs">
-      <span className="breadcrumb-segment">vault</span>
-      <span className="breadcrumb-sep">/</span>
       <span className="breadcrumb-segment">{activeTab.folder}</span>
       {pathParts.slice(0, -1).map((part, i) => (
         <Fragment key={i}>

@@ -112,7 +112,7 @@ export interface RelationshipsViewState {
   toggleGroup(holderId: string): void;
   moveRow(listKey: string, id: string, to: RowMove): void;
   labelFor(id: string): string;
-  /** Note titles by vault-relative path. */
+  /** Note titles by campaign-relative path. */
   titleByPath: ReadonlyMap<string, string>;
   entityIndex: EntityIndexEntry[] | null;
 }
