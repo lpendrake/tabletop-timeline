@@ -22,7 +22,7 @@ import { closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirro
 import { lintKeymap } from '@codemirror/lint';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { languages } from '@codemirror/language-data';
-import { lastGaspThemeExtensions } from './theme';
+import { editorThemeExtensions } from './theme';
 import { wikiLinks, setKnownIds, setEntityLabels } from './extensions/wiki-links';
 import type { WikiLinkSuggestion } from './extensions/wiki-link-insert';
 import { markdownLinkClick, type MarkdownLinkClickConfig } from './extensions/markdown-link-click';
@@ -204,7 +204,7 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
         ...lintKeymap,
       ]),
       markdown({ codeLanguages: languages, base: markdownLanguage }),
-      lastGaspThemeExtensions,
+      editorThemeExtensions,
       EditorView.lineWrapping,
       EditorView.updateListener.of((update) => {
         if (update.docChanged) {

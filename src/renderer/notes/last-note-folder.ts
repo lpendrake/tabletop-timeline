@@ -1,5 +1,5 @@
 function storageKey(campaignPath: string): string {
-  return `last-gasp:last-note-folder:${campaignPath}`;
+  return `tabletop-timeline:last-note-folder:${campaignPath}`;
 }
 
 /** Reads the last-used note folder for a campaign. Never throws. */

@@ -14,7 +14,7 @@ A CodeMirror 6 wrapper for editing and previewing markdown. Used by notes and th
 - `markdown-preview.tsx` — `<MarkdownPreview>` thin read-only wrapper around `<MarkdownEditor>`. Use for non-editing surfaces (timeline card expansion, peek windows). No `onChange` required. Forwards its host's `liveExtensions`.
 - `format-toolbar.tsx` — `<FormatToolbar>` markdown-formatting buttons. Renders a host-supplied `footerSlot` in the right side of the toolbar.
 - `commands.ts` — pure CodeMirror commands (bold/italic/heading/list/etc). Safe to import standalone for custom toolbars.
-- `theme.ts` — `lastGaspThemeExtensions` styling + syntax highlighting.
+- `theme.ts` — `editorThemeExtensions` styling + syntax highlighting.
 - `extensions/wiki-links.ts` — `[[name|id]]` parsing, completion, click handler. Activated via `props.wikiLinks`.
 - `extensions/editor-completions.ts` — the one autocompletion host every completion source registers on (`completionSources`, with `editorAutocompletion` and `completionReactivates`).
 - `extensions/embedded-ranges.ts` — the `embeddedRanges` facet; see "Embedded ranges and host extensions" below.
@@ -66,7 +66,7 @@ When you add a new extension, write its tests in `extensions/__tests__/`. When y
 `<MarkdownEditor>` builds its extension list at mount time and never remounts for prop changes. The stack has two layers:
 
 **Base extensions (always active, built once):**
-CodeMirror standard extensions (history, keymaps, bracket matching, closeBrackets, etc.), the markdown language grammar with code language auto-detection, `lastGaspThemeExtensions`, `EditorView.lineWrapping`, the `updateListener` that fires `onChange`, and `editorContextMenu({ readOnly, getExtraItems })` (the editor's own menu — see below). `imagePaste` and `dropLink` are pushed into this layer when their config objects are supplied — they must be fixed at mount and cannot be toggled.
+CodeMirror standard extensions (history, keymaps, bracket matching, closeBrackets, etc.), the markdown language grammar with code language auto-detection, `editorThemeExtensions`, `EditorView.lineWrapping`, the `updateListener` that fires `onChange`, and `editorContextMenu({ readOnly, getExtraItems })` (the editor's own menu — see below). `imagePaste` and `dropLink` are pushed into this layer when their config objects are supplied — they must be fixed at mount and cannot be toggled.
 
 #### The editor's own context menu
 
@@ -89,7 +89,7 @@ CodeMirror standard extensions (history, keymaps, bracket matching, closeBracket
 A host is responsible for constructing the config objects that activate optional editor behaviors. Notes does this in `src/renderer/notes/editor-bindings.ts`, which exports three factory functions:
 
 - `makeImagePasteConfig(folder, campaignPath)` — returns an `ImagePasteConfig` with `onImagePaste` that saves the blob to `notes/{folder}/assets/pasted-*.ext` and returns a `notes-asset://` URL.
-- `makeDropLinkConfig()` — returns a `DropLinkConfig` that decodes the `application/x-last-gasp-note` MIME type from sidebar drags and produces either a `![…](notes-asset://…)` or `[[label|id]]` insert.
+- `makeDropLinkConfig()` — returns a `DropLinkConfig` that decodes the `application/x-tabletop-timeline-note (`NOTE_DRAG_MIME`)` MIME type from sidebar drags and produces either a `![…](notes-asset://…)` or `[[label|id]]` insert.
 - `makePeekWikiLinksConfig()` — returns the hover callbacks (`onHover`, `onHoverEnd`) that open/close the peek stack.
 
 The host passes these config objects as `imagePaste`, `dropLink`, and a spread into `wikiLinks` props. The shared editor never knows about campaign paths, sidebar MIME types, or the peek system.

@@ -11,7 +11,7 @@ function randomShortId(): string {
 
 /**
  * Generates a random 4-character alphanumeric ID.
- * Probability of collision is low enough for our use case (notes in a vault).
+ * Probability of collision is low enough for our use case (notes in a campaign).
  * Alphanumeric (a-z, 0-9) gives 36^4 = 1,679,616 combinations.
  *
  * When `existing` is given, regenerates on a collision with it, up to
