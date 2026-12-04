@@ -6,6 +6,7 @@ import {
   type OpenTab,
   type TreeNode,
 } from '../types.ts';
+import { filterMatchesNode } from '../domain/folder-expansion.ts';
 import type { ContextMenuTarget } from './note-context-menu.tsx';
 
 const DRAG_MIME = 'application/x-last-gasp-note';
@@ -309,12 +310,6 @@ export function FolderSidebar(props: FolderSidebarProps) {
         )}
       </div>
     );
-  }
-
-  function filterMatchesNode(node: TreeNode, q: string): boolean {
-    if (node.kind === 'file')
-      return node.title.toLowerCase().includes(q) || node.path.toLowerCase().includes(q);
-    return node.children.some((child) => filterMatchesNode(child, q));
   }
 
   function renderFilteredNodes(

@@ -22,11 +22,8 @@ import { tabsReducer, type TabsState } from '../domain/tabs-reducer';
 import { splitFrontmatter } from '../../../shared/frontmatter';
 import { useSaveSync } from './useSaveSync';
 import { useFolderTree } from './useFolderTree';
-import {
-  addCreatedNoteToFolderFiles,
-  addFolderForCreatedNote,
-  folderPathsToOpenForCreatedNote,
-} from '../domain/created-note-state';
+import { addCreatedNoteToFolderFiles, addFolderForCreatedNote } from '../domain/created-note-state';
+import { folderKeysToReveal } from '../domain/folder-expansion';
 import { entityFromCreatedNote } from '../domain/entity-from-created-note';
 import { createNoteInFolder } from '../create-note-in-folder';
 import type { CreatedNote } from '../create-note';
@@ -349,9 +346,7 @@ export function useNotesController({
   const handleNoteCreatedFromEditor = useCallback((note: CreatedNote) => {
     setFolderFiles((prev) => addCreatedNoteToFolderFiles(prev, note) ?? prev);
     setFolders((prev) => addFolderForCreatedNote(prev, note));
-    setOpenFolderPaths(
-      (prev) => new Set([...prev, ...folderPathsToOpenForCreatedNote(note.folder)]),
-    );
+    setOpenFolderPaths((prev) => new Set([...prev, ...folderKeysToReveal(note.folder)]));
     setEntityIndex((prev) =>
       applyEntityDelta(prev, { op: 'add', entry: entityFromCreatedNote(note) }),
     );
