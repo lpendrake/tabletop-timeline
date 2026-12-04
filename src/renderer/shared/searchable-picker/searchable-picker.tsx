@@ -2,10 +2,10 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import {
   flattenGroups,
   groupPickerOptions,
-  highlightSegments,
   moveHighlight,
   type PickerOption,
 } from './picker-model';
+import { HighlightedText } from '../search/highlighted-text';
 import './searchable-picker.css';
 
 export interface SearchablePickerProps {
@@ -153,17 +153,11 @@ export function SearchablePicker({
                   }}
                 >
                   <span className="searchable-picker-label">
-                    {showMatches
-                      ? highlightSegments(option.label ?? option.path, query).map((seg, i) =>
-                          seg.match ? (
-                            <mark key={i} className="searchable-picker-match">
-                              {seg.text}
-                            </mark>
-                          ) : (
-                            <Fragment key={i}>{seg.text}</Fragment>
-                          ),
-                        )
-                      : (option.label ?? option.path)}
+                    {showMatches ? (
+                      <HighlightedText text={option.label ?? option.path} query={query} />
+                    ) : (
+                      (option.label ?? option.path)
+                    )}
                   </span>
                   {option.count !== undefined && (
                     <span className="searchable-picker-count">{option.count}</span>

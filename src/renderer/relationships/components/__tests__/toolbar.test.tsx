@@ -107,7 +107,7 @@ describe('HolderPicker', () => {
     act(() => {
       fireEvent.change(input, { target: { value: 'entity e11' } });
     });
-    const marks = container.querySelectorAll('mark.searchable-picker-match');
+    const marks = container.querySelectorAll('mark.search-match');
     expect(marks.length).toBeGreaterThan(0);
     expect(container.querySelectorAll('.searchable-picker-row').length).toBeLessThan(122);
   });

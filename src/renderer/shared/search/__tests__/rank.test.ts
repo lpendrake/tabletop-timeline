@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rankMatch, compareRanked, matchRanges } from '../rank';
+import { rankMatch, compareRanked, matchRanges, highlightSegments } from '../rank';
 
 describe('rankMatch', () => {
   it('prefix beats word-prefix beats substring', () => {
@@ -59,5 +59,17 @@ describe('matchRanges', () => {
     expect(matchRanges('Vanguard', 'zzz')).toEqual([]);
     expect(matchRanges('Vanguard', '')).toEqual([]);
     expect(matchRanges('Vanguard', '   ')).toEqual([]);
+  });
+});
+
+describe('highlightSegments', () => {
+  it('highlight segments mark every case-insensitive occurrence', () => {
+    expect(highlightSegments('The Vanguard of van', 'VAN')).toEqual([
+      { text: 'The ', match: false },
+      { text: 'Van', match: true },
+      { text: 'guard of ', match: false },
+      { text: 'van', match: true },
+    ]);
+    expect(highlightSegments('Zed', '')).toEqual([{ text: 'Zed', match: false }]);
   });
 });

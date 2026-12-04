@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   existingFolderKeys,
   filterMatchesNode,
+  filterTree,
+  filterTrees,
   folderKeysToReveal,
   foldersContainingMatches,
   openFoldersToSetting,
@@ -75,20 +77,60 @@ describe('revealTabFolders', () => {
 });
 
 describe('filterMatchesNode', () => {
-  it('a file matches the filter by title or by path, case-insensitively', () => {
+  it('a file matches the filter by title or by its name, case-insensitively', () => {
     const f = file('sub/bob.md', 'Captain Varr');
     expect(filterMatchesNode(f, 'varr')).toBe(true);
-    expect(filterMatchesNode(f, 'sub/bo')).toBe(true);
+    expect(filterMatchesNode(f, 'bo')).toBe(true);
     expect(filterMatchesNode(file('sub/BOB.md', 'Other'), 'bob')).toBe(true);
     expect(filterMatchesNode(f, 'zzz')).toBe(false);
   });
 
-  it('a folder matches only when some file beneath it matches', () => {
+  it('a folder matches when some file beneath it matches', () => {
     const tree = dir('a', [dir('a/b', [file('a/b/x.md', 'Dragon')]), file('a/y.md', 'Elf')]);
     expect(filterMatchesNode(tree, 'dragon')).toBe(true);
     expect(filterMatchesNode(tree, 'elf')).toBe(true);
     expect(filterMatchesNode(tree, 'orc')).toBe(false);
     expect(filterMatchesNode(dir('empty', []), 'a')).toBe(false);
+  });
+
+  it('a folder whose name matches shows with everything beneath it', () => {
+    const deep = file('inner/deep/rock.md', 'Rock');
+    const inner = dir('inner', [dir('inner/deep', [deep])]);
+    expect(filterMatchesNode(inner, 'inn')).toBe(true);
+    expect(filterMatchesNode(deep, 'inn', true)).toBe(true);
+    expect(filterMatchesNode(deep, 'inn')).toBe(false);
+
+    const partyRoom = dir('crew/party-room', [file('crew/party-room/a.md', 'A')]);
+    expect(filterMatchesNode(partyRoom, 'party')).toBe(true);
+    expect(filterMatchesNode(partyRoom.children[0], 'party', true)).toBe(true);
+  });
+
+  it('a query containing a slash or file extension matches nothing', () => {
+    const tree = dir('party', [file('party/the-party.md', 'The Party')]);
+    expect(filterMatchesNode(tree, '/')).toBe(false);
+    expect(filterMatchesNode(tree, 'md')).toBe(false);
+    expect(filterMatchesNode(tree, '.md')).toBe(false);
+    expect(filterMatchesNode(tree, 'party/the')).toBe(false);
+    expect(foldersContainingMatches({ party: [tree] }, '/').size).toBe(0);
+  });
+
+  it("searching a folder's name shows a note whose own name doesn't match", () => {
+    const note = file('guilds/lantern.md', 'Lantern');
+    const guilds = dir('guilds', [note]);
+    expect(filterTree([guilds], 'guild')).toEqual([guilds]);
+    expect(filterMatchesNode(note, 'guild', true)).toBe(true);
+    expect(filterMatchesNode(note, 'guild')).toBe(false);
+    expect(filterTrees({ factions: [guilds] }, 'factions')).toEqual({ factions: [guilds] });
+  });
+
+  it("a note found by its own name shows inside a folder whose name doesn't match", () => {
+    const lantern = file('guilds/lantern.md', 'Lantern');
+    const other = file('guilds/other.md', 'Other');
+    const guilds = dir('guilds', [lantern, other]);
+    expect(filterTree([guilds], 'lantern')).toEqual([{ ...guilds, children: [lantern] }]);
+    expect(filterTrees({ factions: [guilds] }, 'lantern')).toEqual({
+      factions: [{ ...guilds, children: [lantern] }],
+    });
   });
 });
 
@@ -112,6 +154,32 @@ describe('foldersContainingMatches', () => {
 
   it('lists no folders when nothing matches', () => {
     expect(foldersContainingMatches(trees, 'zzz').size).toBe(0);
+  });
+
+  it('a nested folder whose name matches is listed along with its ancestors', () => {
+    expect(foldersContainingMatches(trees, 'b')).toEqual(new Set(['npcs', 'npcs/a', 'npcs/a/b']));
+    expect(foldersContainingMatches(trees, 'city')).toEqual(new Set(['places', 'places/city']));
+  });
+
+  it('a top-level folder whose name matches lists every folder beneath it', () => {
+    expect(foldersContainingMatches(trees, 'npcs')).toEqual(
+      new Set(['npcs', 'npcs/a', 'npcs/a/b']),
+    );
+  });
+
+  it('an empty folder whose name matches is still listed', () => {
+    expect(foldersContainingMatches(trees, 'empt')).toEqual(new Set(['empty']));
+    const withEmptyDir = { npcs: [dir('a', [dir('a/void', [])])] };
+    expect(foldersContainingMatches(withEmptyDir, 'void')).toEqual(
+      new Set(['npcs', 'npcs/a', 'npcs/a/void']),
+    );
+  });
+
+  it("a file still matches by its own name inside a folder that doesn't match", () => {
+    const party = { party: [file('the-best-team.md', 'The Best Team')] };
+    expect(foldersContainingMatches(party, 'best')).toEqual(new Set(['party']));
+    expect(filterMatchesNode(party.party[0], 'best')).toBe(true);
+    expect(foldersContainingMatches(party, 'party')).toEqual(new Set(['party']));
   });
 });
 

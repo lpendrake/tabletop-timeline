@@ -5,7 +5,6 @@ import {
   groupPickerOptions,
   flattenGroups,
   flatIndexOf,
-  highlightSegments,
   type PickerOption,
 } from '../picker-model';
 
@@ -130,16 +129,5 @@ describe('groupPickerOptions', () => {
       expect(flatIndexOf(groups, e.groupIndex, e.optionIndex)).toBe(e.index);
     }
     expect(flatIndexOf(groups, 1, 9)).toBe(-1);
-  });
-});
-
-describe('highlightSegments', () => {
-  it('splits label into matched and unmatched segments', () => {
-    expect(highlightSegments('The Vanguard', 'VAN')).toEqual([
-      { text: 'The ', match: false },
-      { text: 'Van', match: true },
-      { text: 'guard', match: false },
-    ]);
-    expect(highlightSegments('Zed', '')).toEqual([{ text: 'Zed', match: false }]);
   });
 });

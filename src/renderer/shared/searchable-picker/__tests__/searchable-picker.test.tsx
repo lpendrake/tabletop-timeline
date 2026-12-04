@@ -237,7 +237,7 @@ describe('SearchablePicker pinned groups', () => {
     act(() => {
       fireEvent.change(getInput(), { target: { value: 'VAN' } });
     });
-    const marks = Array.from(container.querySelectorAll('.searchable-picker-match'));
+    const marks = Array.from(container.querySelectorAll('.search-match'));
     expect(marks.map((m) => m.textContent)).toEqual(['Van', 'Van']);
   });
 
@@ -246,7 +246,7 @@ describe('SearchablePicker pinned groups', () => {
     act(() => {
       fireEvent.change(getInput(), { target: { value: 'van' } });
     });
-    expect(container.querySelector('.searchable-picker-match')).toBeNull();
+    expect(container.querySelector('.search-match')).toBeNull();
   });
 
   it('150 options: filtering and highlighted row scrolls into view', () => {

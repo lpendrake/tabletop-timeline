@@ -9,7 +9,12 @@ import {
   type OpenTab,
   type TreeNode,
 } from '../types.ts';
-import { filterMatchesNode, foldersContainingMatches } from '../domain/folder-expansion.ts';
+import { HighlightedText } from '../../shared/search/highlighted-text.tsx';
+import {
+  filterTrees,
+  foldersContainingMatches,
+  nodeDisplayName,
+} from '../domain/folder-expansion.ts';
 import { useScrollActiveRowIntoView } from '../hooks/use-scroll-active-row-into-view.ts';
 import type { ContextMenuTarget } from './note-context-menu.tsx';
 
@@ -97,6 +102,10 @@ export function FolderSidebar(props: FolderSidebarProps) {
   } = props;
 
   const q = filter.toLowerCase().trim();
+  const filteredTrees = useMemo(
+    () => (q ? filterTrees(folderTrees, q) : folderTrees),
+    [folderTrees, q],
+  );
   const matches = useMemo(
     () => (q ? foldersContainingMatches(folderTrees, q) : null),
     [folderTrees, q],
@@ -113,7 +122,7 @@ export function FolderSidebar(props: FolderSidebarProps) {
       const isActive = activeTab?.folder === topFolder && activeTab.path === node.path;
       const file = openFiles[`${topFolder}/${node.path}`];
       const isRenaming = renamingKey === `${topFolder}/${node.path}`;
-      const displayName = isAsset || isUnsupported ? node.name : node.name.replace(/\.md$/, '');
+      const displayName = nodeDisplayName(node);
       const dragPayload: NoteDragPayload = {
         folder: topFolder,
         path: node.path,
@@ -181,7 +190,9 @@ export function FolderSidebar(props: FolderSidebarProps) {
               }}
             />
           ) : (
-            <span className="file-name">{displayName}</span>
+            <span className="file-name">
+              <HighlightedText text={displayName} query={q} />
+            </span>
           )}
           {file?.dirty && !isRenaming && <span className="file-dirty">●</span>}
         </button>
@@ -263,14 +274,14 @@ export function FolderSidebar(props: FolderSidebarProps) {
               }}
             />
           ) : (
-            <span className="folder-name">{node.name}/</span>
+            <span className="folder-name">
+              <HighlightedText text={node.name} query={q} />/
+            </span>
           )}
         </button>
         {isOpen && (
           <div className="folder-children">
-            {node.children
-              .filter((child) => !q || filterMatchesNode(child, q))
-              .map((child) => renderTreeNode(child, topFolder, depth + 1))}
+            {node.children.map((child) => renderTreeNode(child, topFolder, depth + 1))}
             {creatingDirIn?.folder === topFolder && creatingDirIn.subdir === node.path && (
               <div
                 className="new-file-row"
@@ -335,7 +346,7 @@ export function FolderSidebar(props: FolderSidebarProps) {
             const isOpen = isFolderOpen(folder);
             const entries = folderFiles[folder];
             const count = entries ? entries.filter((e) => isFileKind(e.kind)).length : '…';
-            const tree = folderTrees[folder] ?? [];
+            const tree = filteredTrees[folder] ?? [];
             const isDragOver = dragTarget === folder;
             const topDragPayload: NoteDragPayload = {
               folder,
@@ -404,7 +415,9 @@ export function FolderSidebar(props: FolderSidebarProps) {
                     />
                   ) : (
                     <>
-                      <span className="folder-name">{folder}/</span>
+                      <span className="folder-name">
+                        <HighlightedText text={folder} query={q} />/
+                      </span>
                       <span className="folder-count">{count}</span>
                     </>
                   )}
@@ -437,9 +450,7 @@ export function FolderSidebar(props: FolderSidebarProps) {
                         loading…
                       </div>
                     ) : (
-                      tree
-                        .filter((node) => !q || filterMatchesNode(node, q))
-                        .map((node) => renderTreeNode(node, folder, 0))
+                      tree.map((node) => renderTreeNode(node, folder, 0))
                     )}
                     {creatingDirIn?.folder === folder && !creatingDirIn.subdir && (
                       <div className="new-file-row">

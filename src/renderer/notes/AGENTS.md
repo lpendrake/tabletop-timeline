@@ -16,7 +16,7 @@ notes/
     slugify.ts
     open-note-by-path.ts      # parseNotePath — also used by global search-to-notes flow
     link-resolution.ts        # resolveLinkById, resolveMarkdownHref
-    folder-expansion.ts       # which sidebar folders to reveal, filter matches, prune/persist open folders; folder key = top-level name, nested = `${topFolder}/${node.path}`
+    folder-expansion.ts       # which sidebar folders to reveal, sidebar filter (`filterTree`/`filterTrees`: a node matches by its displayed name, a file also by title, a folder also when a descendant matches; a matching folder or top-level folder keeps everything beneath it; `nodeDisplayName` is the shown name), prune/persist open folders; folder key = top-level name, nested = `${topFolder}/${node.path}`
     created-note-state.ts     # folderFiles/folders updates after a note is created
     __tests__/
   hooks/

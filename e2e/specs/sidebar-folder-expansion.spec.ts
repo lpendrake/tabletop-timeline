@@ -15,6 +15,10 @@ const NPCS = 'npcs';
 const FACTIONS = 'factions';
 const GUILDS = 'guilds';
 const FACTIONS_GUILDS_KEY = 'factions/guilds';
+// e2e/fixtures/reputation/notes/party/the-party.md: the only note in the party folder.
+const PARTY = 'party';
+const PARTY_FILE = 'the-party';
+const PARTY_FILE_QUERY = 'the-par';
 const RENAMED_FILE = 'lantern-hall';
 const NPC_FILE = 'old-marta';
 const FACTION_FILE = 'iron-circle';
@@ -107,6 +111,49 @@ test('filtering hides top-level folders without matches', async () => {
   await expect(fileRow(LANTERN_FILE)).toBeVisible();
   await expect(folderRow(NPCS)).toHaveCount(0);
   await expect(fileRow(FACTION_FILE)).toHaveCount(0);
+});
+
+test("searching a folder's name shows its notes, which are not highlighted", async () => {
+  await collapseNestedAndTop();
+  await expect(fileRow(LANTERN_FILE)).toHaveCount(0);
+
+  // "guilds" is only in the folder's name: the note inside is lantern-guild.
+  await filterBox().fill(GUILDS);
+
+  await expect(folderRow(FACTIONS)).toBeVisible();
+  await expect(folderRow(GUILDS).getByRole('mark')).toHaveText(GUILDS);
+  await expect(fileRow(LANTERN_FILE)).toBeVisible();
+  await expect(fileRow(LANTERN_FILE).getByRole('mark')).toHaveCount(0);
+  await expect(folderRow(NPCS)).toHaveCount(0);
+  await handle.shot('folder-name-search-shows-notes');
+});
+
+test("searching a note's name shows it inside its folder", async () => {
+  await setFolderOpen(folderRow(PARTY), fileRow(PARTY_FILE), false);
+
+  await filterBox().fill(PARTY_FILE_QUERY);
+
+  await expect(folderRow(PARTY)).toBeVisible();
+  await expect(fileRow(PARTY_FILE)).toBeVisible();
+  await expect(folderRow(NPCS)).toHaveCount(0);
+});
+
+test('matching text is highlighted in note and folder rows', async () => {
+  await filterBox().fill(PARTY);
+
+  await expect(fileRow(PARTY_FILE).getByRole('mark')).toHaveText(PARTY);
+  await expect(folderRow(PARTY).getByRole('mark')).toHaveText(PARTY);
+  await handle.shot('matches-highlighted');
+});
+
+test('clearing the filter removes the highlights', async () => {
+  await filterBox().fill(PARTY);
+  await expect(sidebar().getByRole('mark').first()).toBeVisible();
+
+  await filterBox().fill('');
+
+  await expect(sidebar().getByRole('mark')).toHaveCount(0);
+  await expect(folderRow(PARTY)).toBeVisible();
 });
 
 test('clearing the filter restores the previous folder state', async () => {

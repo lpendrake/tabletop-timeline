@@ -32,38 +32,71 @@ export function revealTabFolders(
   return missing.length === 0 ? open : new Set([...open, ...missing]);
 }
 
-/** A file matches by title or path; a folder when any descendant matches. `q` is lowercase. */
-export function filterMatchesNode(node: TreeNode, q: string): boolean {
-  if (node.kind === 'file')
-    return node.title.toLowerCase().includes(q) || node.path.toLowerCase().includes(q);
-  return node.children.some((child) => filterMatchesNode(child, q));
+/** The name the sidebar shows for a node: notes lose their `.md` extension, assets and folders keep their name. */
+export function nodeDisplayName(node: TreeNode): string {
+  const isNote = node.kind === 'file' && node.fileKind === 'note';
+  return isNote ? node.name.replace(/\.md$/, '') : node.name;
 }
 
-function collectMatchingFolders(
-  nodes: TreeNode[],
-  topFolder: string,
-  q: string,
-  out: Set<string>,
-): void {
+function nameMatches(name: string, q: string): boolean {
+  return name.toLowerCase().includes(q);
+}
+
+/**
+ * Keeps the nodes that match `q` (lowercase): a node matches by its displayed
+ * name, a file also by its title, and a folder also when any descendant
+ * matches. Everything beneath a matching folder (`parentMatched`) is kept;
+ * other folders keep only their matching children.
+ */
+export function filterTree(nodes: TreeNode[], q: string, parentMatched = false): TreeNode[] {
+  const kept: TreeNode[] = [];
   for (const node of nodes) {
-    if (node.kind === 'dir') {
-      if (filterMatchesNode(node, q)) out.add(`${topFolder}/${node.path}`);
-      collectMatchingFolders(node.children, topFolder, q, out);
+    const selfMatched = parentMatched || nameMatches(nodeDisplayName(node), q);
+    if (node.kind === 'file') {
+      if (selfMatched || nameMatches(node.title, q)) kept.push(node);
+    } else if (selfMatched) {
+      kept.push(node);
+    } else {
+      const children = filterTree(node.children, q);
+      if (children.length > 0) kept.push({ ...node, children });
     }
   }
+  return kept;
 }
 
-/** Every folder key (top-level and nested) with at least one matching file beneath it. */
+/** Whether `node` is kept by `filterTree`; `parentMatched` is true when a folder above it matched. */
+export function filterMatchesNode(node: TreeNode, q: string, parentMatched = false): boolean {
+  return filterTree([node], q, parentMatched).length > 0;
+}
+
+/**
+ * The top-level folders that match `q` (by name, or through a matching node
+ * beneath them), each with its filtered tree.
+ */
+export function filterTrees(
+  trees: Record<string, TreeNode[]>,
+  q: string,
+): Record<string, TreeNode[]> {
+  const result: Record<string, TreeNode[]> = {};
+  for (const [topFolder, nodes] of Object.entries(trees)) {
+    const topMatched = nameMatches(topFolder, q);
+    const kept = filterTree(nodes, q, topMatched);
+    if (topMatched || kept.length > 0) result[topFolder] = kept;
+  }
+  return result;
+}
+
+/**
+ * Every folder key (top-level and nested) that matches the filter: folders
+ * whose name matches (with everything beneath them) and folders with a
+ * matching node beneath them.
+ */
 export function foldersContainingMatches(
   trees: Record<string, TreeNode[]>,
   q: string,
 ): Set<string> {
-  const result = new Set<string>();
-  for (const [topFolder, nodes] of Object.entries(trees)) {
-    if (nodes.some((node) => filterMatchesNode(node, q))) result.add(topFolder);
-    collectMatchingFolders(nodes, topFolder, q, result);
-  }
-  return result;
+  const filtered = filterTrees(trees, q);
+  return existingFolderKeys(Object.keys(filtered), filtered);
 }
 
 function collectFolderKeys(nodes: TreeNode[], topFolder: string, out: Set<string>): void {
