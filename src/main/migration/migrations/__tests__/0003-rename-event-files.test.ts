@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import matter from 'gray-matter';
+import { stringifyMatter } from '../../../../shared/matter.js';
 import { renameEventFilesMigration } from '../0003-rename-event-files.js';
 import { MATTER_OPTS } from '../../../matter-opts.js';
 import { createCalendar, golarionSpec } from '../../../../shared/calendar/index.js';
@@ -33,7 +33,7 @@ function writeEvent(
   frontmatter: Record<string, unknown>,
   body = '',
 ) {
-  const content = matter.stringify(body, frontmatter, MATTER_OPTS);
+  const content = stringifyMatter(body, frontmatter, MATTER_OPTS);
   fs.writeFileSync(path.join(dir, 'timeline', filename), content, 'utf-8');
 }
 

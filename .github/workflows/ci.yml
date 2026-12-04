@@ -107,3 +107,41 @@ jobs:
           name: e2e-screenshots-${{ runner.os }}
           path: e2e/output/
           if-no-files-found: ignore
+
+  audit:
+    name: npm audit (advisory)
+    runs-on: ubuntu-latest
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Audit dependencies
+        # Advisory only: a failure shows on this step and as a warning annotation, but continue-on-error keeps the job green, so merging is never blocked.
+        continue-on-error: true
+        run: |
+          set +e
+          npm audit > "$RUNNER_TEMP/audit.txt" 2>&1
+          status=$?
+          set -e
+          {
+            echo "## npm audit"
+            echo ""
+            echo '```'
+            cat "$RUNNER_TEMP/audit.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ]; then
+            echo "::warning title=npm audit::npm audit reported vulnerabilities or failed to run — see the job summary"
+            exit "$status"
+          fi

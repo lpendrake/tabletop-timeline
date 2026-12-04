@@ -1,9 +1,10 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import matter from 'gray-matter';
+import { parseMatter } from '../shared/matter.js';
 import type { TrackLibrary } from '../shared/relationships/index.js';
 import { parseNote, extractH1 } from '../shared/frontmatter.js';
 import type { NoteFrontmatter } from '../shared/frontmatter.js';
+import { summarizeList } from './campaign-loader.js';
 import { SAFE_FILENAME_RE } from './timelineIpcHandlers.js';
 import { MATTER_OPTS } from './matter-opts.js';
 import {
@@ -46,7 +47,7 @@ export function relationshipInputFromEventContent(
   relPath: string,
   content: string,
 ): RelationshipFileInput {
-  const { data, content: rawBody } = matter(content, MATTER_OPTS);
+  const { data, content: rawBody } = parseMatter(content, MATTER_OPTS);
   const body = rawBody.trimStart();
   const h1 = extractH1(body);
   const title = h1 ?? String(data.title ?? '');
@@ -98,6 +99,15 @@ function countTimelineFiles(timelineDir: string): number {
   return fs.readdirSync(timelineDir).filter((f) => SAFE_FILENAME_RE.test(f)).length;
 }
 
+/** Appends the file's input, or logs and skips it when it cannot be parsed (front matter that is not readable YAML/JSON). */
+function pushReadable(files: RelationshipFileInput[], campaignPath: string, relPath: string): void {
+  try {
+    files.push(readRelationshipFileInput(campaignPath, relPath));
+  } catch (error) {
+    console.error(`Skipping ${relPath}:`, error);
+  }
+}
+
 function scanNotes(
   currentDir: string,
   baseDir: string,
@@ -114,7 +124,7 @@ function scanNotes(
     if (!entry.isFile() || path.extname(entry.name).toLowerCase() !== '.md') continue;
 
     const relPath = `notes/${path.relative(baseDir, full).replace(/\\/g, '/')}`;
-    files.push(readRelationshipFileInput(campaignPath, relPath));
+    pushReadable(files, campaignPath, relPath);
     tick();
   }
 }
@@ -128,25 +138,19 @@ function scanTimeline(
   if (!fs.existsSync(timelineDir)) return;
   for (const filename of fs.readdirSync(timelineDir)) {
     if (!SAFE_FILENAME_RE.test(filename)) continue;
-    files.push(readRelationshipFileInput(campaignPath, `timeline/${filename}`));
+    pushReadable(files, campaignPath, `timeline/${filename}`);
     tick();
   }
 }
 
-const INVALID_LIST_CAP = 5;
-
 function summarizeInvalid(invalid: InvalidDirectiveEntry[]): string {
-  const lines = invalid.slice(0, INVALID_LIST_CAP).map((e) => {
-    const where = e.ordinal !== undefined ? `${e.path} #${e.ordinal}` : e.path;
-    return `${where}: ${e.messages.join('; ')}`;
-  });
-  if (invalid.length > INVALID_LIST_CAP) {
-    lines.push(`...and ${invalid.length - INVALID_LIST_CAP} more`);
-  }
-  return [
+  return summarizeList(
     `${invalid.length} invalid relationship directive${invalid.length === 1 ? '' : 's'}:`,
-    ...lines,
-  ].join('\n');
+    invalid.map((e) => {
+      const where = e.ordinal !== undefined ? `${e.path} #${e.ordinal}` : e.path;
+      return `${where}: ${e.messages.join('; ')}`;
+    }),
+  );
 }
 
 /**

@@ -16,6 +16,8 @@ Prefer npm scripts over calling binaries directly. Check `package.json` first an
 - `npm run e2e:scratch` — run your throwaway specs in `e2e/scratch/` to look around (see `e2e/AGENTS.md`)
 - `npm run e2e:report` — open the last Playwright HTML report (see `e2e/AGENTS.md`)
 
+Before adding, removing or updating any npm package, read [npm-packages.md](npm-packages.md) — never override npm's safeguards.
+
 After UI changes, see the `run-app` skill.
 
 Only use `npx <tool>` when there is genuinely no npm script for the task.

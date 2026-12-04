@@ -1,9 +1,10 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { parseNote, stringifyNote } from '../shared/frontmatter.js';
+import { parseNote, stringifyNote, type ParsedNote } from '../shared/frontmatter.js';
 import { ASSET_EXTENSIONS } from '../shared/fileKinds.js';
 import type { EntityIndexEntry } from '../shared/entity-index-entry.js';
 export type { EntityIndexEntry } from '../shared/entity-index-entry.js';
+import { summarizeList } from './campaign-loader.js';
 import {
   relationshipInputFromParsedNote,
   relationshipInputFromEventContent,
@@ -12,6 +13,21 @@ import { SAFE_FILENAME_RE } from './timelineIpcHandlers.js';
 import type { RelationshipFileInput } from './relationships-store.js';
 
 export { ASSET_EXTENSIONS };
+
+/** A note or event the scan could not read, with its campaign-relative path and a short reason. */
+export interface SkippedFile {
+  path: string;
+  reason: string;
+}
+
+/** The "Campaign loaded" notice text for skipped files, or `undefined` when nothing was skipped. */
+export function summarizeSkipped(skipped: SkippedFile[]): string | undefined {
+  if (skipped.length === 0) return undefined;
+  return summarizeList(
+    `${skipped.length} file${skipped.length === 1 ? '' : 's'} skipped:`,
+    skipped.map((f) => `${f.path} (${f.reason})`),
+  );
+}
 
 export function findEntityById(id: string, campaignPath: string): string | null {
   for (const subdir of ['notes', 'timeline']) {
@@ -53,11 +69,16 @@ function findMdById(id: string, dir: string): string | null {
  * (nested timeline files, unsafe timeline filenames) are not tracked as
  * relationship inputs, matching what `buildRelationshipIndex`'s own scan
  * has always read.
+ *
+ * A `.md` file that cannot be read or parsed is skipped (and logged) so one bad file
+ * cannot stop the campaign loading; when `skipped` is passed, each such file is
+ * appended to it.
  */
 export function buildEntityIndex(
   campaignPath: string,
   onProgress?: (completed: number, total: number) => void,
   relationshipInputs?: RelationshipFileInput[],
+  skipped?: SkippedFile[],
 ): EntityIndexEntry[] {
   const index: EntityIndexEntry[] = [];
   const notesDir = path.join(campaignPath, 'notes');
@@ -72,10 +93,10 @@ export function buildEntityIndex(
     : undefined;
 
   if (fs.existsSync(notesDir)) {
-    scanDir(notesDir, 'note', notesDir, index, tick, relationshipInputs);
+    scanDir(notesDir, 'note', notesDir, index, tick, relationshipInputs, skipped);
   }
   if (fs.existsSync(timelineDir)) {
-    scanDir(timelineDir, 'event', timelineDir, index, tick, relationshipInputs);
+    scanDir(timelineDir, 'event', timelineDir, index, tick, relationshipInputs, skipped);
   }
 
   return index;
@@ -178,6 +199,39 @@ function countFiles(dir: string, includeAssets: boolean): number {
   return count;
 }
 
+/** The first line of an error message (js-yaml appends a snippet and caret), without a trailing colon. */
+function firstLine(message: string): string {
+  return message.split('\n')[0].replace(/:$/, '');
+}
+
+/**
+ * Reads and parses one `.md` file, writing back generated frontmatter. An unreadable or
+ * unparseable file is logged and recorded in `skipped`, and `null` is returned.
+ */
+function readParsedNote(
+  fullPath: string,
+  fileName: string,
+  campaignRelPath: string,
+  skipped?: SkippedFile[],
+): (ParsedNote & { raw: string }) | null {
+  try {
+    const raw = fs.readFileSync(fullPath, 'utf-8');
+    const parsed = parseNote(raw, path.basename(fileName, '.md'));
+    if (parsed.needsWrite) {
+      fs.writeFileSync(fullPath, stringifyNote(parsed.body, parsed.frontmatter), 'utf-8');
+    }
+    return { ...parsed, raw };
+  } catch (error) {
+    // One bad file (front matter that is not readable YAML/JSON) must not stop the campaign loading.
+    console.error(`Skipping ${campaignRelPath}:`, error);
+    skipped?.push({
+      path: campaignRelPath,
+      reason: firstLine(error instanceof Error ? error.message : String(error)),
+    });
+    return null;
+  }
+}
+
 function scanDir(
   currentDir: string,
   type: 'note' | 'event',
@@ -185,13 +239,14 @@ function scanDir(
   index: EntityIndexEntry[],
   tick?: () => void,
   relationshipInputs?: RelationshipFileInput[],
+  skipped?: SkippedFile[],
 ) {
   const entries = fs.readdirSync(currentDir, { withFileTypes: true });
 
   for (const entry of entries) {
     const fullPath = path.join(currentDir, entry.name);
     if (entry.isDirectory()) {
-      scanDir(fullPath, type, baseDir, index, tick, relationshipInputs);
+      scanDir(fullPath, type, baseDir, index, tick, relationshipInputs, skipped);
     } else if (entry.isFile()) {
       const ext = path.extname(entry.name).toLowerCase();
       const relPath = path.relative(baseDir, fullPath).replace(/\\/g, '/');
@@ -199,12 +254,10 @@ function scanDir(
       const campaignRelPath = prefix + relPath;
 
       if (ext === '.md') {
-        const content = fs.readFileSync(fullPath, 'utf-8');
-        const fallbackTitle = path.basename(entry.name, '.md');
-        const { frontmatter, body, needsWrite } = parseNote(content, fallbackTitle);
-        if (needsWrite) {
-          fs.writeFileSync(fullPath, stringifyNote(body, frontmatter), 'utf-8');
-        }
+        const parsed = readParsedNote(fullPath, entry.name, campaignRelPath, skipped);
+        tick?.();
+        if (!parsed) continue;
+        const { frontmatter, body, raw } = parsed;
         const indexEntry: EntityIndexEntry = {
           id: frontmatter.id,
           path: campaignRelPath,
@@ -220,17 +273,21 @@ function scanDir(
             (t): t is string => typeof t === 'string',
           );
         index.push(indexEntry);
-        tick?.();
 
         if (relationshipInputs) {
-          if (type === 'note') {
-            relationshipInputs.push(
-              relationshipInputFromParsedNote(campaignRelPath, frontmatter, body),
-            );
-          } else if (currentDir === baseDir && SAFE_FILENAME_RE.test(entry.name)) {
-            // Matches buildRelationshipIndex's own scan: timeline is flat and
-            // only ever contains files matching SAFE_FILENAME_RE.
-            relationshipInputs.push(relationshipInputFromEventContent(campaignRelPath, content));
+          try {
+            if (type === 'note') {
+              relationshipInputs.push(
+                relationshipInputFromParsedNote(campaignRelPath, frontmatter, body),
+              );
+            } else if (currentDir === baseDir && SAFE_FILENAME_RE.test(entry.name)) {
+              // Matches buildRelationshipIndex's own scan: timeline is flat and
+              // only ever contains files matching SAFE_FILENAME_RE.
+              relationshipInputs.push(relationshipInputFromEventContent(campaignRelPath, raw));
+            }
+          } catch (error) {
+            // Best-effort, as in indexSingleEntity: the file stays indexed.
+            console.error(`Could not read relationships from ${campaignRelPath}:`, error);
           }
         }
       } else if (type === 'note' && ASSET_EXTENSIONS.has(ext)) {

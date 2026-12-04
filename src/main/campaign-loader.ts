@@ -44,3 +44,14 @@ export class CampaignLoader {
     return summaries;
   }
 }
+
+const SUMMARY_LIST_CAP = 5;
+
+/** A heading line followed by up to `SUMMARY_LIST_CAP` detail lines, for the "Campaign loaded" notice. */
+export function summarizeList(heading: string, lines: string[]): string {
+  const shown = lines.slice(0, SUMMARY_LIST_CAP);
+  if (lines.length > SUMMARY_LIST_CAP) {
+    shown.push(`...and ${lines.length - SUMMARY_LIST_CAP} more`);
+  }
+  return [heading, ...shown].join('\n');
+}

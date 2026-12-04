@@ -52,6 +52,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   for (const dir of tmpDirs) {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -168,5 +169,27 @@ describe('campaign:create IPC handler', () => {
     const partyId = idMatch?.[1];
     expect(partyId).toBeTruthy();
     expect(getDefaultReputationHolder(result.path!)).toBe(partyId);
+  });
+});
+
+describe('campaign:scan IPC handler', () => {
+  it('the campaign list still shows other campaigns when one campaign.md is unreadable', async () => {
+    const rootDir = makeTmpDir();
+    const good = path.join(rootDir, 'good');
+    const bad = path.join(rootDir, 'bad');
+    fs.mkdirSync(good);
+    fs.mkdirSync(bad);
+    fs.writeFileSync(path.join(good, 'campaign.md'), '---\nid: ab12\nname: Good\n---\n');
+    const badContent = '---js\n({ id: "x" })\n---\n';
+    fs.writeFileSync(path.join(bad, 'campaign.md'), badContent);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const scan = handlers.get('campaign:scan')!;
+    const result = (await scan({ sender: { send: vi.fn() } }, rootDir)) as {
+      name: string;
+    }[];
+
+    expect(result.map((c) => c.name)).toEqual(['Good']);
+    expect(fs.readFileSync(path.join(bad, 'campaign.md'), 'utf-8')).toBe(badContent);
   });
 });

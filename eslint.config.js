@@ -3,12 +3,18 @@ import globals from 'globals';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 import tseslint from 'typescript-eslint';
+import { defineConfig } from 'eslint/config';
 import prettier from 'eslint-plugin-prettier/recommended';
 
-export default tseslint.config(
+export default defineConfig(
   { ignores: ['dist', 'release', 'node_modules', 'e2e/scratch/**'] },
   {
-    extends: [js.configs.recommended, ...tseslint.configs.recommended, prettier],
+    extends: [
+      js.configs.recommended,
+      ...tseslint.configs.recommended,
+      reactHooks.configs.flat.recommended,
+      prettier,
+    ],
     files: ['**/*.{ts,tsx,cts}'],
     languageOptions: {
       ecmaVersion: 2022,
@@ -18,17 +24,44 @@ export default tseslint.config(
       },
     },
     plugins: {
-      'react-hooks': reactHooks,
       'react-refresh': reactRefresh,
     },
     rules: {
-      ...reactHooks.configs.recommended.rules,
       'react-hooks/exhaustive-deps': 'error',
+      // React Compiler rules from the v7 preset that the existing components do not yet satisfy.
+      'react-hooks/refs': 'off',
+      'react-hooks/set-state-in-effect': 'off',
+      'react-hooks/immutability': 'off',
+      'react-hooks/preserve-manual-memoization': 'off',
+      'react-hooks/globals': 'off',
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-unused-vars': [
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
+    },
+  },
+  {
+    files: ['**/*.{ts,tsx,cts}'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['gray-matter', 'gray-matter/**'],
+              message:
+                'Import parseMatter/stringifyMatter from src/shared/matter.ts — it allows only YAML/JSON front matter.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/shared/matter.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': 'off',
     },
   },
   {
