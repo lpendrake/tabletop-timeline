@@ -1,4 +1,4 @@
-import { useState, useReducer, useEffect, useCallback, useRef } from 'react';
+import { useState, useReducer, useEffect, useCallback, useMemo, useRef } from 'react';
 import { notesData } from '../data';
 import { slugify } from '../domain/slugify';
 import { parseNotePath } from '../domain/open-note-by-path';
@@ -23,7 +23,14 @@ import { splitFrontmatter } from '../../../shared/frontmatter';
 import { useSaveSync } from './useSaveSync';
 import { useFolderTree } from './useFolderTree';
 import { addCreatedNoteToFolderFiles, addFolderForCreatedNote } from '../domain/created-note-state';
-import { folderKeysToReveal } from '../domain/folder-expansion';
+import {
+  existingFolderKeys,
+  folderKeysToReveal,
+  openFoldersToSetting,
+  pruneOpenFolders,
+  revealTabFolders,
+} from '../domain/folder-expansion';
+import { createOpenFoldersSaver, loadOpenFolders } from '../open-folders-settings';
 import { entityFromCreatedNote } from '../domain/entity-from-created-note';
 import { createNoteInFolder } from '../create-note-in-folder';
 import type { CreatedNote } from '../create-note';
@@ -71,7 +78,13 @@ export function useNotesController({
   const { tabs, activeTab } = tabsState;
 
   // ---- Sidebar ----
-  const [openFolderPaths, setOpenFolderPaths] = useState<Set<string>>(new Set());
+  const [openFolderPaths, setOpenFolderPaths] = useState<ReadonlySet<string>>(new Set());
+  // Pruning waits for every top-level folder's tree and the stored folders' read; saving also
+  // needs that read to have succeeded, so a failed read never overwrites what is stored.
+  const [treesLoaded, setTreesLoaded] = useState(false);
+  const [openFoldersLoaded, setOpenFoldersLoaded] = useState(false);
+  const [openFoldersSaveable, setOpenFoldersSaveable] = useState(false);
+  const prunedRef = useRef(false);
   const [filter, setFilter] = useState('');
   const [creatingIn, setCreatingIn] = useState<{ folder: string; subdir?: string } | null>(null);
   const [creatingDirIn, setCreatingDirIn] = useState<{ folder: string; subdir?: string } | null>(
@@ -168,6 +181,7 @@ export function useNotesController({
           folderNames.map(async (f) => [f, await scanFolderContentsForCampaign(f, index)] as const),
         );
         setFolderFiles(Object.fromEntries(scanned));
+        setTreesLoaded(true);
 
         // Use the ref so activeTab isn't a dep (adding it would re-bootstrap on every tab switch).
         const tab = activeTabRef.current;
@@ -180,6 +194,22 @@ export function useNotesController({
     };
     bootstrap();
   }, [campaignPath, scanFolderContentsForCampaign, ensureLoaded, pushToast]);
+
+  // ---- Open folders: restore from campaign settings ----
+  useEffect(() => {
+    let cancelled = false;
+    loadOpenFolders(campaignPath).then((saved) => {
+      if (cancelled) return;
+      setOpenFolderPaths((prev) =>
+        revealTabFolders(new Set([...prev, ...(saved ?? [])]), activeTabRef.current),
+      );
+      setOpenFoldersLoaded(true);
+      setOpenFoldersSaveable(saved !== null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [campaignPath]);
 
   // ---- A3: Live index delta listener ----
   useEffect(() => {
@@ -560,6 +590,29 @@ export function useNotesController({
   // ---- Computed ----
   const folderTrees = useFolderTree(folders, folderFiles);
   const activeFile = activeTab ? openFiles[tabKey(activeTab)] : null;
+  const activeKey = activeTab ? tabKey(activeTab) : null;
+
+  // Forget stored open folders that no longer exist, once per mount. Pruning on every tree
+  // change would drop a folder during the transient state of a rename or move.
+  useEffect(() => {
+    if (!treesLoaded || !openFoldersLoaded || prunedRef.current) return;
+    prunedRef.current = true;
+    const existing = existingFolderKeys(folders, folderTrees);
+    setOpenFolderPaths((prev) => pruneOpenFolders(prev, existing));
+  }, [treesLoaded, openFoldersLoaded, folders, folderTrees]);
+
+  // Whichever file is open stays visible: its ancestor folders expand when it becomes active.
+  useEffect(() => {
+    setOpenFolderPaths((prev) => revealTabFolders(prev, activeTabRef.current));
+  }, [activeKey]);
+
+  // Remember the open folders per campaign, once the stored ones have been read and merged in.
+  const openFoldersSaver = useMemo(() => createOpenFoldersSaver(campaignPath), [campaignPath]);
+  useEffect(() => () => openFoldersSaver.flush(), [openFoldersSaver]);
+  useEffect(() => {
+    if (!openFoldersSaveable) return;
+    openFoldersSaver.save(openFoldersToSetting(openFolderPaths));
+  }, [openFolderPaths, openFoldersSaveable, openFoldersSaver]);
 
   async function handleSetRenderMode(mode: 'live' | 'source') {
     if (activeTab) await saveNow(tabKey(activeTab));

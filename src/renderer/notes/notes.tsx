@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { EditorView } from '@codemirror/view';
 import { EditorSelection } from '@codemirror/state';
 import { useNotesController } from './hooks/useNotesController';
+import { folderKeysToReveal } from './domain/folder-expansion';
 import { MarkdownEditor, FormatToolbar, type SavedEditorInstance } from '../shared/markdown-editor';
 import {
   makeImagePasteConfig,
@@ -173,7 +174,6 @@ export function NotesApp({
           setNewFolderMode={ctrl.setNewFolderMode}
           setRenamingKey={ctrl.setRenamingKey}
           setDragTarget={ctrl.setDragTarget}
-          setOpenFolderPaths={ctrl.setOpenFolderPaths}
           setContextMenu={ctrl.setContextMenu}
           onToggleFolder={ctrl.toggleFolder}
           onOpenFile={ctrl.openFile}
@@ -322,14 +322,18 @@ export function NotesApp({
             ctrl.setContextMenu(null);
             ctrl.setCreatingIn({ folder, subdir });
             if (subdir)
-              ctrl.setOpenFolderPaths((prev) => new Set([...prev, folder, `${folder}/${subdir}`]));
+              ctrl.setOpenFolderPaths(
+                (prev) => new Set([...prev, ...folderKeysToReveal(`${folder}/${subdir}`)]),
+              );
             else if (!ctrl.openFolderPaths.has(folder)) ctrl.toggleFolder(folder, folder);
           }}
           onNewFolder={(folder, subdir) => {
             ctrl.setContextMenu(null);
             ctrl.setCreatingDirIn({ folder, subdir });
             if (subdir)
-              ctrl.setOpenFolderPaths((prev) => new Set([...prev, folder, `${folder}/${subdir}`]));
+              ctrl.setOpenFolderPaths(
+                (prev) => new Set([...prev, ...folderKeysToReveal(`${folder}/${subdir}`)]),
+              );
             else if (!ctrl.openFolderPaths.has(folder)) ctrl.toggleFolder(folder, folder);
           }}
           onRename={(folder, path) => {

@@ -16,11 +16,14 @@ notes/
     slugify.ts
     open-note-by-path.ts      # parseNotePath — also used by global search-to-notes flow
     link-resolution.ts        # resolveLinkById, resolveMarkdownHref
+    folder-expansion.ts       # which sidebar folders to reveal, filter matches, prune/persist open folders; folder key = top-level name, nested = `${topFolder}/${node.path}`
+    created-note-state.ts     # folderFiles/folders updates after a note is created
     __tests__/
   hooks/
     useNotesController.ts     # orchestrator (see ceiling note)
     useSaveSync.ts
     useFolderTree.ts
+    use-scroll-active-row-into-view.ts  # scrolls the sidebar's active row into view on file switch
   components/
     folder-sidebar.tsx
     editor-tabs.tsx

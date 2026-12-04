@@ -1,12 +1,15 @@
+import { useMemo, useRef } from 'react';
 import {
   folderColor,
+  tabKey,
   isFileKind,
   type FileState,
   type NoteEntry,
   type OpenTab,
   type TreeNode,
 } from '../types.ts';
-import { filterMatchesNode } from '../domain/folder-expansion.ts';
+import { filterMatchesNode, foldersContainingMatches } from '../domain/folder-expansion.ts';
+import { useScrollActiveRowIntoView } from '../hooks/use-scroll-active-row-into-view.ts';
 import type { ContextMenuTarget } from './note-context-menu.tsx';
 
 const DRAG_MIME = 'application/x-last-gasp-note';
@@ -35,7 +38,7 @@ interface FolderSidebarProps {
 
   // UI state
   filter: string;
-  openFolderPaths: Set<string>;
+  openFolderPaths: ReadonlySet<string>;
   creatingIn: CreatingCtx | null;
   creatingDirIn: CreatingCtx | null;
   newFolderMode: boolean;
@@ -49,7 +52,6 @@ interface FolderSidebarProps {
   setNewFolderMode: (v: boolean) => void;
   setRenamingKey: (v: string | null) => void;
   setDragTarget: React.Dispatch<React.SetStateAction<string | null>>;
-  setOpenFolderPaths: React.Dispatch<React.SetStateAction<Set<string>>>;
   setContextMenu: (target: ContextMenuTarget | null) => void;
 
   // Handlers
@@ -83,7 +85,6 @@ export function FolderSidebar(props: FolderSidebarProps) {
     setNewFolderMode,
     setRenamingKey,
     setDragTarget,
-    setOpenFolderPaths,
     setContextMenu,
     onToggleFolder,
     onOpenFile,
@@ -94,6 +95,15 @@ export function FolderSidebar(props: FolderSidebarProps) {
     onCommitNewFileInFolder,
     onCommitNewDirInFolder,
   } = props;
+
+  const q = filter.toLowerCase().trim();
+  const matches = useMemo(
+    () => (q ? foldersContainingMatches(folderTrees, q) : null),
+    [folderTrees, q],
+  );
+  const isFolderOpen = (key: string) => openFolderPaths.has(key) || (matches?.has(key) ?? false);
+  const treeRef = useRef<HTMLDivElement>(null);
+  useScrollActiveRowIntoView(treeRef, activeTab ? tabKey(activeTab) : null);
 
   function renderTreeNode(node: TreeNode, topFolder: string, depth: number): React.ReactNode {
     const indent = depth * 12;
@@ -122,6 +132,7 @@ export function FolderSidebar(props: FolderSidebarProps) {
               paddingLeft: 8 + indent,
             } as React.CSSProperties
           }
+          aria-current={isActive ? 'page' : undefined}
           draggable
           onClick={() => onOpenFile(topFolder, node.path, node.fileKind)}
           onContextMenu={(e) => {
@@ -177,7 +188,7 @@ export function FolderSidebar(props: FolderSidebarProps) {
       );
     }
     const dirKey = `${topFolder}/${node.path}`;
-    const isOpen = openFolderPaths.has(dirKey);
+    const isOpen = isFolderOpen(dirKey);
     const isDragOver = dragTarget === dirKey;
     const isRenaming = renamingKey === dirKey;
     const dragPayload: NoteDragPayload = {
@@ -189,17 +200,10 @@ export function FolderSidebar(props: FolderSidebarProps) {
     return (
       <div key={node.path} className="sidebar-folder">
         <button
-          className={`folder-row${isOpen ? ' is-open' : ''}${isDragOver ? ' is-drag-over' : ''}`}
+          className={`folder-row${isOpen ? ' is-open' : ''}${isDragOver ? ' is-drag-over' : ''}${q ? ' is-filtering' : ''}`}
           style={{ paddingLeft: 4 + indent } as React.CSSProperties}
           draggable
-          onClick={() => {
-            setOpenFolderPaths((prev) => {
-              const next = new Set(prev);
-              if (next.has(dirKey)) next.delete(dirKey);
-              else next.add(dirKey);
-              return next;
-            });
-          }}
+          onClick={q ? undefined : () => onToggleFolder(dirKey, topFolder)}
           onContextMenu={(e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -264,7 +268,9 @@ export function FolderSidebar(props: FolderSidebarProps) {
         </button>
         {isOpen && (
           <div className="folder-children">
-            {node.children.map((child) => renderTreeNode(child, topFolder, depth + 1))}
+            {node.children
+              .filter((child) => !q || filterMatchesNode(child, q))
+              .map((child) => renderTreeNode(child, topFolder, depth + 1))}
             {creatingDirIn?.folder === topFolder && creatingDirIn.subdir === node.path && (
               <div
                 className="new-file-row"
@@ -312,41 +318,6 @@ export function FolderSidebar(props: FolderSidebarProps) {
     );
   }
 
-  function renderFilteredNodes(
-    nodes: TreeNode[],
-    topFolder: string,
-    q: string,
-    depth: number,
-  ): React.ReactNode[] {
-    const result: React.ReactNode[] = [];
-    for (const node of nodes) {
-      if (!filterMatchesNode(node, q)) continue;
-      if (node.kind === 'file') {
-        result.push(renderTreeNode(node, topFolder, depth));
-      } else {
-        const children = renderFilteredNodes(node.children, topFolder, q, depth + 1);
-        if (children.length > 0) {
-          const indent = depth * 12;
-          result.push(
-            <div key={node.path}>
-              <div
-                className="folder-row is-open"
-                style={{ paddingLeft: 4 + indent } as React.CSSProperties}
-              >
-                <span className="folder-caret">▾</span>
-                <span className="folder-name">{node.name}/</span>
-              </div>
-              <div className="folder-children">{children}</div>
-            </div>,
-          );
-        }
-      }
-    }
-    return result;
-  }
-
-  const q = filter.toLowerCase().trim();
-
   return (
     <aside className="notes-sidebar">
       <div className="sidebar-header">
@@ -358,157 +329,159 @@ export function FolderSidebar(props: FolderSidebarProps) {
           onChange={(e) => setFilter(e.target.value)}
         />
       </div>
-      <div className="sidebar-tree">
-        {folders.map((folder) => {
-          const isOpen = openFolderPaths.has(folder);
-          const entries = folderFiles[folder];
-          const count = entries ? entries.filter((e) => isFileKind(e.kind)).length : '…';
-          const tree = folderTrees[folder] ?? [];
-          const isDragOver = dragTarget === folder;
-          const topDragPayload: NoteDragPayload = {
-            folder,
-            path: '',
-            kind: 'topfolder',
-            displayName: folder,
-          };
-          return (
-            <div key={folder} className="sidebar-folder">
-              <button
-                className={`folder-row${isOpen ? ' is-open' : ''}${isDragOver ? ' is-drag-over' : ''}`}
-                style={{ '--kind-color': folderColor(folder) } as React.CSSProperties}
-                draggable
-                onClick={() => onToggleFolder(folder, folder)}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setContextMenu({ kind: 'topfolder', folder, x: e.clientX, y: e.clientY });
-                }}
-                onDragStart={(e) => {
-                  e.dataTransfer.setData(DRAG_MIME, JSON.stringify(topDragPayload));
-                  e.dataTransfer.setData('text/plain', folder);
-                  e.dataTransfer.effectAllowed = 'move';
-                }}
-                onDragEnd={() => setDragTarget(null)}
-                onDragOver={(e) => {
-                  if (!e.dataTransfer.types.includes(DRAG_MIME)) return;
-                  e.preventDefault();
-                  e.stopPropagation();
-                  e.dataTransfer.dropEffect = 'move';
-                  setDragTarget(folder);
-                }}
-                onDragLeave={() => setDragTarget((prev) => (prev === folder ? null : prev))}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setDragTarget(null);
-                  const raw = e.dataTransfer.getData(DRAG_MIME);
-                  if (!raw) return;
-                  const p: NoteDragPayload = JSON.parse(raw);
-                  if (p.kind !== 'topfolder') onMove(p.folder, p.path, folder);
-                }}
-              >
-                <span className="folder-caret">{isOpen ? '▾' : '▸'}</span>
-                {renamingKey === folder ? (
-                  <input
-                    className="new-file-input"
-                    autoFocus
-                    defaultValue={folder}
-                    onClick={(e) => e.stopPropagation()}
-                    onKeyDown={(e) => {
-                      e.stopPropagation();
-                      if (e.key === 'Enter') {
-                        e.currentTarget.blur();
-                        return;
-                      }
-                      if (e.key === 'Escape') {
-                        e.currentTarget.dataset.cancelled = '1';
-                        setRenamingKey(null);
-                      }
-                    }}
-                    onBlur={(e) => {
-                      if (e.currentTarget.dataset.cancelled) return;
-                      onRenameFolder(folder, e.target.value);
-                    }}
-                  />
-                ) : (
-                  <>
-                    <span className="folder-name">{folder}/</span>
-                    <span className="folder-count">{count}</span>
-                  </>
-                )}
-                <span
-                  className="folder-add"
-                  title={`New in ${folder}/`}
-                  onClick={(e) => {
+      <div className="sidebar-tree" data-testid="notes-sidebar-tree" ref={treeRef}>
+        {folders
+          .filter((folder) => !matches || matches.has(folder))
+          .map((folder) => {
+            const isOpen = isFolderOpen(folder);
+            const entries = folderFiles[folder];
+            const count = entries ? entries.filter((e) => isFileKind(e.kind)).length : '…';
+            const tree = folderTrees[folder] ?? [];
+            const isDragOver = dragTarget === folder;
+            const topDragPayload: NoteDragPayload = {
+              folder,
+              path: '',
+              kind: 'topfolder',
+              displayName: folder,
+            };
+            return (
+              <div key={folder} className="sidebar-folder">
+                <button
+                  className={`folder-row${isOpen ? ' is-open' : ''}${isDragOver ? ' is-drag-over' : ''}${q ? ' is-filtering' : ''}`}
+                  style={{ '--kind-color': folderColor(folder) } as React.CSSProperties}
+                  draggable
+                  onClick={q ? undefined : () => onToggleFolder(folder, folder)}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
                     e.stopPropagation();
-                    if (!isOpen) {
-                      onToggleFolder(folder, folder).then(() => setCreatingIn({ folder }));
-                    } else {
-                      setCreatingIn({ folder });
-                    }
+                    setContextMenu({ kind: 'topfolder', folder, x: e.clientX, y: e.clientY });
+                  }}
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData(DRAG_MIME, JSON.stringify(topDragPayload));
+                    e.dataTransfer.setData('text/plain', folder);
+                    e.dataTransfer.effectAllowed = 'move';
+                  }}
+                  onDragEnd={() => setDragTarget(null)}
+                  onDragOver={(e) => {
+                    if (!e.dataTransfer.types.includes(DRAG_MIME)) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    e.dataTransfer.dropEffect = 'move';
+                    setDragTarget(folder);
+                  }}
+                  onDragLeave={() => setDragTarget((prev) => (prev === folder ? null : prev))}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setDragTarget(null);
+                    const raw = e.dataTransfer.getData(DRAG_MIME);
+                    if (!raw) return;
+                    const p: NoteDragPayload = JSON.parse(raw);
+                    if (p.kind !== 'topfolder') onMove(p.folder, p.path, folder);
                   }}
                 >
-                  +
-                </span>
-              </button>
-              {isOpen && (
-                <div className="folder-children">
-                  {entries === null ? (
-                    <div
-                      className="file-row"
-                      style={{
-                        color: 'var(--theme-text-muted)',
-                        fontStyle: 'italic',
-                        cursor: 'default',
+                  <span className="folder-caret">{isOpen ? '▾' : '▸'}</span>
+                  {renamingKey === folder ? (
+                    <input
+                      className="new-file-input"
+                      autoFocus
+                      defaultValue={folder}
+                      onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => {
+                        e.stopPropagation();
+                        if (e.key === 'Enter') {
+                          e.currentTarget.blur();
+                          return;
+                        }
+                        if (e.key === 'Escape') {
+                          e.currentTarget.dataset.cancelled = '1';
+                          setRenamingKey(null);
+                        }
                       }}
-                    >
-                      loading…
-                    </div>
-                  ) : q ? (
-                    renderFilteredNodes(tree, folder, q, 0)
+                      onBlur={(e) => {
+                        if (e.currentTarget.dataset.cancelled) return;
+                        onRenameFolder(folder, e.target.value);
+                      }}
+                    />
                   ) : (
-                    tree.map((node) => renderTreeNode(node, folder, 0))
+                    <>
+                      <span className="folder-name">{folder}/</span>
+                      <span className="folder-count">{count}</span>
+                    </>
                   )}
-                  {creatingDirIn?.folder === folder && !creatingDirIn.subdir && (
-                    <div className="new-file-row">
-                      <span className="folder-caret">▸</span>
-                      <input
-                        className="new-file-input"
-                        autoFocus
-                        placeholder="folder-name"
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter')
-                            onCommitNewDirInFolder(creatingDirIn, e.currentTarget.value);
-                          if (e.key === 'Escape') setCreatingDirIn(null);
+                  <span
+                    className="folder-add"
+                    title={`New in ${folder}/`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (!isOpen) {
+                        onToggleFolder(folder, folder).then(() => setCreatingIn({ folder }));
+                      } else {
+                        setCreatingIn({ folder });
+                      }
+                    }}
+                  >
+                    +
+                  </span>
+                </button>
+                {isOpen && (
+                  <div className="folder-children">
+                    {entries === null ? (
+                      <div
+                        className="file-row"
+                        style={{
+                          color: 'var(--theme-text-muted)',
+                          fontStyle: 'italic',
+                          cursor: 'default',
                         }}
-                        onBlur={(e) => onCommitNewDirInFolder(creatingDirIn!, e.target.value)}
-                      />
-                    </div>
-                  )}
-                  {creatingIn?.folder === folder && !creatingIn.subdir && (
-                    <div className="new-file-row">
-                      <span
-                        className="file-dot"
-                        style={{ '--kind-color': folderColor(folder) } as React.CSSProperties}
-                      />
-                      <input
-                        className="new-file-input"
-                        autoFocus
-                        placeholder="new-note-title"
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter')
-                            onCommitNewFileInFolder(creatingIn, e.currentTarget.value);
-                          if (e.key === 'Escape') setCreatingIn(null);
-                        }}
-                        onBlur={(e) => onCommitNewFileInFolder(creatingIn!, e.target.value)}
-                      />
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          );
-        })}
+                      >
+                        loading…
+                      </div>
+                    ) : (
+                      tree
+                        .filter((node) => !q || filterMatchesNode(node, q))
+                        .map((node) => renderTreeNode(node, folder, 0))
+                    )}
+                    {creatingDirIn?.folder === folder && !creatingDirIn.subdir && (
+                      <div className="new-file-row">
+                        <span className="folder-caret">▸</span>
+                        <input
+                          className="new-file-input"
+                          autoFocus
+                          placeholder="folder-name"
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter')
+                              onCommitNewDirInFolder(creatingDirIn, e.currentTarget.value);
+                            if (e.key === 'Escape') setCreatingDirIn(null);
+                          }}
+                          onBlur={(e) => onCommitNewDirInFolder(creatingDirIn!, e.target.value)}
+                        />
+                      </div>
+                    )}
+                    {creatingIn?.folder === folder && !creatingIn.subdir && (
+                      <div className="new-file-row">
+                        <span
+                          className="file-dot"
+                          style={{ '--kind-color': folderColor(folder) } as React.CSSProperties}
+                        />
+                        <input
+                          className="new-file-input"
+                          autoFocus
+                          placeholder="new-note-title"
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter')
+                              onCommitNewFileInFolder(creatingIn, e.currentTarget.value);
+                            if (e.key === 'Escape') setCreatingIn(null);
+                          }}
+                          onBlur={(e) => onCommitNewFileInFolder(creatingIn!, e.target.value)}
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         {newFolderMode ? (
           <div className="new-folder-row">
             <input

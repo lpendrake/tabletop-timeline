@@ -68,10 +68,15 @@ describe('open folders settings', () => {
     expect(fsApiStub.setCampaignOpenNoteFolders).toHaveBeenCalledTimes(2);
   });
 
-  it('a failing settings read falls back to no open folders', async () => {
+  it('a failing settings read is reported as unavailable', async () => {
     fsApiStub.getCampaignOpenNoteFolders.mockRejectedValue(new Error('boom'));
-    expect(await loadOpenFolders('/c')).toEqual([]);
+    expect(await loadOpenFolders('/c')).toBeNull();
     fsApiStub.getCampaignOpenNoteFolders.mockResolvedValue('nope' as unknown as string[]);
+    expect(await loadOpenFolders('/c')).toBeNull();
+  });
+
+  it('a campaign with no open folders loads as an empty list', async () => {
+    fsApiStub.getCampaignOpenNoteFolders.mockResolvedValue([]);
     expect(await loadOpenFolders('/c')).toEqual([]);
   });
 });

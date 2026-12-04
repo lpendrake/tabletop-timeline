@@ -106,6 +106,10 @@ describe('foldersContainingMatches', () => {
     expect(foldersContainingMatches(trees, 'tavern')).toEqual(new Set(['places', 'places/city']));
   });
 
+  it('a top-level folder matches through a file directly inside it', () => {
+    expect(foldersContainingMatches(trees, 'elf')).toEqual(new Set(['npcs']));
+  });
+
   it('lists no folders when nothing matches', () => {
     expect(foldersContainingMatches(trees, 'zzz').size).toBe(0);
   });
