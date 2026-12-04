@@ -18,8 +18,16 @@ and keyboard navigation for free, with no call-site changes.
   same highlight (`preSearchHighlight`).
 - Up/Down move a highlight (skipping separators, headers, disabled items;
   wraps around); Right enters a submenu, Left leaves it; Enter activates the
-  highlighted row; mouse hover sets the same highlight, so mouse and
-  keyboard always agree.
+  highlighted row.
+- **One highlight, shared by mouse and keyboard.** `.context-menu-item--highlighted`
+  (and its danger variant) is the only painted row state: the CSS has no `:hover`
+  background, so exactly one row looks highlighted. Moving the mouse over a row
+  (`onMouseMove` on action rows, search-result rows and submenu trigger rows) sets
+  that highlight and the arrow keys continue from it; leaving the menu keeps the
+  last highlight. A mouse event whose `screenX/screenY` equals the previous one
+  (`hasPointerMoved` in `menu-navigation.ts`) is ignored: in a capped list,
+  arrowing scrolls rows under a stationary pointer and Chromium fires mouse
+  events at the row now under it, which must not take the highlight.
 - Typing a printable character opens a search box above the first item and
   filters the tree: matching actions stay, a submenu stays only if a
   descendant matches (rendered expanded inline, indented, under its label),
@@ -119,7 +127,8 @@ string[]` searched alongside the label.
   / `header`), `ContextMenuVariant`, `ContextMenuCloseReason` and
   `CaretAnchor`. Recursive, no hardcoded depth limit.
 - `menu-navigation.ts` — pure highlight movement: next/prev enabled index at
-  a level (skipping separators/headers/disabled, with wraparound), plus path
+  a level (skipping separators/headers/disabled, with wraparound), `hasPointerMoved`
+  (a mouse event is real movement only if its screen position changed), plus path
   helpers (`itemAtPath`, `itemsAtPath`, `isPathPrefix`) for walking into and
   out of nested submenus by index path.
 - `menu-search.ts` — pure `filterMenu(items, query)` and `listAllActions(items)` (visible tree + ordered

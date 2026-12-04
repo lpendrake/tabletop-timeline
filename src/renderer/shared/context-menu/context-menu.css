@@ -31,19 +31,7 @@
   font-size: inherit;
 }
 
-.context-menu-item:hover {
-  background: var(--theme-panel);
-  color: var(--theme-text-primary);
-}
-
-.context-menu-item.is-danger:hover,
-.context-menu-item--danger:hover {
-  background: var(--theme-danger-hover);
-  color: var(--theme-danger);
-}
-
-.context-menu-item--disabled,
-.context-menu-item--disabled:hover {
+.context-menu-item--disabled {
   color: var(--theme-text-muted);
   cursor: default;
   background: transparent;

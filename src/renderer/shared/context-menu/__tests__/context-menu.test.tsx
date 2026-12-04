@@ -221,3 +221,57 @@ describe('ContextMenu', () => {
     expect(onCloseOutsideClick).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('ContextMenu — one highlight for mouse and keyboard', () => {
+  beforeEach(setup);
+  afterEach(teardown);
+
+  const rows = (): ContextMenuItem[] =>
+    ['One', 'Two', 'Three', 'Four'].map((label) => ({
+      kind: 'action',
+      label,
+      onSelect: vi.fn(),
+    }));
+
+  const highlighted = () =>
+    [...container.querySelectorAll('.context-menu-item--highlighted')].map((e) => e.textContent);
+
+  function moveMouse(label: string, screenX: number, screenY: number) {
+    act(() => {
+      fireEvent.mouseMove(findActionButton(label)!, { screenX, screenY });
+    });
+  }
+
+  function arrowDown() {
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+      );
+    });
+  }
+
+  it('moving the mouse onto a row highlights it and the arrow keys continue from it', () => {
+    renderMenu(rows());
+    expect(highlighted()).toEqual(['One']);
+
+    moveMouse('Three', 30, 60);
+    expect(highlighted()).toEqual(['Three']);
+
+    arrowDown();
+    expect(highlighted()).toEqual(['Four']);
+  });
+
+  it('a mouse event without pointer movement does not move the highlight', () => {
+    renderMenu(rows());
+    moveMouse('Two', 30, 60);
+    arrowDown();
+    expect(highlighted()).toEqual(['Three']);
+
+    // The list scrolled under a stationary pointer: same screen position, different row.
+    moveMouse('Four', 30, 60);
+    expect(highlighted()).toEqual(['Three']);
+
+    moveMouse('Four', 31, 60);
+    expect(highlighted()).toEqual(['Four']);
+  });
+});

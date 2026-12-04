@@ -391,3 +391,58 @@ test('an email address earlier on the line does not stop / opening the editor me
   await clearFreshLine();
   expect(await editorVisibleText()).toBe(original);
 });
+
+// Issue #269: the mouse hovers row 2 (index 1), then ArrowDown is pressed 5 times.
+const HOVERED_ROW = 1;
+const ARROW_PRESSES = 5;
+
+/** Computed background of every row in the open popup, in list order. */
+async function rowBackgrounds(): Promise<string[]> {
+  return menu()
+    .getByRole('menuitem')
+    .evaluateAll((rows) => rows.map((row) => getComputedStyle(row).backgroundColor));
+}
+
+/** Indexes of the rows painted differently from the rest (the unhighlighted rows share one colour). */
+function paintedIndexes(backgrounds: string[]): number[] {
+  const counts = new Map<string, number>();
+  for (const colour of backgrounds) counts.set(colour, (counts.get(colour) ?? 0) + 1);
+  const [plain] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+  return backgrounds.flatMap((colour, index) => (colour === plain ? [] : [index]));
+}
+
+async function moveMouseOntoRow(index: number): Promise<void> {
+  const box = await menu().getByRole('menuitem').nth(index).boundingBox();
+  if (!box) throw new Error(`row ${index} has no box`);
+  await handle.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+test('the mouse and the arrow keys share one highlight in the link search', async () => {
+  await openNote();
+  const original = await editorVisibleText();
+  await startFreshLine();
+
+  await handle.page.keyboard.press('@');
+  await expect(menu()).toBeVisible();
+  const rows = menu().getByRole('menuitem');
+  expect(await rows.count()).toBeGreaterThan(HOVERED_ROW + ARROW_PRESSES + 1);
+  const arrowedIndex = HOVERED_ROW + ARROW_PRESSES;
+
+  // The mouse takes the highlight; the arrow keys continue from that row and scroll the list.
+  await moveMouseOntoRow(HOVERED_ROW);
+  await expect.poll(async () => paintedIndexes(await rowBackgrounds())).toEqual([HOVERED_ROW]);
+  for (let i = 0; i < ARROW_PRESSES; i++) await handle.page.keyboard.press('ArrowDown');
+  await expect.poll(async () => paintedIndexes(await rowBackgrounds())).toEqual([arrowedIndex]);
+  // Rows scrolled under the unmoved pointer, yet the arrowed-to row keeps the highlight.
+  await handle.page.waitForTimeout(200);
+  expect(paintedIndexes(await rowBackgrounds())).toEqual([arrowedIndex]);
+
+  // A real mouse move onto another row takes the highlight back.
+  await moveMouseOntoRow(arrowedIndex - 1);
+  await expect.poll(async () => paintedIndexes(await rowBackgrounds())).toEqual([arrowedIndex - 1]);
+
+  await handle.page.keyboard.press('Escape');
+  await expect(menu()).toHaveCount(0);
+  await clearFreshLine();
+  expect(await editorVisibleText()).toBe(original);
+});

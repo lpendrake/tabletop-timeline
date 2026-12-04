@@ -97,3 +97,18 @@ export function isPathPrefix(prefix: readonly number[], path: readonly number[])
   if (prefix.length > path.length) return false;
   return prefix.every((v, i) => v === path[i]);
 }
+
+/** A mouse position in screen coordinates. */
+export interface PointerPosition {
+  screenX: number;
+  screenY: number;
+}
+
+/**
+ * Whether a mouse event came from the pointer actually moving. Chromium also
+ * fires mouse events when rows scroll under a stationary pointer; those carry
+ * the same screen position as the last event and must not move the highlight.
+ */
+export function hasPointerMoved(last: PointerPosition | null, next: PointerPosition): boolean {
+  return last === null || last.screenX !== next.screenX || last.screenY !== next.screenY;
+}

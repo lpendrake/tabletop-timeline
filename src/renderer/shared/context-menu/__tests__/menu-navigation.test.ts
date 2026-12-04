@@ -5,6 +5,7 @@ import {
   itemAtPath,
   itemsAtPath,
   isPathPrefix,
+  hasPointerMoved,
 } from '../menu-navigation';
 import type { ContextMenuItem } from '../types';
 
@@ -58,5 +59,18 @@ describe('menu-navigation', () => {
     expect(isPathPrefix([0, 1], [0, 1])).toBe(true);
     expect(isPathPrefix([1], [0, 1])).toBe(false);
     expect(isPathPrefix([0, 1], [0])).toBe(false);
+  });
+});
+
+describe('hasPointerMoved', () => {
+  it('treats the first event as movement', () => {
+    expect(hasPointerMoved(null, { screenX: 1, screenY: 2 })).toBe(true);
+  });
+
+  it('is false for the same screen position and true when either axis differs', () => {
+    const last = { screenX: 10, screenY: 20 };
+    expect(hasPointerMoved(last, { screenX: 10, screenY: 20 })).toBe(false);
+    expect(hasPointerMoved(last, { screenX: 11, screenY: 20 })).toBe(true);
+    expect(hasPointerMoved(last, { screenX: 10, screenY: 21 })).toBe(true);
   });
 });
