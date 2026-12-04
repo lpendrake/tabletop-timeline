@@ -8,7 +8,8 @@ and keyboard navigation for free, with no call-site changes.
 ## Search and keyboard, built in
 
 - The root panel takes focus when it opens and looks exactly as before —
-  **no search row until the user types**.
+  **no search row until the user types** (unless opened with `searchOnOpen`,
+  below).
 - The menu opens with the first navigable item already highlighted (skipping
   separators, headers, disabled items), preferring the first **non-danger**
   one — a danger item like Delete is never pre-highlighted, and if every
@@ -25,14 +26,16 @@ and keyboard navigation for free, with no call-site changes.
   everything else (separators/headers included) is hidden. Ranking is
   `rankMatch` from `shared/search/rank.ts` — prefix, then word-prefix, then
   substring, ties keep menu order. Action items can carry `keywords?:
-  string[]` searched alongside the label.
+string[]` searched alongside the label.
 - **Danger items are never the automatic target** — typing "de" and hitting
   Enter can't fire a destructive action by accident. They're only reachable
   by arrowing to them explicitly. Disabled items are never targets either,
   and are hidden while searching.
 - Escape while searching closes the search (not the menu) and restores the
   highlight from before the user started typing; a second Escape then closes
-  the menu. Backspacing the search box to empty does the same as Escape.
+  the menu. Backspacing the search box to empty does the same as Escape (unless the menu
+  was opened with `searchOnOpen`, below, where Escape closes the menu and
+  emptying the box keeps the search open).
   Escape with no search open closes the menu (`ContextMenuCloseReason`:
   `'escape'`). Backspace with no search open only closes the menu when the
   opener passed `backspaceCloses: true` (reason `'backspace'`); otherwise it
@@ -49,6 +52,44 @@ and keyboard navigation for free, with no call-site changes.
   default. The query is supplied by `<ContextMenu>` for every close path,
   including an outside click; the programmatic `close()` handle reports
   no reason and `''`.
+- Three more opt-in options (same threading: `showContextMenu` options →
+  `<ContextMenu>` → `menuKeyDown` / reducer), for a popup that is a
+  search box first, e.g. the editor's `@` link search:
+  - `searchOnOpen: true` opens already searching with an empty query: the
+    search row is shown and focused, and the list shows every
+    enabled action, at any depth, in menu order (`listAllActions` in
+    `menu-search.ts`, same `{ visible, targets }` shape as `filterMenu`, so
+    `state.filtered` stays the single source of truth; submenus show as
+    group labels, headers and separators are left out), with the first
+    non-danger one targeted and the echo showing its label ("No matches"
+    appears only when a non-empty query matches nothing). Clearing the query
+    keeps the search open and lists everything again (no `exitSearch`).
+    Escape closes the menu with reason `'escape'` whatever
+    `escapeLeavesSearch` says, so a search-first menu never drops out of
+    search (the reducer enforces this in `menuKeyDown`). On an empty
+    query Backspace closes with `'backspace'` (needs `backspaceCloses`) and
+    space with `'space'` (needs `spaceCloses`); once there is text both go to
+    the input. The input always shows the accent border, not only on focus.
+  - `searchPrefix: string` renders a fixed, non-editable label
+    (`.context-menu-search-prefix`, accent colour) inside the search row
+    right before the input.
+  - `maxVisibleRows: number` wraps the item list (not the search row, which
+    stays pinned) in `.context-menu-list`, capped at
+    `calc(var(--context-menu-row-height) * n)` with its own
+    `overflow-y: auto` (`listCapStyle` in `placement-style.ts`). The cap is
+    in the DOM from the first render, so an anchored panel is measured at its
+    capped size. When the highlighted row changes (`highlightedRowKey` in
+    `menu-keyboard.ts`: the search target while searching, otherwise the
+    highlighted path) or the filtered list changes, an effect calls
+    `scrollHighlightedRowIntoView` (`scroll-target.ts`), which does
+    `scrollIntoView({ block: 'nearest' })` on the highlighted row.
+- The row height lives in one place: `--context-menu-row-height` on
+  `.context-menu`. Only rows inside `.context-menu-list` (the capped list)
+  use it as a fixed `height`, single line with an ellipsis for long labels;
+  rows of every other menu keep their natural height.
+- Focus on an anchored panel: the search input is focused only once the
+  panel is placed and visible (an input inside a `visibility: hidden` panel
+  can't take focus), not on mount.
 - Closing a menu returns focus exactly where it was: the caller can pass
   `restoreFocus?: () => void` (e.g. an editor host passes `() => view.focus()`
   so a CodeMirror selection comes back); without it, whatever had
@@ -83,7 +124,7 @@ and keyboard navigation for free, with no call-site changes.
   a level (skipping separators/headers/disabled, with wraparound), plus path
   helpers (`itemAtPath`, `itemsAtPath`, `isPathPrefix`) for walking into and
   out of nested submenus by index path.
-- `menu-search.ts` — pure `filterMenu(items, query)` (visible tree + ordered
+- `menu-search.ts` — pure `filterMenu(items, query)` and `listAllActions(items)` (visible tree + ordered
   targets) and `pickAutoTarget(targets)` (best non-danger match). Uses
   `rankMatch` from `shared/search/rank.ts`; no fuzzy matching.
 - `menu-keyboard.ts` — pure keyboard/search state machine (`MenuKeyState`,
@@ -91,7 +132,8 @@ and keyboard navigation for free, with no call-site changes.
   `isPrintableKey`): every highlight move, submenu enter/leave, search
   start/exit/retarget and target activation, plus the two side effects a
   keystroke can request (`MenuEffect`: run an action, or close on
-  Backspace). `context-menu.tsx` holds this as one `useState<MenuKeyState>`
+  Backspace). `highlightedRowKey` and
+  `context-menu.tsx` holds this as one `useState<MenuKeyState>`
   and only carries out the requested effect — it doesn't contain the logic.
 - `use-context-menu-behavior.ts` — the single outside-click / keyboard
   listener for the root panel: viewport-clamp positioning (or, with
@@ -100,19 +142,21 @@ and keyboard navigation for free, with no call-site changes.
   characters, Backspace) are decided by the caller via `options.onKeyDown`
   — this hook only owns the listener and the prevent/stop contract, not the
   decision logic (kept in `menu-navigation.ts`/`menu-search.ts`).
+- `scroll-target.ts` — DOM helper: scrolls the highlighted row into view.
 - `submenu-position.ts` — pure helper: parent row rect + panel size + viewport
   size → `{x, y}`. No DOM access; unit-testable in isolation.
 - `caret-position.ts` — pure helper: line rect + popup size + viewport +
   preferred side → `{left, top|bottom, maxHeight}`.
 - `context-menu.tsx` — `<ContextMenu items x y onClose restoreFocus
-  backspaceCloses escapeLeavesSearch spaceCloses anchor>`, the declarative
+backspaceCloses escapeLeavesSearch spaceCloses searchOnOpen searchPrefix
+maxVisibleRows anchor>`, the declarative
   component. Renders rows recursively; a `submenu` row opens a child panel on hover, positioned via
   `submenu-position.ts`. Wires the pure search/navigation helpers to React
   state — it doesn't reimplement their logic.
 - `show.ts` — imperative `showContextMenu(items, x, y, options?)` for callers
   outside a React tree (e.g. a CodeMirror span's native `contextmenu`
   handler). `options` (`anchor`, `onClose`, `restoreFocus`, `backspaceCloses`,
-  `escapeLeavesSearch`, `spaceCloses`) is optional — existing 3-arg calls are unchanged.
+  `escapeLeavesSearch`, `spaceCloses`, `searchOnOpen`, `searchPrefix`, `maxVisibleRows`) is optional — existing 3-arg calls are unchanged.
 - `context-menu.css` — panel, item, separator, header, disabled, submenu and
   search-row/highlight styles.
 
@@ -134,10 +178,14 @@ const items: ContextMenuItem[] = [
   { kind: 'action', label: 'Delete', onSelect: () => remove(id), variant: 'danger' },
   { kind: 'separator' },
   { kind: 'header', label: 'Export' },
-  { kind: 'submenu', label: 'Copy as…', items: [
-    { kind: 'action', label: 'Markdown link', onSelect: () => copyMd(id) },
-    { kind: 'action', label: 'Plain path', onSelect: () => copyPath(id) },
-  ] },
+  {
+    kind: 'submenu',
+    label: 'Copy as…',
+    items: [
+      { kind: 'action', label: 'Markdown link', onSelect: () => copyMd(id) },
+      { kind: 'action', label: 'Plain path', onSelect: () => copyPath(id) },
+    ],
+  },
 ];
 ```
 

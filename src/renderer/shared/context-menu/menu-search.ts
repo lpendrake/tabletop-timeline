@@ -8,6 +8,8 @@
 import { compareRanked, rankMatch, type MatchRank } from '../search/rank';
 import type { ContextMenuItem } from './types';
 
+type ActionItem = Extract<ContextMenuItem, { kind: 'action' }>;
+
 /** A leaf `action` item that matched the query, reachable while searching. */
 export interface MenuTarget {
   /** Indices into the items tree, from the root down to this action. */
@@ -45,15 +47,30 @@ export function filterMenu(items: readonly ContextMenuItem[], query: string): Fi
   const q = query.trim();
   if (!q) return { visible: [], targets: [] };
 
-  const { nodes, targets } = filterLevel(items, q, []);
+  const { nodes, targets } = filterLevel(
+    items,
+    (item) => rankMatch(item.label, q, item.keywords),
+    [],
+  );
   const ranked = targets.map((t, index) => ({ ...t, index }));
   ranked.sort(compareRanked);
   return { visible: nodes, targets: ranked.map(({ index: _index, ...t }) => t) };
 }
 
+/**
+ * The "no query" counterpart of `filterMenu` for menus opened with
+ * `searchOnOpen`: every enabled action, at any depth, in menu order, in the
+ * same `{ visible, targets }` shape (submenus with at least one action stay
+ * as group labels). Separators, headers and disabled items are left out.
+ */
+export function listAllActions(items: readonly ContextMenuItem[]): FilterMenuResult {
+  const { nodes, targets } = filterLevel(items, () => 0, []);
+  return { visible: nodes, targets };
+}
+
 function filterLevel(
   items: readonly ContextMenuItem[],
-  query: string,
+  rankOf: (item: ActionItem) => MatchRank | null,
   parentPath: readonly number[],
   parentLabels: readonly string[] = [],
 ): { nodes: FilteredNode[]; targets: MenuTarget[] } {
@@ -68,7 +85,7 @@ function filterLevel(
     const labels = [...parentLabels, item.label];
 
     if (item.kind === 'action') {
-      const rank = rankMatch(item.label, query, item.keywords);
+      const rank = rankOf(item);
       if (rank === null) return;
       nodes.push({ kind: 'action', item, path });
       targets.push({ path, labels, rank, danger: item.variant === 'danger' });
@@ -76,7 +93,7 @@ function filterLevel(
     }
 
     // submenu
-    const sub = filterLevel(item.items, query, path, labels);
+    const sub = filterLevel(item.items, rankOf, path, labels);
     if (sub.nodes.length === 0) return;
     nodes.push({ kind: 'submenu', item, path, children: sub.nodes });
     targets.push(...sub.targets);

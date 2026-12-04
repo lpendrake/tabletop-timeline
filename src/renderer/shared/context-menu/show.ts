@@ -15,6 +15,9 @@ export interface ShowContextMenuOptions {
   backspaceCloses?: boolean;
   escapeLeavesSearch?: boolean;
   spaceCloses?: boolean;
+  searchOnOpen?: boolean;
+  searchPrefix?: string;
+  maxVisibleRows?: number;
 }
 
 /**
@@ -59,6 +62,9 @@ export function showContextMenu(
       backspaceCloses: options?.backspaceCloses,
       escapeLeavesSearch: options?.escapeLeavesSearch,
       spaceCloses: options?.spaceCloses,
+      searchOnOpen: options?.searchOnOpen,
+      searchPrefix: options?.searchPrefix,
+      maxVisibleRows: options?.maxVisibleRows,
       onClose: destroy,
     }),
   );

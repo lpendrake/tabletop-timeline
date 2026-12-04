@@ -15,3 +15,12 @@ export function placementStyle(placement: CaretPlacement): CSSProperties {
     boxSizing: 'border-box',
   };
 }
+
+/**
+ * Style for the item list of a menu opened with `maxVisibleRows`: capped at
+ * that many rows (the row height is `--context-menu-row-height`, set in
+ * `context-menu.css`), scrolling the rest.
+ */
+export function listCapStyle(maxVisibleRows: number): CSSProperties {
+  return { maxHeight: `calc(var(--context-menu-row-height) * ${maxVisibleRows})` };
+}
