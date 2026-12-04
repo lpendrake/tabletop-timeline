@@ -746,7 +746,7 @@ const directivePointer = EditorView.domEventHandlers({
     // snap into the neighbouring blank — so resolve it by the widget's own
     // document position instead.
     const widgetEl = valueEl ?? target.closest('.cm-directive-placeholder');
-    let slot: ValueSlot | null = null;
+    let slot: ValueSlot | null;
     if (widgetEl) {
       slot = liveSlotAt(view.state, view.posAtDOM(widgetEl))?.slot ?? null;
     } else {

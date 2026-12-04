@@ -106,6 +106,7 @@
     "react-dom": "19.2.6"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@playwright/test": "1.63.0",
     "@testing-library/react": "16.3.3",
     "@types/js-yaml": "4.0.9",
@@ -118,14 +119,13 @@
     "concurrently": "9.2.5",
     "electron": "42.11.18",
     "electron-builder": "26.18.0",
-    "eslint": "9.39.5",
-    "eslint-config-prettier": "9.1.0",
-    "eslint-plugin-prettier": "5.2.1",
-    "eslint-plugin-react": "7.37.2",
-    "eslint-plugin-react-hooks": "5.1.0",
-    "eslint-plugin-react-refresh": "0.4.16",
+    "eslint": "10.15.0",
+    "eslint-config-prettier": "10.1.8",
+    "eslint-plugin-prettier": "5.5.7",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-react-refresh": "0.5.8",
     "fast-check": "4.11.0",
-    "globals": "15.14.0",
+    "globals": "17.14.0",
     "happy-dom": "21.0.4",
     "husky": "9.1.7",
     "jsdom": "29.1.1",
@@ -137,6 +137,13 @@
     "vite": "8.4.0",
     "vitest": "4.1.12",
     "wait-on": "8.0.5"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "npm",
+      "version": ">=11.10.0",
+      "onFail": "error"
+    }
   },
   "overrides": {
     "app-builder-lib": {

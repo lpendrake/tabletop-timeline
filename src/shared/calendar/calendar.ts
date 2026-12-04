@@ -202,13 +202,8 @@ export function createCalendar(spec: CalendarSpec): Calendar {
     const year = d.year;
 
     // Sum all complete years [0, year) (handles negative via sumYearDays).
-    let days = 0;
-    if (year >= 0) {
-      days = sumYearDays(0, year);
-    } else {
-      // Negative year: we subtract days going back from year 0.
-      days = -sumYearDays(year, 0);
-    }
+    // Negative year: we subtract days going back from year 0.
+    let days = year >= 0 ? sumYearDays(0, year) : -sumYearDays(year, 0);
 
     // Now walk the slots of the target year.
     const slots = buildSlots(year);

@@ -345,15 +345,15 @@ export function SearchOverlay({
             const isActive = i === selectedIdx;
             if (result.kind === 'event') {
               const ev = result.item;
-              let dateStr = '';
+              let dateStr: string;
               try {
                 const cal = CalendarProvider.get();
-                let calDate;
-                if (ev.epochSeconds != null) {
-                  calDate = cal.fromEpochSeconds(ev.epochSeconds);
-                } else {
-                  calDate = ev.date ? cal.tryParse(ev.date) : null;
-                }
+                const calDate =
+                  ev.epochSeconds != null
+                    ? cal.fromEpochSeconds(ev.epochSeconds)
+                    : ev.date
+                      ? cal.tryParse(ev.date)
+                      : null;
                 dateStr = calDate ? formatCompact(calDate) : (ev.date ?? '');
               } catch {
                 dateStr = ev.date ?? '';
