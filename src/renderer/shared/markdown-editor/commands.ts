@@ -5,14 +5,17 @@
  *   1. Reads the doc text and selection from the EditorView.
  *   2. Calls the corresponding pure function.
  *   3. Dispatches only the minimal changed range (not a full-doc replacement).
- *   4. Returns true (always handles the event).
+ *   4. Returns true (always handles the event) — except the list shift commands
+ *      (`indentListItemCommand` / `outdentListItemCommand`), which return false
+ *      when no list item is selected or the editor is read-only so the next
+ *      Tab binding can run.
  *
  * `formattingKeymap` is an Extension ready to drop into MarkdownEditor's base
  * extensions. The FormatToolbar calls the same Command functions directly
  * against a forwarded EditorView ref.
  */
 
-import { type Extension } from '@codemirror/state';
+import { type ChangeSpec, type Extension } from '@codemirror/state';
 import { type Command, EditorView, keymap } from '@codemirror/view';
 import {
   toggleBold,
@@ -34,6 +37,7 @@ import {
   codeBlockTemplate,
 } from './domain/markdown/insert-templates';
 import type { TemplateResult } from './domain/markdown/insert-templates';
+import { indentListItems, outdentListItems, type TextRange } from './domain/markdown/list-indent';
 
 // ---- Helpers -------------------------------------------------------------
 
@@ -53,6 +57,25 @@ function minimalChange(oldText: string, newText: string) {
     newTo--;
   }
   return { from, to: oldTo, insert: newText.slice(from, newTo) };
+}
+
+/** One minimal change per differing line, for two texts with the same number of lines. */
+function lineChanges(oldText: string, newText: string): ChangeSpec[] {
+  const newLines = newText.split('\n');
+  const changes: ChangeSpec[] = [];
+  let lineStart = 0;
+  oldText.split('\n').forEach((oldLine, i) => {
+    if (oldLine !== newLines[i]) {
+      const change = minimalChange(oldLine, newLines[i]);
+      changes.push({
+        from: lineStart + change.from,
+        to: lineStart + change.to,
+        insert: change.insert,
+      });
+    }
+    lineStart += oldLine.length + 1;
+  });
+  return changes;
 }
 
 type FormatFn = (
@@ -89,6 +112,21 @@ function makeInsertCommand(templateFn: () => TemplateResult): Command {
   };
 }
 
+type ListShiftFn = (text: string, ranges: readonly TextRange[]) => string | null;
+
+/** Tab / Shift+Tab on list items. False (so plain indentation runs) when no list item is selected. */
+function makeListShiftCommand(shift: ListShiftFn, userEvent: string): Command {
+  return (view: EditorView) => {
+    if (view.state.readOnly) return false;
+    const text = view.state.doc.toString();
+    const result = shift(text, view.state.selection.ranges);
+    if (result === null) return false;
+    if (result === text) return true;
+    view.dispatch({ changes: lineChanges(text, result), userEvent, scrollIntoView: true });
+    return true;
+  };
+}
+
 // ---- Inline commands -----------------------------------------------------
 
 export const boldCommand = makeToggleCommand(toggleBold);
@@ -111,6 +149,11 @@ function makeToggleHeadingLevelCommand(level: 1 | 2 | 3): Command {
 export const toggleHeadingLevel1Command = makeToggleHeadingLevelCommand(1);
 export const toggleHeadingLevel2Command = makeToggleHeadingLevelCommand(2);
 export const toggleHeadingLevel3Command = makeToggleHeadingLevelCommand(3);
+
+/** Nests the selected list items under the item above (Tab). */
+export const indentListItemCommand = makeListShiftCommand(indentListItems, 'input.indent');
+/** Moves the selected nested list items out to follow their parent (Shift+Tab). */
+export const outdentListItemCommand = makeListShiftCommand(outdentListItems, 'delete.dedent');
 
 // ---- Insert commands -----------------------------------------------------
 

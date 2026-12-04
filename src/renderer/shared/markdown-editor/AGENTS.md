@@ -28,6 +28,7 @@ A CodeMirror 6 wrapper for editing and previewing markdown. Used by notes and th
 - `extensions/image-paste.ts` — clipboard paste. Calls `props.imagePaste.onImagePaste(blob, mime)` and inserts the returned URL.
 - `extensions/drop-link.ts` — drag-and-drop. Calls `props.dropLink.decodeDrop(event)` and inserts the returned markdown.
 - `domain/markdown/` — pure markdown manipulation functions (toggle inline/block, insert templates). No IO.
+- `domain/markdown/list-indent.ts` — pure list nesting and renumbering behind Tab / Shift+Tab (`indentListItems` / `outdentListItems`): parses with the editor grammar and rewrites only the indentation and numbers of existing lines. Wrapped by `indentListItemCommand` / `outdentListItemCommand` in `commands.ts`, which return false (so plain indentation runs) when no list item is selected.
 
 ## Props contract
 
@@ -67,6 +68,8 @@ When you add a new extension, write its tests in `extensions/__tests__/`. When y
 
 **Base extensions (always active, built once):**
 CodeMirror standard extensions (history, keymaps, bracket matching, closeBrackets, etc.), the markdown language grammar with code language auto-detection, `editorThemeExtensions`, `EditorView.lineWrapping`, the `updateListener` that fires `onChange`, and `editorContextMenu({ readOnly, getExtraItems })` (the editor's own menu — see below). `imagePaste` and `dropLink` are pushed into this layer when their config objects are supplied — they must be fixed at mount and cannot be toggled.
+
+Lists: Tab / Shift+Tab on a list item nest / un-nest it (`indentListItemCommand` / `outdentListItemCommand`, bound just before `indentWithTab`), fixing the text so each nested level is aligned under its parent's text and numbered from 1; any other line falls through to `indentWithTab`. Enter continues a list through lang-markdown's `insertNewlineContinueMarkupCommand({ nonTightLists: false })`, so Enter on an empty item always steps out one level (the `markdown()` keymap is off; Enter is bound in the default-precedence base keymap next to Tab, Backspace explicitly at `Prec.high`). Host Tab / Enter bindings at `Prec.high` or `Prec.highest` (directive blanks, completions) run first.
 
 #### The editor's own context menu
 

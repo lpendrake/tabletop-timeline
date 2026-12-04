@@ -6,7 +6,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createRef, ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
-import { EditorView } from '@codemirror/view';
+import { EditorView, runScopeHandlers } from '@codemirror/view';
 import { undo } from '@codemirror/commands';
 import { MarkdownEditor } from '../markdown-editor';
 import { FormatToolbar } from '../format-toolbar';
@@ -346,5 +346,123 @@ describe('MarkdownEditor liveExtensions', () => {
       />,
     );
     expect(probeOf(viewRef.current)).toBe('b');
+  });
+});
+
+describe('MarkdownEditor list keys', () => {
+  afterEach(teardown);
+
+  function mountList(content: string, props: { readOnly?: boolean } = {}): EditorView {
+    setup();
+    const viewRef = createRef<EditorView | null>() as React.MutableRefObject<EditorView | null>;
+    renderEl(<MarkdownEditor content={content} onChange={vi.fn()} viewRef={viewRef} {...props} />);
+    const view = viewRef.current!;
+    act(() => view.dispatch({ selection: { anchor: content.length } }));
+    return view;
+  }
+
+  function press(view: EditorView, key: string, shiftKey = false): boolean {
+    const event = new KeyboardEvent('keydown', { key, shiftKey, bubbles: true, cancelable: true });
+    return runScopeHandlers(view, event, 'editor');
+  }
+
+  function type(view: EditorView, text: string): void {
+    view.dispatch({ ...view.state.replaceSelection(text), userEvent: 'input.type' });
+  }
+
+  const doc = (view: EditorView) => view.state.doc.toString();
+
+  it("Typing the issue's example with Enter, Tab and Shift+Tab produces the expected list", () => {
+    const view = mountList('');
+    type(view, '1. the first list item is numbered one');
+    press(view, 'Enter');
+    press(view, 'Tab');
+    type(view, 'This item is indented so it shows a 1');
+    press(view, 'Enter');
+    type(view, 'then a 2');
+    press(view, 'Enter');
+    press(view, 'Tab', true);
+    type(view, "but this one is a 2 since it's de-indented again.");
+    press(view, 'Enter');
+    type(view, 'then a three');
+    press(view, 'Enter');
+    press(view, 'Tab');
+    type(view, 'then another 1, indented.');
+    press(view, 'Enter');
+    type(view, 'and so on.');
+    expect(doc(view)).toBe(
+      [
+        '1. the first list item is numbered one',
+        '   1. This item is indented so it shows a 1',
+        '   2. then a 2',
+        "2. but this one is a 2 since it's de-indented again.",
+        '3. then a three',
+        '   1. then another 1, indented.',
+        '   2. and so on.',
+      ].join('\n'),
+    );
+  });
+
+  it('Tab nests a list item and the caret stays after the same text', () => {
+    const view = mountList('1. a\n2. b');
+    expect(press(view, 'Tab')).toBe(true);
+    expect(doc(view)).toBe('1. a\n   1. b');
+    expect(view.state.selection.main.head).toBe(doc(view).length);
+  });
+
+  it('Tab on a plain paragraph line still indents it by two spaces', () => {
+    const view = mountList('hello');
+    press(view, 'Tab');
+    expect(doc(view)).toBe('  hello');
+  });
+
+  it('One undo restores the list as it was before Tab', () => {
+    const view = mountList('1. a\n2. b\n3. c');
+    // An unfocused view never writes the DOM selection, which happy-dom reports back mid-update.
+    view.contentDOM.blur();
+    act(() => view.dispatch({ selection: { anchor: 8, head: 13 } }));
+    press(view, 'Tab');
+    expect(doc(view)).toBe('1. a\n   1. b\n   2. c');
+    act(() => {
+      undo(view);
+    });
+    expect(doc(view)).toBe('1. a\n2. b\n3. c');
+  });
+
+  it('A read-only editor leaves a list item alone on Tab', () => {
+    const view = mountList('1. a\n2. b', { readOnly: true });
+    press(view, 'Tab');
+    expect(doc(view)).toBe('1. a\n2. b');
+  });
+
+  it('Enter on an empty second nested item steps out to the parent level instead of adding a blank line', () => {
+    const view = mountList('1. a\n   1. b\n   2. ');
+    press(view, 'Enter');
+    expect(doc(view)).toBe('1. a\n   1. b\n2. ');
+  });
+
+  it('Enter on an empty top-level item removes its marker', () => {
+    const view = mountList('1. a\n2. ');
+    press(view, 'Enter');
+    expect(doc(view)).toBe('1. a\n');
+  });
+
+  it('Backspace at the end of a wiki link still steps into the link instead of deleting its bracket', () => {
+    setup();
+    const viewRef = createRef<EditorView | null>() as React.MutableRefObject<EditorView | null>;
+    renderEl(
+      <MarkdownEditor content="see [[abc1]]" wikiLinks={{}} onChange={vi.fn()} viewRef={viewRef} />,
+    );
+    const view = viewRef.current!;
+    act(() => view.dispatch({ selection: { anchor: 12 } }));
+    expect(press(view, 'Backspace')).toBe(true);
+    expect(doc(view)).toBe('see [[abc1]]');
+    expect(view.state.selection.main.head).toBe(6);
+  });
+
+  it('Backspace right after a list marker still removes the marker', () => {
+    const view = mountList('- ');
+    press(view, 'Backspace');
+    expect(doc(view)).toBe('');
   });
 });
