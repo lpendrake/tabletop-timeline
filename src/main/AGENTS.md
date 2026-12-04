@@ -21,6 +21,16 @@ main/
     entity-index.test.ts      # integration tests using real tmp dirs
 ```
 
+## Startup switches
+
+Chromium command-line switches go at the top level of `index.ts`, after the imports, so they are
+set before `app` is ready.
+
+- `use-mock-keychain` (macOS only): Chromium otherwise keeps a "Safe Storage" key in the login
+  keychain to encrypt its own data such as cookies. The app stores nothing that way, and unsigned
+  builds would ask for the keychain password after every update. If the app ever uses
+  `safeStorage` or cookies, remove this switch and sign the builds instead.
+
 ## Entity Index
 
 The entity index is an in-memory (on the renderer side) + on-disk (in frontmatter) registry of

@@ -18,6 +18,10 @@ import { readRootDir } from './settings/root-dir.js';
 import { readTrackLibrary } from './settings/relationship-tracks.js';
 import { EMPTY_TRACK_LIBRARY } from '../shared/relationships/index.js';
 
+// The app keeps no OS-encrypted data, so Chromium never needs the macOS keychain. The mock
+// keychain stops unsigned builds asking for the "Safe Storage" key after every update.
+if (process.platform === 'darwin') app.commandLine.appendSwitch('use-mock-keychain');
+
 protocol.registerSchemesAsPrivileged([
   {
     scheme: 'notes-asset',
