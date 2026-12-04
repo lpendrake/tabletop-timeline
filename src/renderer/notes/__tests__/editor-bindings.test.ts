@@ -17,10 +17,9 @@ import {
   makeNewNoteMenuConfig,
 } from '../editor-bindings';
 import { notesData } from '../data';
+import { NOTE_DRAG_MIME } from '../types';
 import { runNewNoteFromEditor } from '../new-note-from-editor';
 import { filterMenu, pickAutoTarget } from '../../shared/context-menu';
-
-const DRAG_MIME = 'application/x-last-gasp-note';
 
 // ---------------------------------------------------------------------------
 // makeImagePasteConfig
@@ -105,7 +104,7 @@ describe('makeImagePasteConfig', () => {
 function makeDropEvent(payload: unknown): DragEvent {
   return {
     dataTransfer: {
-      types: [DRAG_MIME],
+      types: [NOTE_DRAG_MIME],
       getData: vi.fn().mockReturnValue(JSON.stringify(payload)),
     },
     preventDefault: vi.fn(),
@@ -116,19 +115,19 @@ describe('makeDropLinkConfig', () => {
   const config = makeDropLinkConfig();
 
   it('uses the correct MIME type for dragover gating', () => {
-    expect(config.dropMimeType).toBe(DRAG_MIME);
+    expect(config.dropMimeType).toBe(NOTE_DRAG_MIME);
   });
 
   it('returns null when dataTransfer has no payload', () => {
     const event = {
-      dataTransfer: { types: [DRAG_MIME], getData: vi.fn().mockReturnValue('') },
+      dataTransfer: { types: [NOTE_DRAG_MIME], getData: vi.fn().mockReturnValue('') },
     } as unknown as DragEvent;
     expect(config.decodeDrop(event)).toBeNull();
   });
 
   it('returns null when payload is malformed JSON', () => {
     const event = {
-      dataTransfer: { types: [DRAG_MIME], getData: vi.fn().mockReturnValue('{broken') },
+      dataTransfer: { types: [NOTE_DRAG_MIME], getData: vi.fn().mockReturnValue('{broken') },
     } as unknown as DragEvent;
     expect(config.decodeDrop(event)).toBeNull();
   });

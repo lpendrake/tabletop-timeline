@@ -1,7 +1,7 @@
 import type { Filter, FilterState } from './types';
 
-const STORAGE_KEY = 'last-gasp-pinned-filters';
-const SESSION_KEY = 'last-gasp-session-filters';
+const STORAGE_KEY = 'tabletop-timeline-pinned-filters';
+const SESSION_KEY = 'tabletop-timeline-session-filters';
 
 export function loadPinnedFilters(): Filter[] {
   try {

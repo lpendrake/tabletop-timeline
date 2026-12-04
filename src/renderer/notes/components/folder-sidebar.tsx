@@ -1,6 +1,7 @@
 import {
   folderColor,
   isFileKind,
+  NOTE_DRAG_MIME,
   type FileState,
   type NoteEntry,
   type OpenTab,
@@ -8,7 +9,6 @@ import {
 } from '../types.ts';
 import type { ContextMenuTarget } from './note-context-menu.tsx';
 
-const DRAG_MIME = 'application/x-last-gasp-note';
 interface NoteDragPayload {
   folder: string;
   path: string;
@@ -137,7 +137,7 @@ export function FolderSidebar(props: FolderSidebarProps) {
             });
           }}
           onDragStart={(e) => {
-            e.dataTransfer.setData(DRAG_MIME, JSON.stringify(dragPayload));
+            e.dataTransfer.setData(NOTE_DRAG_MIME, JSON.stringify(dragPayload));
             e.dataTransfer.setData('text/plain', dragPayload.displayName);
             e.dataTransfer.effectAllowed = 'copyMove';
           }}
@@ -211,13 +211,13 @@ export function FolderSidebar(props: FolderSidebarProps) {
             });
           }}
           onDragStart={(e) => {
-            e.dataTransfer.setData(DRAG_MIME, JSON.stringify(dragPayload));
+            e.dataTransfer.setData(NOTE_DRAG_MIME, JSON.stringify(dragPayload));
             e.dataTransfer.setData('text/plain', node.name);
             e.dataTransfer.effectAllowed = 'move';
           }}
           onDragEnd={() => setDragTarget(null)}
           onDragOver={(e) => {
-            if (!e.dataTransfer.types.includes(DRAG_MIME)) return;
+            if (!e.dataTransfer.types.includes(NOTE_DRAG_MIME)) return;
             e.preventDefault();
             e.stopPropagation();
             e.dataTransfer.dropEffect = 'move';
@@ -228,7 +228,7 @@ export function FolderSidebar(props: FolderSidebarProps) {
             e.preventDefault();
             e.stopPropagation();
             setDragTarget(null);
-            const raw = e.dataTransfer.getData(DRAG_MIME);
+            const raw = e.dataTransfer.getData(NOTE_DRAG_MIME);
             if (!raw) return;
             const p: NoteDragPayload = JSON.parse(raw);
             onMove(p.folder, p.path, topFolder, node.path);
@@ -355,7 +355,6 @@ export function FolderSidebar(props: FolderSidebarProps) {
   return (
     <aside className="notes-sidebar">
       <div className="sidebar-header">
-        <div className="sidebar-title">VAULT · last-gasp</div>
         <input
           className="sidebar-filter"
           placeholder="filter notes…"
@@ -389,13 +388,13 @@ export function FolderSidebar(props: FolderSidebarProps) {
                   setContextMenu({ kind: 'topfolder', folder, x: e.clientX, y: e.clientY });
                 }}
                 onDragStart={(e) => {
-                  e.dataTransfer.setData(DRAG_MIME, JSON.stringify(topDragPayload));
+                  e.dataTransfer.setData(NOTE_DRAG_MIME, JSON.stringify(topDragPayload));
                   e.dataTransfer.setData('text/plain', folder);
                   e.dataTransfer.effectAllowed = 'move';
                 }}
                 onDragEnd={() => setDragTarget(null)}
                 onDragOver={(e) => {
-                  if (!e.dataTransfer.types.includes(DRAG_MIME)) return;
+                  if (!e.dataTransfer.types.includes(NOTE_DRAG_MIME)) return;
                   e.preventDefault();
                   e.stopPropagation();
                   e.dataTransfer.dropEffect = 'move';
@@ -406,7 +405,7 @@ export function FolderSidebar(props: FolderSidebarProps) {
                   e.preventDefault();
                   e.stopPropagation();
                   setDragTarget(null);
-                  const raw = e.dataTransfer.getData(DRAG_MIME);
+                  const raw = e.dataTransfer.getData(NOTE_DRAG_MIME);
                   if (!raw) return;
                   const p: NoteDragPayload = JSON.parse(raw);
                   if (p.kind !== 'topfolder') onMove(p.folder, p.path, folder);

@@ -6,6 +6,7 @@ import type {
   EditorMenuExtraItems,
 } from '../shared/markdown-editor';
 import { notesData } from './data';
+import { NOTE_DRAG_MIME } from './types';
 import { openFromWikiLink, closeFromWikiLink } from '../peek/stack';
 import { runNewNoteFromEditor } from './new-note-from-editor';
 import type { CreatedNote } from './create-note';
@@ -19,8 +20,6 @@ interface SidebarDropPayload {
   id?: string;
   fileKind?: 'note' | 'asset' | 'unsupported';
 }
-
-const DRAG_MIME = 'application/x-last-gasp-note';
 
 export function makeImagePasteConfig(folder: string, campaignPath: string): ImagePasteConfig {
   return {
@@ -38,9 +37,9 @@ export function makeImagePasteConfig(folder: string, campaignPath: string): Imag
 
 export function makeDropLinkConfig(): DropLinkConfig {
   return {
-    dropMimeType: DRAG_MIME,
+    dropMimeType: NOTE_DRAG_MIME,
     decodeDrop: (event: DragEvent): DropInsert | null => {
-      const raw = event.dataTransfer?.getData(DRAG_MIME);
+      const raw = event.dataTransfer?.getData(NOTE_DRAG_MIME);
       if (!raw) return null;
 
       let payload: SidebarDropPayload;

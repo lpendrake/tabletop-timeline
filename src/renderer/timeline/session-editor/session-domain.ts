@@ -2,7 +2,7 @@ import { CalendarProvider } from '../calendar/provider';
 import type { Session } from '../data/types';
 import { ThemeProvider } from '../../theme';
 
-export const COLOR_STORAGE_KEY = 'last-gasp:session-color-idx';
+export const COLOR_STORAGE_KEY = 'tabletop-timeline:session-color-idx';
 
 export interface SessionBuffer {
   id: string;

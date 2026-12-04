@@ -455,17 +455,20 @@ describe('persistence', () => {
   });
 
   it('returns empty array for malformed JSON', () => {
-    localStorage.setItem('last-gasp-pinned-filters', 'not-json');
+    localStorage.setItem('tabletop-timeline-pinned-filters', 'not-json');
     expect(loadPinnedFilters()).toEqual([]);
   });
 
   it('returns empty array for non-array JSON', () => {
-    localStorage.setItem('last-gasp-pinned-filters', JSON.stringify({ filters: [] }));
+    localStorage.setItem('tabletop-timeline-pinned-filters', JSON.stringify({ filters: [] }));
     expect(loadPinnedFilters()).toEqual([]);
   });
 
   it('filters out entries with missing required fields', () => {
-    localStorage.setItem('last-gasp-pinned-filters', JSON.stringify([{ type: 'tag', tags: [] }]));
+    localStorage.setItem(
+      'tabletop-timeline-pinned-filters',
+      JSON.stringify([{ type: 'tag', tags: [] }]),
+    );
     expect(loadPinnedFilters()).toEqual([]);
   });
 });
@@ -495,7 +498,7 @@ describe('session filters persistence', () => {
   });
 
   it('returns null for malformed JSON', () => {
-    sessionStorage.setItem('last-gasp-session-filters:/campaigns/test', 'bad-json');
+    sessionStorage.setItem('tabletop-timeline-session-filters:/campaigns/test', 'bad-json');
     expect(loadSessionFilters(CAMPAIGN)).toBeNull();
   });
 

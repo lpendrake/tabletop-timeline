@@ -102,6 +102,9 @@ export function buildTree(entries: NoteEntry[]): TreeNode[] {
 }
 
 /** Derive a display color from a folder name (falls back to misc). */
+/** dataTransfer type for notes dragged out of the notes sidebar. */
+export const NOTE_DRAG_MIME = 'application/x-tabletop-timeline-note';
+
 export const KNOWN_FOLDER_COLORS: Record<string, string> = {
   'player characters': 'var(--kind-pc)',
   factions: 'var(--kind-faction)',

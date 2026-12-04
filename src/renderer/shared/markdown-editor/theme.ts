@@ -4,7 +4,7 @@ import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';
 import { ThemeProvider } from '../../theme';
 
-export const lastGaspTheme = EditorView.theme(
+export const editorTheme = EditorView.theme(
   {
     '&': {
       color: 'var(--theme-text-primary)',
@@ -89,7 +89,7 @@ export const lastGaspTheme = EditorView.theme(
   { dark: true },
 );
 
-export const lastGaspHighlightStyle = HighlightStyle.define([
+export const editorHighlightStyle = HighlightStyle.define([
   { tag: t.keyword, color: 'var(--theme-accent-warm)' },
   {
     tag: [t.name, t.deleted, t.character, t.propertyName, t.macroName],
@@ -126,7 +126,7 @@ export const lastGaspHighlightStyle = HighlightStyle.define([
   { tag: t.invalid, color: ThemeProvider.get().editor.invalid },
 ]);
 
-export const lastGaspThemeExtensions: Extension = [
-  lastGaspTheme,
-  syntaxHighlighting(lastGaspHighlightStyle),
+export const editorThemeExtensions: Extension = [
+  editorTheme,
+  syntaxHighlighting(editorHighlightStyle),
 ];
