@@ -93,7 +93,7 @@ export interface MarkdownEditorProps {
   dropLink?: DropLinkConfig;
 
   /** Enables Ctrl/Cmd+click on standard markdown links `[text](url)`. */
-  mdLinks?: MarkdownLinkClickConfig;
+  mdLinks?: Partial<MarkdownLinkClickConfig>;
 
   /** Host-supplied items appended to the editor's own context menu (right-click and `/`). */
   contextMenu?: { extraItems?: EditorMenuExtraItems };
@@ -175,6 +175,7 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
       markdownLinkClick({
         onOpenExternal: (u) => mdLinksRef.current?.onOpenExternal?.(u),
         onOpenInternal: (u) => mdLinksRef.current?.onOpenInternal?.(u),
+        readOnly: readOnlyRef.current,
       }),
       liveCompartmentRef.current.of(liveExtensionsRef.current ?? []),
     ];

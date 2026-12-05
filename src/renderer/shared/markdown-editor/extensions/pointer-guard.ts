@@ -6,7 +6,8 @@ export interface PointerGuardOptions {
    * When true, swallow a plain left pointerdown (no modifier required) on
    * elements matching `selector`, in addition to the Ctrl/Cmd+left-click
    * case. Used by atomic click targets (e.g. the wiki-link rendered name)
-   * where a plain click navigates and must never place a text cursor.
+   * where a plain click navigates and must never place a text cursor
+   * (wiki links, and markdown links in read-only editors).
    * Defaults to false, preserving the modifier-gated behaviour.
    */
   anyLeftClick?: boolean;

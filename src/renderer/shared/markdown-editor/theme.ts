@@ -75,6 +75,19 @@ export const editorTheme = EditorView.theme(
       borderTopColor: 'var(--theme-surface)',
       borderBottomColor: 'var(--theme-surface)',
     },
+    '.cm-md-link-tooltip': {
+      maxWidth: '360px',
+      padding: '4px 8px',
+      fontSize: '0.85em',
+    },
+    '.cm-md-link-tooltip-url': {
+      color: 'var(--theme-text-primary)',
+      overflowWrap: 'anywhere',
+    },
+    '.cm-md-link-tooltip-hint': {
+      color: 'var(--theme-text-muted)',
+      marginTop: '2px',
+    },
     '.cm-tooltip-autocomplete': {
       '& > ul > li[aria-selected]': {
         backgroundColor: 'var(--theme-panel)',

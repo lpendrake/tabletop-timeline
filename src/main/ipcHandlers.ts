@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { parseMatter, stringifyMatter } from '../shared/matter.js';
 import { generateShortId } from '../shared/ids.js';
+import { isExternalUrl } from '../shared/external-url.js';
 import { buildEntityIndex } from './entity-index.js';
 import { registerTimelineIpcHandlers } from './timelineIpcHandlers.js';
 import { registerEntityIndexHandlers } from './entity-index-handlers.js';
@@ -279,7 +280,7 @@ ${description}
   });
 
   ipcMain.handle('shell:openExternal', async (_event, url: string) => {
-    if (!/^(?:https?|mailto):/i.test(url)) return false;
+    if (!isExternalUrl(url)) return false;
     await shell.openExternal(url);
     return true;
   });

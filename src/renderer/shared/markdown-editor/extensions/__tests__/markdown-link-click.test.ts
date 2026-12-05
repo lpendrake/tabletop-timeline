@@ -1,13 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { EditorState } from '@codemirror/state';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
-import { urlAtPos } from '../markdown-link-click';
+import { linkAtPos, linkOpenAction } from '../markdown-link-click';
 
 function makeState(doc: string) {
   return EditorState.create({ doc, extensions: [markdown({ base: markdownLanguage })] });
 }
 
-describe('urlAtPos', () => {
+const urlAtPos = (state: EditorState, pos: number) => linkAtPos(state, pos)?.url ?? null;
+
+describe('linkAtPos', () => {
   it('returns URL for an external link when pos is inside the label', () => {
     // [Anthropic](https://anthropic.com) — label starts at pos 1
     const state = makeState('[Anthropic](https://anthropic.com)');
@@ -45,5 +47,17 @@ describe('urlAtPos', () => {
     expect(urlAtPos(state, 0)).toBeNull();
     // pos 30 is after the link
     expect(urlAtPos(state, 30)).toBeNull();
+  });
+
+  it('strips angle brackets from the URL', () => {
+    expect(urlAtPos(makeState('[A](<https://a.com>)'), 2)).toBe('https://a.com');
+  });
+
+  it('a link with an angle-bracketed URL opens as a web link', () => {
+    const state = makeState('[A](<https://a.com>)');
+    expect(linkOpenAction(state, 2, { modifier: false, readOnly: true })).toEqual({
+      kind: 'external',
+      url: 'https://a.com',
+    });
   });
 });
