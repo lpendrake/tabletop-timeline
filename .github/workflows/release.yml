@@ -84,6 +84,9 @@ jobs:
       - name: Lint check
         run: npm run lint
 
+      - name: Type check
+        run: npm run typecheck
+
       - name: Create draft release if missing
         env:
           VERSION: ${{ steps.version.outputs.version }}
