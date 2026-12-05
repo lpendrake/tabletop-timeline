@@ -19,7 +19,7 @@ import {
   computeRenamedPath,
 } from '../domain/file-ops';
 import { tabsReducer, type TabsState } from '../domain/tabs-reducer';
-import { splitFrontmatter } from '../../../shared/frontmatter';
+import { loadNote } from '../load-note';
 import { useSaveSync } from './useSaveSync';
 import { useFolderTree } from './useFolderTree';
 import { addCreatedNoteToFolderFiles, addFolderForCreatedNote } from '../domain/created-note-state';
@@ -130,10 +130,8 @@ export function useNotesController({
       setOpenFiles((prev) => {
         if (prev[key] && (prev[key].content !== null || prev[key].loading)) return prev;
 
-        notesData
-          .readNote(`${campaignPath}/notes/${folder}/${path}`)
-          .then((raw) => {
-            const { frontmatter, body } = splitFrontmatter(raw);
+        loadNote(`${campaignPath}/notes/${folder}/${path}`)
+          .then(({ frontmatter, body }) => {
             setOpenFiles((p) => ({
               ...p,
               [key]: { content: body, frontmatter, dirty: false, loading: false },
