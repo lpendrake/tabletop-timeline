@@ -21,7 +21,7 @@ const FULL_CHANGE = serialiseTemplate('rp01', 'change', CHANGE_TEMPLATE, {
 });
 const EMPTY_CHANGE = serialiseTemplate('rp01', 'change', CHANGE_TEMPLATE);
 
-const LIBRARY = { custom: [], optionAdditions: {} };
+const LIBRARY = { custom: [], optionAdditions: {}, deleted: [] };
 const extensionsFor = (defaultReason: string) =>
   relationshipEditorExtensions({
     library: LIBRARY,

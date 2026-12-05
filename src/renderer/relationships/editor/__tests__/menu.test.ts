@@ -8,7 +8,7 @@ import type { EditorMenuContext } from '../../../shared/markdown-editor';
 import { buildRelationshipMenuItems } from '../menu';
 import type { TrackLibrary } from '../../../../shared/relationships';
 
-const LIBRARY: TrackLibrary = { custom: [], optionAdditions: {} };
+const LIBRARY: TrackLibrary = { custom: [], optionAdditions: {}, deleted: [] };
 
 function makeContext(doc = ''): { ctx: EditorMenuContext; container: HTMLDivElement } {
   const state = EditorState.create({ doc, extensions: [history()] });

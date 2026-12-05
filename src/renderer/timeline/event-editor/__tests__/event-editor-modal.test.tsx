@@ -87,7 +87,7 @@ vi.mock('../../../shared/markdown-editor', async (importOriginal) => ({
 
 vi.mock('../../../relationships/data', () => ({
   relationshipsData: {
-    getTracks: () => Promise.resolve({ custom: [], optionAdditions: {} }),
+    getTracks: () => Promise.resolve({ custom: [], optionAdditions: {}, deleted: [] }),
     getAllLedgers: () => Promise.resolve([]),
     getDefaultHolder: () => Promise.resolve(null),
     setDefaultHolder: vi.fn().mockResolvedValue(undefined),

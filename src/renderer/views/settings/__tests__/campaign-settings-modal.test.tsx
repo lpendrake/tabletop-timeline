@@ -63,7 +63,9 @@ function setupFsApiMocks() {
       buildIndex: vi.fn().mockResolvedValue([]),
       getDefaultReputationHolder: vi.fn().mockResolvedValue(null),
       setDefaultReputationHolder: vi.fn().mockResolvedValue(undefined),
-      getRelationshipTracks: vi.fn().mockResolvedValue({ custom: [], optionAdditions: {} }),
+      getRelationshipTracks: vi
+        .fn()
+        .mockResolvedValue({ custom: [], optionAdditions: {}, deleted: [] }),
       onRelationshipsChanged: vi.fn().mockReturnValue(() => {}),
     },
   });
@@ -351,7 +353,9 @@ describe('CampaignSettingsModal', () => {
         buildIndex: vi.fn().mockResolvedValue([]),
         getDefaultReputationHolder: vi.fn().mockResolvedValue(null),
         setDefaultReputationHolder: vi.fn().mockResolvedValue(undefined),
-        getRelationshipTracks: vi.fn().mockResolvedValue({ custom: [], optionAdditions: {} }),
+        getRelationshipTracks: vi
+          .fn()
+          .mockResolvedValue({ custom: [], optionAdditions: {}, deleted: [] }),
         onRelationshipsChanged: vi.fn().mockReturnValue(() => {}),
       },
     });

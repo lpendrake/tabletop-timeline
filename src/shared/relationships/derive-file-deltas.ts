@@ -11,7 +11,7 @@
 
 import { TrackLibrary } from './registry.js';
 import { RelationshipDelta } from './model.js';
-import { resolveTrack } from './registry.js';
+import { deletedTrackNameIn, resolveTrack } from './registry.js';
 import { interpretDirective, noteIdOf, parseDirectives, roleValue } from './directives/index.js';
 import type { ParsedDirective } from './directives/index.js';
 import type { InvalidDirectiveEntry } from './ipc-types.js';
@@ -105,6 +105,7 @@ export function deltasForFile(file: FileToInterpret, ctx: DeriveFileDeltasContex
     const at = isEvent ? (epochSeconds as number) : null;
     const interpreted = interpretDirective(d, {
       resolveTrack: (id) => resolveTrack(id, library),
+      deletedTrackName: deletedTrackNameIn(library),
       isKnownNote,
       // Notes have no order — Change/Shift/Remove are event-only. See
       // src/shared/relationships/AGENTS.md.

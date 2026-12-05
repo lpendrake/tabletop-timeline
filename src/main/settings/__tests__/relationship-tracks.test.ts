@@ -3,7 +3,11 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { addOption, readTrackLibrary, writeTrackLibrary } from '../relationship-tracks.js';
-import { PF2E_REPUTATION_ID, RELATIONSHIP_TAGS_ID } from '../../../shared/relationships/index.js';
+import {
+  PF2E_REPUTATION_ID,
+  RELATIONSHIP_TAGS_ID,
+  resolveTrack,
+} from '../../../shared/relationships/index.js';
 import type { CategoricalTrackSpec } from '../../../shared/relationships/index.js';
 
 const tmpDirs: string[] = [];
@@ -24,13 +28,13 @@ afterEach(() => {
 describe('readTrackLibrary', () => {
   it('returns built-ins only (empty custom/optionAdditions) when the file is absent', () => {
     const dir = makeTmpDir();
-    expect(readTrackLibrary(dir)).toEqual({ custom: [], optionAdditions: {} });
+    expect(readTrackLibrary(dir)).toEqual({ custom: [], optionAdditions: {}, deleted: [] });
   });
 
   it('returns built-ins only when the file is malformed', () => {
     const dir = makeTmpDir();
     fs.writeFileSync(path.join(dir, 'relationship-tracks.json'), 'not json');
-    expect(readTrackLibrary(dir)).toEqual({ custom: [], optionAdditions: {} });
+    expect(readTrackLibrary(dir)).toEqual({ custom: [], optionAdditions: {}, deleted: [] });
   });
 
   it('drops a custom entry missing required shape rather than throwing', () => {
@@ -72,8 +76,8 @@ describe('readTrackLibrary', () => {
       options: [{ key: 'ally', label: 'Ally', mutual: true }],
       actions: [],
     };
-    writeTrackLibrary(dir, { custom: [custom], optionAdditions: {} });
-    expect(readTrackLibrary(dir)).toEqual({ custom: [custom], optionAdditions: {} });
+    writeTrackLibrary(dir, { custom: [custom], optionAdditions: {}, deleted: [] });
+    expect(readTrackLibrary(dir)).toEqual({ custom: [custom], optionAdditions: {}, deleted: [] });
   });
 });
 
@@ -93,16 +97,28 @@ describe('addOption', () => {
     expect(library.custom).toEqual([]);
   });
 
-  it('de-duplicates keys against existing built-in and previously-added options', () => {
+  it('adding an option whose label matches an existing one returns that option and the track still resolves', () => {
     const dir = makeTmpDir();
-    // 'married' already exists as a built-in option on tg01.
-    const first = addOption(dir, RELATIONSHIP_TAGS_ID, { label: 'married', mutual: true });
-    expect(first.ok).toBe(true);
-    if (first.ok) expect(first.option.key).toBe('married-2');
+    const first = addOption(dir, RELATIONSHIP_TAGS_ID, { label: ' MARRIED ', mutual: false });
+    expect(first.ok && first.option).toEqual({ key: 'married', label: 'married', mutual: true });
+    expect(readTrackLibrary(dir).optionAdditions).toEqual({});
 
-    const second = addOption(dir, RELATIONSHIP_TAGS_ID, { label: 'married', mutual: true });
-    expect(second.ok).toBe(true);
-    if (second.ok) expect(second.option.key).toBe('married-3');
+    const rival = addOption(dir, RELATIONSHIP_TAGS_ID, { label: 'Rival', mutual: false });
+    expect(rival.ok).toBe(true);
+    const again = addOption(dir, RELATIONSHIP_TAGS_ID, { label: 'rival', mutual: true });
+    expect(again.ok && again.option.key).toBe('rival');
+
+    const library = readTrackLibrary(dir);
+    expect(library.optionAdditions[RELATIONSHIP_TAGS_ID]).toHaveLength(1);
+    expect(resolveTrack(RELATIONSHIP_TAGS_ID, library)).not.toBeNull();
+  });
+
+  it('rejects a blank label', () => {
+    const dir = makeTmpDir();
+    expect(addOption(dir, RELATIONSHIP_TAGS_ID, { label: '  ', mutual: false })).toEqual({
+      ok: false,
+      reason: 'empty-label',
+    });
   });
 
   it('appends a new option to a custom track directly on its own options list', () => {
@@ -114,7 +130,7 @@ describe('addOption', () => {
       options: [{ key: 'ally', label: 'Ally', mutual: false }],
       actions: [],
     };
-    writeTrackLibrary(dir, { custom: [custom], optionAdditions: {} });
+    writeTrackLibrary(dir, { custom: [custom], optionAdditions: {}, deleted: [] });
 
     const result = addOption(dir, 'cst1', { label: 'Rival', mutual: false });
     expect(result.ok).toBe(true);

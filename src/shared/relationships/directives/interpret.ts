@@ -13,6 +13,7 @@ import { validateRoleValue } from './validate-value.js';
 
 export type DirectiveProblemCode =
   | 'unknown-track'
+  | 'deleted-track'
   | 'unknown-action'
   | 'unknown-note'
   | 'unknown-option'
@@ -68,6 +69,8 @@ export type InterpretedDirective =
 
 export interface InterpretContext {
   resolveTrack: (id: string) => ResolvedTrack | null;
+  /** The name a deleted track had, or `null` when the id was never deleted. */
+  deletedTrackName: (id: string) => string | null;
   isKnownNote?: (id: string) => boolean;
   /**
    * True when this directive is declared directly on a note (undated) rather
@@ -107,6 +110,19 @@ export function interpretDirective(
 ): InterpretedDirective {
   const track = ctx.resolveTrack(d.trackId);
   if (!track) {
+    const deletedName = ctx.deletedTrackName(d.trackId) ?? null;
+    if (deletedName !== null) {
+      return {
+        status: 'invalid',
+        directive: d,
+        problems: [
+          {
+            code: 'deleted-track',
+            message: `Relationship track ${deletedName} (${d.trackId}) was deleted`,
+          },
+        ],
+      };
+    }
     return {
       status: 'invalid',
       directive: d,

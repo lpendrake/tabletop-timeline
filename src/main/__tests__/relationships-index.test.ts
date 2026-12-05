@@ -11,7 +11,7 @@ vi.mock('electron', () => ({
 import { buildRelationshipIndex, readRelationshipFileInput } from '../relationships-index.js';
 import { getRelationshipsStore } from '../relationships-store.js';
 
-const EMPTY_LIBRARY = { custom: [], optionAdditions: {} };
+const EMPTY_LIBRARY = { custom: [], optionAdditions: {}, deleted: [] };
 
 const tmpDirs: string[] = [];
 
@@ -90,6 +90,29 @@ describe('invalid directives are retained and surfaced in load messages', () => 
     ]);
     expect(summary).toMatch(/rp99/);
     expect(getRelationshipsStore().invalid()).toHaveLength(1);
+  });
+});
+
+describe('deleted tracks', () => {
+  it("a directive on a deleted track is reported by the index as 'was deleted'", () => {
+    const campaign = makeCampaign();
+    writeNote(
+      campaign,
+      'bad.md',
+      '{{cu01.change Rep change: {amount:-2} {observer:[[a1b2]]} rep for {holder:[[c3d4]]} — {reason:x}}}',
+    );
+    const library = {
+      ...EMPTY_LIBRARY,
+      deleted: [{ id: 'cu01', name: 'Mood', kind: 'ordinal' as const, keys: [], actionKeys: [] }],
+    };
+    buildRelationshipIndex(campaign, library, [
+      { path: 'notes/a1b2.md', id: 'a1b2' },
+      { path: 'notes/c3d4.md', id: 'c3d4' },
+    ]);
+    const messages = getRelationshipsStore()
+      .invalid()
+      .flatMap((e) => e.messages);
+    expect(messages.join('\n')).toMatch(/Mood \(cu01\) was deleted/);
   });
 });
 

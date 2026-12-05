@@ -40,6 +40,7 @@ import { closeCompletion, completionStatus, startCompletion } from '@codemirror/
 import {
   interpretDirective,
   resolveTrack,
+  deletedTrackNameIn,
   promptFor,
   noteIdOf,
   parseDirectives,
@@ -149,6 +150,7 @@ function buildModels(state: EditorState): DirectiveModel[] {
     directive,
     result: interpretDirective(directive, {
       resolveTrack: (id) => resolveTrack(id, library),
+      deletedTrackName: deletedTrackNameIn(library),
       undated: place === 'note',
     }),
   }));
@@ -163,7 +165,8 @@ function buildModels(state: EditorState): DirectiveModel[] {
       problems.push({ code: 'set-conflict', message: setConflictMessage(conflict, titleFor) });
     }
     const blocking = problems.find(
-      (p) => p.code === 'unknown-track' || p.code === 'unknown-action',
+      (p) =>
+        p.code === 'unknown-track' || p.code === 'deleted-track' || p.code === 'unknown-action',
     );
     return {
       directive,
