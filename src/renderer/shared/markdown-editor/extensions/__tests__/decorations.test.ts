@@ -143,3 +143,42 @@ describe('readonly mode: syntax marks always hidden', () => {
     expect(headerMarkIsReplaced).toBe(true);
   });
 });
+
+describe('blockquote marks', () => {
+  const QUOTE =
+    '> something in quotes\n> - list in quotes\n>   - Indeted list in quotes\n>   - asf';
+
+  // Line numbers whose '>' is hidden (a replace decoration starting at the line start).
+  function hiddenQuoteMarkLines(doc: string, caret: number): number[] {
+    const state = EditorState.create({
+      doc,
+      selection: { anchor: caret },
+      extensions: [markdown({ base: markdownLanguage })],
+    });
+    const lines: number[] = [];
+    buildDecorations(state).between(0, doc.length, (from, _to, deco) => {
+      const spec = deco.spec as Record<string, unknown>;
+      if (spec['class'] === undefined && spec['widget'] === undefined) {
+        lines.push(state.doc.lineAt(from).number);
+      }
+    });
+    return lines;
+  }
+
+  it('shows every > of the quote while the caret is on any of its lines', () => {
+    const lineEnds = QUOTE.split('\n').map(
+      (_, i) =>
+        QUOTE.split('\n')
+          .slice(0, i + 1)
+          .join('\n').length,
+    );
+    for (const caret of lineEnds) {
+      expect(hiddenQuoteMarkLines(QUOTE, caret)).toEqual([]);
+    }
+  });
+
+  it('hides every > once the caret is outside the quote', () => {
+    const doc = `${QUOTE}\n\nafter`;
+    expect(hiddenQuoteMarkLines(doc, doc.length)).toEqual([1, 2, 3, 4]);
+  });
+});

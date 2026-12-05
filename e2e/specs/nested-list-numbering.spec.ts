@@ -21,6 +21,12 @@ const EXPECTED_LIST_THEN_PARAGRAPH = `1. Fortify the north gate
 
 The council meets on Friday.`;
 
+// Shift+Tab on the last item of a quoted list moves only that line.
+const EXPECTED_QUOTED_LIST = `> something in quotes
+> - list in quotes
+>   - Indeted list in quotes
+> - asf`;
+
 let handle: AppHandle;
 
 const noteFilePath = (note: { folder: string; file: string }): string =>
@@ -103,4 +109,29 @@ test('Enter on the empty item after a list leaves a blank line before the next p
   await expect
     .poll(() => readFile(noteFile, 'utf8'), { timeout: SAVE_WAIT_MS })
     .toContain(EXPECTED_LIST_THEN_PARAGRAPH);
+});
+
+test('Shift+Tab on a nested item inside a quote saves only that line moved, and the screenshot shows every > of the quote', async () => {
+  const { page } = handle;
+  await openNote(handle, MAYOR_HALE.folder, MAYOR_HALE.file);
+  await noteEditor(handle).click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+
+  await page.keyboard.type('> something in quotes');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('- list in quotes');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('Indeted list in quotes');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('asf');
+  await page.keyboard.press('Shift+Tab');
+  await handle.shot('quoted-list-outdented');
+
+  const noteFile = noteFilePath(MAYOR_HALE);
+  await expect
+    .poll(() => readFile(noteFile, 'utf8'), { timeout: SAVE_WAIT_MS })
+    .toContain(EXPECTED_QUOTED_LIST);
 });

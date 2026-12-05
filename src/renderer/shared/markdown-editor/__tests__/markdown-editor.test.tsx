@@ -405,6 +405,25 @@ describe('MarkdownEditor list keys', () => {
     );
   });
 
+  it('Shift+Tab on a nested item inside a quote changes only that line', () => {
+    const view = mountList('');
+    type(view, '> something in quotes');
+    press(view, 'Enter');
+    type(view, '- list in quotes');
+    press(view, 'Enter');
+    press(view, 'Tab');
+    type(view, 'Indeted list in quotes');
+    press(view, 'Enter');
+    type(view, 'asf');
+    expect(doc(view)).toBe(
+      '> something in quotes\n> - list in quotes\n>   - Indeted list in quotes\n>   - asf',
+    );
+    press(view, 'Tab', true);
+    expect(doc(view)).toBe(
+      '> something in quotes\n> - list in quotes\n>   - Indeted list in quotes\n> - asf',
+    );
+  });
+
   it('Tab nests a list item and the caret stays after the same text', () => {
     const view = mountList('1. a\n2. b');
     expect(press(view, 'Tab')).toBe(true);
