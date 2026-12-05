@@ -466,3 +466,76 @@ describe('MarkdownEditor list keys', () => {
     expect(doc(view)).toBe('');
   });
 });
+
+describe('MarkdownEditor list buttons', () => {
+  afterEach(teardown);
+
+  /** Mounts the editor with its toolbar on `content`, the caret at `caret`; returns the view. */
+  function mountWithToolbar(content: string, caret: number): EditorView {
+    setup();
+    const viewRef = createRef<EditorView | null>() as React.MutableRefObject<EditorView | null>;
+    renderEl(
+      <>
+        <MarkdownEditor content={content} onChange={vi.fn()} viewRef={viewRef} />
+        <FormatToolbar viewRef={viewRef} isEditable={true} />
+      </>,
+    );
+    const view = viewRef.current!;
+    // An unfocused view never writes the DOM selection, which happy-dom reports back mid-update.
+    view.contentDOM.blur();
+    act(() => view.dispatch({ selection: { anchor: caret } }));
+    return view;
+  }
+
+  const click = (title: string) =>
+    act(() => container.querySelector<HTMLButtonElement>(`[title="${title}"]`)!.click());
+
+  /** The document after pressing a list button with the caret at `caret`. */
+  function afterButton(title: string, content: string, caret: number): string {
+    const view = mountWithToolbar(content, caret);
+    click(title);
+    const result = view.state.doc.toString();
+    teardown();
+    return result;
+  }
+
+  /** The document after Backspace with the caret at `caret`, straight after a list marker. */
+  function afterBackspace(content: string, caret: number): string {
+    const view = mountWithToolbar(content, caret);
+    runScopeHandlers(
+      view,
+      new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }),
+      'editor',
+    );
+    const result = view.state.doc.toString();
+    teardown();
+    return result;
+  }
+
+  it("The toolbar's numbered-list button on a nested bullet numbers it 1 at the same indentation", () => {
+    const content = '1. a\n   - b';
+    expect(afterButton('Ordered list', content, content.length)).toBe('1. a\n   1. b');
+  });
+
+  it('Removing a marker with the list button gives the same text as Backspace right after the marker', () => {
+    const nested = '1. a\n   1. b';
+    const nestedCaret = nested.indexOf('b');
+    expect(afterButton('Ordered list', nested, nested.length)).toBe(
+      afterBackspace(nested, nestedCaret),
+    );
+
+    const bullets = '- a\n- b\n- c';
+    const bulletCaret = bullets.indexOf('b');
+    expect(afterButton('Bullet list', bullets, bulletCaret)).toBe(
+      afterBackspace(bullets, bulletCaret),
+    );
+
+    // Backspace leaves the numbers below alone; the button also counts them on.
+    const numbers = '1. a\n2. b\n3. c';
+    const numberCaret = numbers.indexOf('b');
+    const button = afterButton('Ordered list', numbers, numberCaret);
+    const backspace = afterBackspace(numbers, numberCaret);
+    expect(button).toBe('1. a\n   b\n2. c');
+    expect(button.split('\n').slice(0, 2)).toEqual(backspace.split('\n').slice(0, 2));
+  });
+});

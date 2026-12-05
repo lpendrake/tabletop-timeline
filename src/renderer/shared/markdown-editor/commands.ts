@@ -25,8 +25,6 @@ import {
 } from './domain/markdown/toggle-inline';
 import {
   toggleHeading,
-  toggleBulletList,
-  toggleOrderedList,
   toggleBlockquote,
   toggleHeadingLevel,
 } from './domain/markdown/toggle-block';
@@ -37,7 +35,13 @@ import {
   codeBlockTemplate,
 } from './domain/markdown/insert-templates';
 import type { TemplateResult } from './domain/markdown/insert-templates';
-import { indentListItems, outdentListItems, type TextRange } from './domain/markdown/list-indent';
+import {
+  indentListItems,
+  outdentListItems,
+  toggleBulletList,
+  toggleOrderedList,
+  type TextRange,
+} from './domain/markdown/lists';
 
 // ---- Helpers -------------------------------------------------------------
 
