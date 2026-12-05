@@ -7,12 +7,27 @@ import {
   type Page,
   type TestInfo,
 } from '@playwright/test';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, statSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+} from 'node:fs';
 import { rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BASELINE_DIR, decideScreenshot, needsBuild, SCRATCH_PROJECT } from './launch-plan.js';
+import {
+  BASELINE_DIR,
+  campaignNameOf,
+  decideScreenshot,
+  needsBuild,
+  planFixture,
+  SCRATCH_PROJECT,
+} from './launch-plan.js';
 import { spawnCommandSync } from './spawn-command.js';
 
 export interface Measurement {
@@ -40,6 +55,11 @@ export interface Measurement {
 export interface LaunchOptions {
   /** Folder name under e2e/fixtures/. */
   fixture: string;
+  /**
+   * The campaign folder `openCampaign()` opens by default. Required for a workspace fixture (one
+   * holding `workspace.json`, copied as the whole workspace); a single-campaign fixture is its own campaign.
+   */
+  campaign?: string;
   /** Where `shot` writes screenshots; relative paths resolve against the repo root. */
   outputDir: string;
   /** Content size of the window; defaults to 1000×600. */
@@ -56,9 +76,13 @@ export interface AppHandle {
   outputDir: string;
   /** The content size applied to the window (`page.viewportSize()` is null under Electron). */
   size: { width: number; height: number };
-  /** Absolute folder holding the campaign folders (the fixture is copied to `<workspaceDir>/<fixture>`). */
+  /**
+   * Absolute folder holding the campaign folders. A single-campaign fixture is copied to
+   * `<workspaceDir>/<fixture>`; a workspace fixture is copied as `workspaceDir` itself.
+   */
   workspaceDir: string;
-  openCampaign(name: string): Promise<void>;
+  /** Opens the campaign named `name`, or the launched `campaign` (the fixture itself when none) when omitted. */
+  openCampaign(name?: string): Promise<void>;
   goToView(view: AppView): Promise<void>;
   shot(name: string): Promise<string>;
   /** Writes and attaches `failed-<test title>.png`; never compared or recorded as a baseline. */
@@ -139,9 +163,22 @@ export async function launchApp(options: LaunchOptions): Promise<AppHandle> {
   try {
     const workspaceDir = path.join(tempDir, 'workspace');
     const userDataDir = path.join(tempDir, 'user-data');
-    cpSync(path.join(FIXTURES_DIR, options.fixture), path.join(workspaceDir, options.fixture), {
-      recursive: true,
+    const fixtureDir = path.join(FIXTURES_DIR, options.fixture);
+    const plan = planFixture({
+      fixture: options.fixture,
+      campaign: options.campaign,
+      entries: readdirSync(fixtureDir),
+      campaignExists: (campaign) => existsSync(path.join(fixtureDir, campaign, 'campaign.md')),
     });
+    cpSync(fixtureDir, path.join(workspaceDir, plan.copyInto), { recursive: true });
+    const launchedCampaignMd = path.join(workspaceDir, plan.campaignFolder, 'campaign.md');
+    if (!existsSync(launchedCampaignMd)) {
+      throw new Error(`"${plan.campaignFolder}" in fixture "${options.fixture}" is not a campaign`);
+    }
+    const launchedCampaignName = campaignNameOf(readFileSync(launchedCampaignMd, 'utf8'));
+    if (!launchedCampaignName) {
+      throw new Error(`${launchedCampaignMd} has no name in its frontmatter`);
+    }
     mkdirSync(userDataDir, { recursive: true });
     await writeFile(
       path.join(userDataDir, 'config.json'),
@@ -171,7 +208,7 @@ export async function launchApp(options: LaunchOptions): Promise<AppHandle> {
       outputDir,
       size,
       workspaceDir,
-      openCampaign: (name) => openCampaignIn(page, name),
+      openCampaign: (name = launchedCampaignName) => openCampaignIn(page, name),
       async goToView(view) {
         await page.keyboard.press(VIEW_KEYS[view]);
         await page.getByTestId(VIEW_TEST_IDS[view]).first().waitFor();

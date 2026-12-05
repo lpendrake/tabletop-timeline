@@ -1,0 +1,79 @@
+{
+  "custom": [
+    {
+      "kind": "ordinal",
+      "id": "or01",
+      "name": "Standing",
+      "rungs": [
+        { "key": "outcast", "label": "Outcast" },
+        { "key": "stranger", "label": "Stranger" },
+        { "key": "ally", "label": "Ally" },
+        { "key": "sworn", "label": "Sworn" }
+      ],
+      "initial": "stranger",
+      "actions": [
+        {
+          "key": "shift",
+          "label": "Shift",
+          "kind": "adjust",
+          "template": "Standing shift: {holder} moves {amount:Steps} with {observer} — {reason}"
+        },
+        {
+          "key": "set",
+          "label": "Set",
+          "kind": "set",
+          "template": "Standing: {observer} regards {holder} as {value} — {reason}"
+        }
+      ]
+    },
+    {
+      "kind": "categorical",
+      "id": "ct01",
+      "name": "Ties",
+      "options": [
+        { "key": "business-partner", "label": "business partner", "mutual": false },
+        { "key": "rival", "label": "rival", "mutual": false }
+      ],
+      "actions": [
+        {
+          "key": "gains",
+          "label": "Add",
+          "kind": "add",
+          "template": "Give {holder} tie: {option} → {observer} — {reason}"
+        },
+        {
+          "key": "loses",
+          "label": "Remove",
+          "kind": "remove",
+          "template": "Remove {holder}'s tie: {option} → {observer} — {reason}"
+        }
+      ]
+    },
+    {
+      "kind": "numeric",
+      "id": "cn01",
+      "name": "Favour",
+      "min": null,
+      "max": null,
+      "initial": 0,
+      "step": 1,
+      "showValue": true,
+      "actions": [
+        {
+          "key": "change",
+          "label": "Change",
+          "kind": "adjust",
+          "template": "Favour change: {amount:Amount} {observer} favour for {holder} — {reason}"
+        },
+        {
+          "key": "set",
+          "label": "Set",
+          "kind": "set",
+          "template": "Favour set: {holder}'s favour with {observer} is {value} — {reason}"
+        }
+      ]
+    }
+  ],
+  "optionAdditions": {},
+  "deleted": []
+}
