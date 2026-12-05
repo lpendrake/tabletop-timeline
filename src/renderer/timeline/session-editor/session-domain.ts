@@ -1,5 +1,6 @@
 import { CalendarProvider } from '../calendar/provider';
 import type { Session } from '../data/types';
+import { sessionBoundarySeconds } from '../render/session-bands';
 import { ThemeProvider } from '../../theme';
 
 export const COLOR_STORAGE_KEY = 'tabletop-timeline:session-color-idx';
@@ -46,19 +47,6 @@ export function fromDatetimeLocal(val: string): string {
   return val.length === 16 ? val + ':00' : val;
 }
 
-function sessionToSeconds(s: Session, which: 'start' | 'end'): number {
-  const cal = CalendarProvider.get();
-  if (which === 'start') {
-    if (s.inGameStartSeconds != null) return s.inGameStartSeconds;
-    const parsed = cal.tryParse(s.inGameStart);
-    return parsed ? cal.toEpochSeconds(parsed) : 0;
-  } else {
-    if (s.inGameEndSeconds != null) return s.inGameEndSeconds;
-    const parsed = cal.tryParse(s.inGameEnd);
-    return parsed ? cal.toEpochSeconds(parsed) : 0;
-  }
-}
-
 export function validateSessionBuffer(
   buf: SessionBuffer,
   existingSessions: Session[],
@@ -83,8 +71,8 @@ export function validateSessionBuffer(
       const newStart = cal.toEpochSeconds(startParsed);
       const newEnd = cal.toEpochSeconds(endParsed);
       for (const s of sameDaySessions) {
-        const existStart = sessionToSeconds(s, 'start');
-        const existEnd = sessionToSeconds(s, 'end');
+        const existStart = sessionBoundarySeconds(s.inGameStartSeconds, s.inGameStart);
+        const existEnd = sessionBoundarySeconds(s.inGameEndSeconds, s.inGameEnd);
         if (existStart === existEnd) continue;
         const overlaps = newStart < existEnd && existStart < newEnd;
         if (overlaps) {

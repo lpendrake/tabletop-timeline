@@ -54,7 +54,7 @@ export function registerIpcHandlers() {
     return readRootDir();
   });
 
-  ipcMain.handle('settings:setRootDir', async (event, rootDir: string) => {
+  ipcMain.handle('settings:setRootDir', async (_event, rootDir: string) => {
     const settings = getSettings();
     settings.rootDir = rootDir;
     saveSettings(settings);
@@ -104,7 +104,7 @@ export function registerIpcHandlers() {
   );
 
   // Campaign Management
-  ipcMain.handle('campaign:scan', async (event, rootDir: string) => {
+  ipcMain.handle('campaign:scan', async (_event, rootDir: string) => {
     try {
       if (!fs.existsSync(rootDir)) return [];
       const entries = fs.readdirSync(rootDir, { withFileTypes: true });
@@ -151,7 +151,7 @@ export function registerIpcHandlers() {
 
   ipcMain.handle(
     'campaign:create',
-    async (event, rootDir: string, name: string, description: string) => {
+    async (_event, rootDir: string, name: string, description: string) => {
       try {
         const folderName = name
           .toLowerCase()
@@ -210,7 +210,7 @@ ${description}
   );
 
   // File System Handlers
-  ipcMain.handle('fs:readDir', async (event, dirPath: string) => {
+  ipcMain.handle('fs:readDir', async (_event, dirPath: string) => {
     try {
       if (!fs.existsSync(dirPath)) return [];
       const files = fs.readdirSync(dirPath, { withFileTypes: true });
@@ -225,7 +225,7 @@ ${description}
     }
   });
 
-  ipcMain.handle('fs:read', async (event, filePath: string) => {
+  ipcMain.handle('fs:read', async (_event, filePath: string) => {
     try {
       if (fs.existsSync(filePath)) {
         return fs.readFileSync(filePath, 'utf-8');
@@ -247,7 +247,7 @@ ${description}
     }
   });
 
-  ipcMain.handle('fs:write', async (event, filePath: string, content: string) => {
+  ipcMain.handle('fs:write', async (_event, filePath: string, content: string) => {
     try {
       const dir = path.dirname(filePath);
       if (!fs.existsSync(dir)) {
@@ -265,7 +265,7 @@ ${description}
     return writeNewFile(filePath, content);
   });
 
-  ipcMain.handle('fs:delete', async (event, filePath: string) => {
+  ipcMain.handle('fs:delete', async (_event, filePath: string) => {
     try {
       if (fs.existsSync(filePath)) {
         fs.unlinkSync(filePath);
@@ -298,7 +298,7 @@ ${description}
     }
   });
 
-  ipcMain.handle('fs:trash', async (event, filePath: string) => {
+  ipcMain.handle('fs:trash', async (_event, filePath: string) => {
     try {
       const normalized = path.resolve(filePath);
       if (fs.existsSync(normalized)) {
@@ -312,7 +312,7 @@ ${description}
     }
   });
 
-  ipcMain.handle('fs:rename', async (event, oldPath: string, newPath: string) => {
+  ipcMain.handle('fs:rename', async (_event, oldPath: string, newPath: string) => {
     try {
       if (fs.existsSync(oldPath)) {
         const dir = path.dirname(newPath);
@@ -329,7 +329,7 @@ ${description}
     }
   });
 
-  ipcMain.handle('fs:writeBuffer', async (event, filePath: string, buffer: Uint8Array) => {
+  ipcMain.handle('fs:writeBuffer', async (_event, filePath: string, buffer: Uint8Array) => {
     try {
       const dir = path.dirname(filePath);
       if (!fs.existsSync(dir)) {
@@ -343,7 +343,7 @@ ${description}
     }
   });
 
-  ipcMain.handle('entity:buildIndex', async (event, campaignPath: string) => {
+  ipcMain.handle('entity:buildIndex', async (_event, campaignPath: string) => {
     try {
       return buildEntityIndex(campaignPath);
     } catch (error) {
@@ -352,7 +352,7 @@ ${description}
     }
   });
 
-  ipcMain.handle('notes:ensureDirs', async (event, notesDir: string) => {
+  ipcMain.handle('notes:ensureDirs', async (_event, notesDir: string) => {
     try {
       const dirs = ['player characters', 'factions', 'locations', 'npcs', 'plots'];
       for (const dir of dirs) {

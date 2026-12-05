@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { RelationshipsViewState } from '../hooks/use-relationships';
+import { isColumnSort } from '../domain/sort';
 import { HolderPicker } from './holder-picker';
 import { SearchBox } from './search-box';
 import { SegmentedControl } from './segmented-control';
@@ -42,7 +43,7 @@ export function Toolbar(props: ToolbarProps) {
       <SegmentedControl
         label="Sort"
         options={props.sortModes.map((m) => ({ value: m.mode, label: m.label }))}
-        active={props.sortMode}
+        active={isColumnSort(props.sortMode) ? null : props.sortMode}
         onChange={props.setSortMode}
       />
       {props.children}

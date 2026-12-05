@@ -12,6 +12,11 @@ export interface WikiLinkSuggestion {
   assetPath?: string;
 }
 
+/** Looks up link suggestions for a query; may answer synchronously or asynchronously. */
+export type WikiLinkSuggest = (
+  query: string,
+) => WikiLinkSuggestion[] | Promise<WikiLinkSuggestion[]>;
+
 export interface WikiLinkApplyResult {
   insert: string;
   replaceFrom: number;

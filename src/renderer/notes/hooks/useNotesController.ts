@@ -37,6 +37,7 @@ import type { CreatedNote } from '../create-note';
 import {
   tabKey,
   isEditableNote,
+  type FileKind,
   type NoteEntry,
   type OpenTab,
   type FileState,
@@ -319,11 +320,7 @@ export function useNotesController({
   }
 
   // ---- File operations ----
-  async function openFile(
-    folder: string,
-    path: string,
-    fileKind?: 'note' | 'asset' | 'unsupported',
-  ) {
+  async function openFile(folder: string, path: string, fileKind?: FileKind) {
     dispatch({ type: 'open', folder, path, fileKind });
     if (fileKind !== 'asset' && fileKind !== 'unsupported') ensureLoaded(folder, path);
   }

@@ -1,18 +1,21 @@
+import type { FileKind } from '../../shared/fileKinds';
+
 export interface NoteEntry {
   id: string;
   path: string;
   title: string;
   /** 'dir' = empty directory with no indexed children */
-  kind?: 'note' | 'asset' | 'unsupported' | 'dir';
+  kind?: FileKind | 'dir';
 }
 
 export interface OpenTab {
   folder: string;
   /** Path within the folder, e.g. "npcs/bob.md" */
   path: string;
-  fileKind?: 'note' | 'asset' | 'unsupported';
+  fileKind?: FileKind;
 }
 
+export type { FileKind };
 export {
   ASSET_EXTENSIONS,
   classifyByExt,
@@ -47,7 +50,7 @@ export type TreeFile = {
   path: string; // relative to top-level folder
   title: string;
   id: string;
-  fileKind: 'note' | 'asset' | 'unsupported';
+  fileKind: FileKind;
 };
 
 export type TreeDir = {

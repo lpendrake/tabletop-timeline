@@ -536,14 +536,9 @@ export function TimelineView({
   const handleJumpToNow = useCallback(() => {
     const current = gameStateRef.current;
     if (!current) return;
-    let nowSeconds: number;
-    if (current.in_game_now_seconds != null) {
-      nowSeconds = current.in_game_now_seconds;
-    } else {
-      const cal = CalendarProvider.get();
-      const parsed = cal.tryParse(current.in_game_now);
-      nowSeconds = parsed ? cal.toEpochSeconds(parsed) : 0;
-    }
+    // With no in-game now recorded, jump to the start of the calendar.
+    const derived = deriveInGameNowSeconds(current, CalendarProvider.get());
+    const nowSeconds = Number.isFinite(derived) ? derived : 0;
     setViewState((v) => ({ ...v, centerSeconds: nowSeconds }));
   }, []);
 
@@ -811,7 +806,6 @@ export function TimelineView({
           <NowMarker
             view={viewState}
             size={viewportSize}
-            inGameNow={inGameNow}
             inGameNowSeconds={inGameNowSeconds}
             onContextMenu={(e) => {
               e.preventDefault();

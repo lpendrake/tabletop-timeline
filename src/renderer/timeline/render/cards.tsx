@@ -44,7 +44,7 @@ interface CardsProps {
   inGameNowSeconds: number;
   expansion: CardExpansionState | null;
   previewSize: PreviewSize;
-  /** The four handlers below are omitted in session mode, when cards are inert. */
+  /** onCardClick, onResizeDragChange, onEditClick and onDeleteClick are omitted in session mode, when cards are inert. */
   onCardClick?: (filename: string) => void;
   onPreviewSizeChange: (s: PreviewSize) => void;
   onResizeDragChange?: (active: boolean) => void;
@@ -167,7 +167,7 @@ interface CardItemProps {
   expandsDown: boolean;
   expansion: CardExpansionState | null;
   previewSize: PreviewSize;
-  /** The four handlers below are omitted in session mode, when cards are inert. */
+  /** onCardClick, onResizeDragChange, onEditClick and onDeleteClick are omitted in session mode, when cards are inert. */
   onCardClick?: (filename: string) => void;
   onPreviewSizeChange: (s: PreviewSize) => void;
   onResizeDragChange?: (active: boolean) => void;

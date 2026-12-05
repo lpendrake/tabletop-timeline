@@ -28,37 +28,27 @@ describe('computeNowMarkerLayout', () => {
   it('returns null when viewport width is 0', () => {
     const NOW_SECS = nowSeconds();
     expect(
-      computeNowMarkerLayout(
-        viewCenteredOn(NOW_SECS),
-        { width: 0, height: 600 },
-        NOW_ISO,
-        NOW_SECS,
-      ),
+      computeNowMarkerLayout(viewCenteredOn(NOW_SECS), { width: 0, height: 600 }, NOW_SECS),
     ).toBeNull();
   });
 
   it('returns null when viewport height is 0', () => {
     const NOW_SECS = nowSeconds();
     expect(
-      computeNowMarkerLayout(
-        viewCenteredOn(NOW_SECS),
-        { width: 1200, height: 0 },
-        NOW_ISO,
-        NOW_SECS,
-      ),
+      computeNowMarkerLayout(viewCenteredOn(NOW_SECS), { width: 1200, height: 0 }, NOW_SECS),
     ).toBeNull();
   });
 
   it('places the marker at viewport center when the view is centered on now', () => {
     const NOW_SECS = nowSeconds();
-    const layout = computeNowMarkerLayout(viewCenteredOn(NOW_SECS), SIZE, NOW_ISO, NOW_SECS);
+    const layout = computeNowMarkerLayout(viewCenteredOn(NOW_SECS), SIZE, NOW_SECS);
     expect(layout).not.toBeNull();
     expect(layout!.x).toBe(SIZE.width / 2);
   });
 
   it('places the label below the month-label band (axisY + 108)', () => {
     const NOW_SECS = nowSeconds();
-    const layout = computeNowMarkerLayout(viewCenteredOn(NOW_SECS), SIZE, NOW_ISO, NOW_SECS)!;
+    const layout = computeNowMarkerLayout(viewCenteredOn(NOW_SECS), SIZE, NOW_SECS)!;
     const axisY = Math.floor(SIZE.height * 0.8);
     // Month-label band starts at axisY+64 and runs ~35px; we sit below it.
     expect(layout.labelTop).toBe(axisY + 108);
@@ -70,7 +60,7 @@ describe('computeNowMarkerLayout', () => {
     const cal = CalendarProvider.get();
     // Center one day before "now" → marker should be to the right of viewport center.
     const earlier = NOW_SECS - cal.secondsPerDay();
-    const layout = computeNowMarkerLayout(viewCenteredOn(earlier), SIZE, NOW_ISO, NOW_SECS);
+    const layout = computeNowMarkerLayout(viewCenteredOn(earlier), SIZE, NOW_SECS);
     expect(layout).not.toBeNull();
     expect(layout!.x).toBeGreaterThan(SIZE.width / 2);
   });
@@ -80,19 +70,19 @@ describe('computeNowMarkerLayout', () => {
     const cal = CalendarProvider.get();
     // Center far in the future so the now-marker falls offscreen-left.
     const future = NOW_SECS + 365 * cal.secondsPerDay();
-    expect(computeNowMarkerLayout(viewCenteredOn(future), SIZE, NOW_ISO, NOW_SECS)).toBeNull();
+    expect(computeNowMarkerLayout(viewCenteredOn(future), SIZE, NOW_SECS)).toBeNull();
   });
 
   it('returns null when the marker is right of the viewport', () => {
     const NOW_SECS = nowSeconds();
     const cal = CalendarProvider.get();
     const past = NOW_SECS - 365 * cal.secondsPerDay();
-    expect(computeNowMarkerLayout(viewCenteredOn(past), SIZE, NOW_ISO, NOW_SECS)).toBeNull();
+    expect(computeNowMarkerLayout(viewCenteredOn(past), SIZE, NOW_SECS)).toBeNull();
   });
 
   it('formats the date label as "4th of Desnus" / "4726 AR" / "15:00"', () => {
     const NOW_SECS = nowSeconds();
-    const layout = computeNowMarkerLayout(viewCenteredOn(NOW_SECS), SIZE, NOW_ISO, NOW_SECS)!;
+    const layout = computeNowMarkerLayout(viewCenteredOn(NOW_SECS), SIZE, NOW_SECS)!;
     expect(layout.dayMonth).toBe('4th of Desnus');
     expect(layout.year).toBe('4726 AR');
     expect(layout.time).toBe('15:00');
@@ -103,31 +93,24 @@ describe('computeNowMarkerLayout', () => {
     const midnightIso = '4726-05-04';
     const midnightDate = cal.tryParse(midnightIso)!;
     const midnightSecs = cal.toEpochSeconds(midnightDate);
-    const layout = computeNowMarkerLayout(
-      viewCenteredOn(midnightSecs),
-      SIZE,
-      midnightIso,
-      midnightSecs,
-    )!;
+    const layout = computeNowMarkerLayout(viewCenteredOn(midnightSecs), SIZE, midnightSecs)!;
     expect(layout.time).toBeNull();
   });
 
   it('position updates with view.centerSeconds (scrolling behaviour)', () => {
     const NOW_SECS = nowSeconds();
-    const a = computeNowMarkerLayout(viewCenteredOn(NOW_SECS - 3600), SIZE, NOW_ISO, NOW_SECS)!;
-    const b = computeNowMarkerLayout(viewCenteredOn(NOW_SECS), SIZE, NOW_ISO, NOW_SECS)!;
+    const a = computeNowMarkerLayout(viewCenteredOn(NOW_SECS - 3600), SIZE, NOW_SECS)!;
+    const b = computeNowMarkerLayout(viewCenteredOn(NOW_SECS), SIZE, NOW_SECS)!;
     expect(a.x).not.toBe(b.x);
   });
 
-  it('derives position from epochSeconds directly (not from the ISO string)', () => {
+  it('labels and places the marker from the given epoch seconds', () => {
     const cal = CalendarProvider.get();
-    // Use a different epochSeconds value than what the ISO string would parse to.
-    // The ISO string says "4726-05-04T15:00:00" but we pass a different seconds value.
     const altDate = cal.tryParse('4726-06-01T10:00:00')!;
     const altSecs = cal.toEpochSeconds(altDate);
     // Center the view on altSecs so the marker is visible
-    const layout = computeNowMarkerLayout(viewCenteredOn(altSecs), SIZE, NOW_ISO, altSecs)!;
-    // The label should reflect altSecs (June 1), not the ISO string (May 4)
+    const layout = computeNowMarkerLayout(viewCenteredOn(altSecs), SIZE, altSecs)!;
+    // June 1 is in Sarenith
     expect(layout.dayMonth).toContain('Sarenith');
     expect(layout.x).toBe(SIZE.width / 2);
   });

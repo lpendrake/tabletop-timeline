@@ -39,13 +39,13 @@ import {
   resolveDisplayLabel,
 } from './wiki-link-context-menu';
 import { atLinkInputHandler } from './at-link-menu';
-import { buildWikiLinkInsert, type WikiLinkSuggestion } from './wiki-link-insert';
+import { buildWikiLinkInsert, type WikiLinkSuggest } from './wiki-link-insert';
 import { WIKI_LINK_QUERY_RE } from './wiki-link-query';
 
 export type WikiLinkStatus = 'resolved' | 'loading' | 'missing' | 'unresolved';
 
 export interface WikiLinksConfig {
-  suggest?: (query: string) => Promise<WikiLinkSuggestion[]>;
+  suggest?: WikiLinkSuggest;
   onOpen?: (id: string) => void;
   openOnClick?: boolean;
   onHover?: (id: string, el: HTMLElement) => void;

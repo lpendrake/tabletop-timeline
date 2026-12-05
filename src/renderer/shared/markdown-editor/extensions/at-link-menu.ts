@@ -19,7 +19,11 @@ import type { Extension } from '@codemirror/state';
 import type { ContextMenuItem, ContextMenuCloseReason } from '../../context-menu';
 import { openCaretMenu, triggerReinsertChange, typedTextChange } from './editor-context-menu';
 import { isCaretMenuTrigger } from './slash-trigger';
-import { buildWikiLinkInsert, type WikiLinkSuggestion } from './wiki-link-insert';
+import {
+  buildWikiLinkInsert,
+  type WikiLinkSuggest,
+  type WikiLinkSuggestion,
+} from './wiki-link-insert';
 
 const AT = '@';
 /** Rows of the link list visible at once; the rest scrolls. */
@@ -76,9 +80,7 @@ function closeAtMenu(
 }
 
 /** The suggestions for an empty query, or null when the lookup fails. */
-async function fetchSuggestions(
-  suggest: (query: string) => Promise<WikiLinkSuggestion[]>,
-): Promise<WikiLinkSuggestion[] | null> {
+async function fetchSuggestions(suggest: WikiLinkSuggest): Promise<WikiLinkSuggestion[] | null> {
   try {
     return await suggest('');
   } catch {
@@ -91,10 +93,7 @@ async function fetchSuggestions(
  * there is nothing to link, the lookup failed, the document or selection
  * changed meanwhile, or the menu cannot be anchored.
  */
-async function openAtMenu(
-  view: EditorView,
-  suggest: (query: string) => Promise<WikiLinkSuggestion[]>,
-): Promise<void> {
+async function openAtMenu(view: EditorView, suggest: WikiLinkSuggest): Promise<void> {
   const before = view.state;
   const suggestions = await fetchSuggestions(suggest);
   if (!view.dom.isConnected) return;
@@ -115,9 +114,7 @@ async function openAtMenu(
   insertLiteralAt(view);
 }
 
-export function atLinkInputHandler(
-  suggest: (query: string) => Promise<WikiLinkSuggestion[]>,
-): Extension {
+export function atLinkInputHandler(suggest: WikiLinkSuggest): Extension {
   return EditorView.inputHandler.of((view, from, to, text) => {
     if (text !== AT || from !== to) return false;
     if (view.state.readOnly || !view.state.facet(EditorView.editable)) return false;

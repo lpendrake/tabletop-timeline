@@ -114,7 +114,7 @@ export function NotesApp({
         // Poll until editorViewRef is populated (normally 1-2 frames).
         let view: EditorView | null = null;
         for (let attempt = 0; attempt < 20 && !cancelled; attempt++) {
-          await new Promise<void>((r) => requestAnimationFrame(r));
+          await new Promise<void>((r) => requestAnimationFrame(() => r()));
           view = editorViewRef.current;
           if (view) break;
         }
@@ -128,7 +128,7 @@ export function NotesApp({
           // CM6 uses estimated line heights for content it hasn't rendered yet.
           // A second pass one frame later corrects positions near the end of
           // long files where the first estimate is slightly short.
-          await new Promise<void>((r) => requestAnimationFrame(r));
+          await new Promise<void>((r) => requestAnimationFrame(() => r()));
           if (!cancelled) {
             view.dispatch({ effects: EditorView.scrollIntoView(offset, { y: 'center' }) });
           }

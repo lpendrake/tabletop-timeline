@@ -6,7 +6,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import { fireEvent } from '@testing-library/react';
 import { NewNoteDialog } from '../new-note-dialog';
-import type { CreateNoteResult } from '../../create-note';
+import type { CreatedNote, CreateNoteResult } from '../../create-note';
 
 let container: HTMLDivElement;
 let root: Root;
@@ -29,11 +29,12 @@ const FOLDERS = [
   'factions/the-house-of-storms/spies',
 ];
 
+function createdNote(title: string, folder: string): CreatedNote {
+  return { id: 'new1', folder, filename: `${title}.md`, title, frontmatter: '', body: '' };
+}
+
 function createdResult(title: string, folder: string): CreateNoteResult {
-  return {
-    status: 'created',
-    note: { id: 'new1', folder, filename: `${title}.md`, title, frontmatter: '', body: '' },
-  };
+  return { status: 'created', note: createdNote(title, folder) };
 }
 
 function render(props: Partial<React.ComponentProps<typeof NewNoteDialog>> = {}) {
@@ -99,7 +100,7 @@ describe('NewNoteDialog', () => {
       folder: 'factions/the-house-of-storms/spies',
     });
     expect(onSubmit).toHaveBeenCalledWith(
-      createdResult('Captain Varr', 'factions/the-house-of-storms/spies').note,
+      createdNote('Captain Varr', 'factions/the-house-of-storms/spies'),
     );
   });
 
@@ -112,7 +113,7 @@ describe('NewNoteDialog', () => {
     await flush();
 
     expect(create).toHaveBeenCalledWith({ title: 'Captain Varr', folder: 'npcs' });
-    expect(onSubmit).toHaveBeenCalledWith(createdResult('Captain Varr', 'npcs').note);
+    expect(onSubmit).toHaveBeenCalledWith(createdNote('Captain Varr', 'npcs'));
   });
 
   it('the dialog shows the initial folder as chosen', () => {
@@ -287,7 +288,7 @@ describe('NewNoteDialog', () => {
 
     expect(create).toHaveBeenCalledTimes(2);
     expect(create).toHaveBeenNthCalledWith(2, { title: 'Bob 2', folder: 'npcs' });
-    expect(onSubmit).toHaveBeenCalledWith(createdResult('Bob 2', 'npcs').note);
+    expect(onSubmit).toHaveBeenCalledWith(createdNote('Bob 2', 'npcs'));
     expect(container.querySelector('.new-note-conflict')).toBeNull();
   });
 

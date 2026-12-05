@@ -22,7 +22,6 @@ export interface NowMarkerLayout {
 export function computeNowMarkerLayout(
   view: ViewState,
   size: ViewportSize,
-  inGameNow: string,
   inGameNowSeconds: number,
 ): NowMarkerLayout | null {
   if (size.width === 0 || size.height === 0) return null;
@@ -32,7 +31,6 @@ export function computeNowMarkerLayout(
 
   const axisY = Math.floor(size.height * 0.8);
   const cal = CalendarProvider.get();
-  // Prefer the pre-computed seconds; fall back to parsing the ISO string.
   const date = cal.fromEpochSeconds(inGameNowSeconds);
   const [dayMonth, year, time] = formatNowMarker(date);
 
@@ -49,7 +47,6 @@ export function computeNowMarkerLayout(
 interface NowMarkerProps {
   view: ViewState;
   size: ViewportSize;
-  inGameNow: string;
   inGameNowSeconds: number;
   onContextMenu?: (e: MouseEvent<HTMLDivElement>) => void;
 }
@@ -57,11 +54,10 @@ interface NowMarkerProps {
 export function NowMarker({
   view,
   size,
-  inGameNow,
   inGameNowSeconds,
   onContextMenu,
 }: NowMarkerProps): ReactElement | null {
-  const layout = computeNowMarkerLayout(view, size, inGameNow, inGameNowSeconds);
+  const layout = computeNowMarkerLayout(view, size, inGameNowSeconds);
   if (layout === null) return null;
 
   return (

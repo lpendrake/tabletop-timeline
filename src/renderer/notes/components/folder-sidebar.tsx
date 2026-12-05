@@ -4,6 +4,7 @@ import {
   tabKey,
   isFileKind,
   NOTE_DRAG_MIME,
+  type FileKind,
   type FileState,
   type NoteEntry,
   type OpenTab,
@@ -25,7 +26,7 @@ interface NoteDragPayload {
   displayName: string;
   /** Present for file nodes — used by the editor drop handler to insert a wiki-link. */
   id?: string;
-  fileKind?: 'note' | 'asset' | 'unsupported';
+  fileKind?: FileKind;
 }
 
 interface CreatingCtx {
@@ -61,7 +62,7 @@ interface FolderSidebarProps {
 
   // Handlers
   onToggleFolder: (folderPath: string, topFolder: string) => Promise<void>;
-  onOpenFile: (folder: string, path: string, fileKind?: 'note' | 'asset') => void;
+  onOpenFile: (folder: string, path: string, fileKind?: FileKind) => void;
   onMove: (srcFolder: string, srcPath: string, destFolder: string, destSubdir?: string) => void;
   onCreateFolder: (name: string) => Promise<void>;
   onRenameFolder: (oldName: string, newName: string) => Promise<void>;

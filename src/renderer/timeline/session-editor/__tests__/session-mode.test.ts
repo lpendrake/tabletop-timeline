@@ -213,9 +213,10 @@ describe('clampWholeDragDelta', () => {
 
   it('clamps to the nearest neighbor when sessions exist on both sides', () => {
     // SESSION_C sits between A and B; moving it far right → stops at B_START
-    const sessionC = makeSession('c', '4725-01-01T03:30:00', '4725-01-01T03:45:00');
-    const cStart = cal.toEpochSeconds(cal.tryParse(sessionC.inGameStart)!);
-    const cEnd = cal.toEpochSeconds(cal.tryParse(sessionC.inGameEnd)!);
+    const C_START = '4725-01-01T03:30:00';
+    const C_END = '4725-01-01T03:45:00';
+    const cStart = cal.toEpochSeconds(cal.tryParse(C_START)!);
+    const cEnd = cal.toEpochSeconds(cal.tryParse(C_END)!);
     // Moving right by 10000 s should be clamped to gap to SESSION_B
     const result = clampWholeDragDelta(cStart, cEnd, 10000, [SESSION_A, SESSION_B], 'c');
     expect(result).toBe(B_START_SECS - cEnd);
