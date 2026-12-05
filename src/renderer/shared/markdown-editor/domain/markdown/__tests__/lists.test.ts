@@ -123,11 +123,11 @@ describe('indentListItems', () => {
     expect(indent('[1. a\n2. b]')).toBe('1. a\n2. b');
   });
 
-  it('Non-list lines, code inside a list and quoted lists are left to normal indentation', () => {
+  it('Non-list lines, code inside a list and quoted code are left to normal indentation', () => {
     expect(indent('hello|')).toBeNull();
     expect(indent('1. a\n   continued|')).toBeNull();
     expect(indent('- a\n  ```\n  - b|\n  ```')).toBeNull();
-    expect(indent('> - a\n> - b|')).toBeNull();
+    expect(indent('> ```\n> - b|\n> ```')).toBeNull();
     expect(outdent('hello|')).toBeNull();
   });
 
@@ -371,10 +371,11 @@ describe('toggleBulletList and toggleOrderedList edge cases', () => {
     expect(toggleBulletList('foo\nbar\nbaz', 0, 4).text).toBe('- foo\nbar\nbaz');
   });
 
-  it('A click in code or a quote changes nothing and keeps the selection', () => {
+  it('A click in code changes nothing and keeps the selection', () => {
     const code = '```\ncode\n```';
     expect(toggleBulletList(code, 5, 5)).toEqual({ text: code, from: 5, to: 5 });
-    expect(toggleOrderedList('> quote', 3, 3)).toEqual({ text: '> quote', from: 3, to: 3 });
+    const quotedCode = '> ```\n> code\n> ```';
+    expect(toggleOrderedList(quotedCode, 10, 10)).toEqual({ text: quotedCode, from: 10, to: 10 });
   });
 
   it("Removing an item's marker keeps its own indented lines part of its text", () => {
@@ -497,15 +498,207 @@ describe('leaveList', () => {
     expect(left('- a\n- |\nfoo')).toBe('- a\n\n|\n\nfoo');
   });
 
-  it('Nested and non-empty items, a caret inside the marker, quoted items and non-list lines are left to the normal Enter', () => {
+  it('Nested and non-empty items, a caret inside the marker, and non-list lines are left to the normal Enter', () => {
     expect(left('1. a\n   1. |')).toBeNull();
     expect(left('- a|')).toBeNull();
     expect(left('- a\n- b|')).toBeNull();
     expect(left('1. a\n10|. ')).toBeNull();
     expect(left('1. a\n2|. ')).toBeNull();
-    expect(left('> - a\n> - |')).toBeNull();
+    expect(left('> - a\n> - b|')).toBeNull();
+    expect(left('> 1. a\n>    1. |')).toBeNull();
     expect(left('plain|')).toBeNull();
     expect(left('```\n- |\n```')).toBeNull();
     expect(left('- a\n- |\n  more')).toBeNull();
+  });
+});
+
+describe('Lists inside quotes', () => {
+  /** `marked` with every line in a quote: `prefix` before each line's text, and the bare marker on blank lines. */
+  const quoted = (marked: string, prefix = '> ') =>
+    marked
+      .split('\n')
+      .map((row) => (row === '' ? prefix.trimEnd() : prefix + row))
+      .join('\n');
+
+  /** Runs `check` on `marked` bare and in one and two levels of quote: the result must be the bare one with the prefix. */
+  function sameInQuotes(marked: string, check: (m: string) => string | null) {
+    const bare = check(marked);
+    expect(bare).not.toBeNull();
+    for (const prefix of ['> ', '> > ']) {
+      expect(check(quoted(marked, prefix))).toBe(quoted(bare!, prefix));
+    }
+  }
+
+  /** Runs `leaveList` on `marked` (caret `|`); returns the result with the caret marked again, or null. */
+  function left(marked: string): string | null {
+    const from = marked.indexOf('|');
+    const text = marked.replace('|', '');
+    const result = leaveList(text, from);
+    return result && result.text.slice(0, result.caret) + '|' + result.text.slice(result.caret);
+  }
+
+  it('Tab nests a quoted list item under the item above, after the quote marker', () => {
+    expect(indent('> 1. a\n> 2. b|')).toBe('> 1. a\n>    1. b');
+    expect(indent('> - a\n> - b|')).toBe('> - a\n>   - b');
+    expect(indent('> 1. a\n> 2. b|\n> 3. c')).toBe('> 1. a\n>    1. b\n> 2. c');
+    expect(indent('>1. a\n>2. b|')).toBe('>1. a\n>    1. b');
+  });
+
+  it('Shift+Tab moves a nested quoted item back out and numbers it after its parent', () => {
+    expect(outdent('> 1. a\n>    1. b|')).toBe('> 1. a\n> 2. b');
+    expect(outdent('> - a\n>   - b|')).toBe('> - a\n> - b');
+    expect(outdent('> 1. a\n>    1. b|\n>    2. c')).toBe('> 1. a\n> 2. b\n>    1. c');
+  });
+
+  it('Children and continuation lines of a quoted item keep their quote marker when it moves', () => {
+    const text = lines(
+      '> 1. a',
+      '> 2. b|',
+      '>    continued',
+      '>    - child',
+      '>    ```',
+      '>    code',
+      '>    ```',
+      '> 3. c',
+    );
+    const nested = lines(
+      '> 1. a',
+      '>    1. b',
+      '>       continued',
+      '>       - child',
+      '>       ```',
+      '>       code',
+      '>       ```',
+      '> 2. c',
+    );
+    expect(indent(text)).toBe(nested);
+    expect(outdent(nested.replace('1. b', '1. b|'))).toBe(
+      lines(
+        '> 1. a',
+        '> 2. b',
+        '>    continued',
+        '>    - child',
+        '>    ```',
+        '>    code',
+        '>    ```',
+        '> 3. c',
+      ),
+    );
+  });
+
+  it('Lists inside a quote inside a quote work the same', () => {
+    expect(indent('> > 1. a\n> > 2. b|')).toBe('> > 1. a\n> >    1. b');
+    expect(outdent('> > 1. a\n> >    1. b|')).toBe('> > 1. a\n> > 2. b');
+    expect(bullet('[> > a\n> > b]')).toBe('> > - a\n> > - b');
+    expect(left('> > 1. a\n> > 2. |')).toBe('> > 1. a\n> >\n> > |');
+    sameInQuotes('1. a\n2. b|\n   continued\n   - c\n3. d', (m) => indent(m));
+    sameInQuotes('1. a\n   1. b|\n      continued\n   2. c', (m) => outdent(m));
+  });
+
+  it('The bullet button turns quoted lines into a quoted list', () => {
+    expect(bullet('[> a\n> b]')).toBe('> - a\n> - b');
+    expect(numbered('[> a\n> b]')).toBe('> 1. a\n> 2. b');
+    expect(bullet('> a|')).toBe('> - a');
+    expect(bullet('[> a\n>\n> b]')).toBe('> - a\n>\n> - b');
+    expect(bullet('[> 1. a\n> b]')).toBe('> - a\n> - b');
+    expect(bullet('>|')).toBe('> - ');
+    expect(bullet('x\n[> a\n> b]\ny')).toBe('x\n> - a\n> - b\ny');
+  });
+
+  it("Removing a quoted item's marker lines it up under the item above, inside the quote", () => {
+    expect(bullet('[> - a\n> - b]')).toBe('> a\n> b');
+    expect(numbered('> 1. a\n> 2. |b\n> 3. c')).toBe('> 1. a\n>    b\n> 2. c');
+    expect(bullet('> 1. a\n>    - |b')).toBe('> 1. a\n>    b');
+    expect(numbered('> 1. a\n>    1. |b')).toBe('> 1. a\n>    b');
+    expect(bullet('> - a\n> - |')).toBe('> - a\n>');
+    sameInQuotes('- a\n  - x\n[- b\n- c]', (m) => toggled(toggleBulletList, m));
+  });
+
+  it('A removed quoted item does not line up under an item outside its quote', () => {
+    expect(bullet('- a\n> - |b')).toBe('- a\n> b');
+    expect(bullet('> - a\n\n- |b')).toBe('> - a\n\nb');
+  });
+
+  it('Numbering a quoted nested list restarts each level at 1', () => {
+    expect(numbered('[> - a\n>   - b\n>   - c\n> - d]')).toBe(
+      '> 1. a\n>    1. b\n>    2. c\n> 2. d',
+    );
+    sameInQuotes('[foo\n   bar\n   baz\nqux]', (m) => toggled(toggleOrderedList, m));
+    sameInQuotes('[a\n   b\n      c\n   d\ne]', (m) => toggled(toggleOrderedList, m));
+  });
+
+  it('Enter on an empty quoted item leaves the list with an empty quote line, staying in the quote', () => {
+    expect(left('> 1. a\n> 2. |')).toBe('> 1. a\n>\n> |');
+    expect(left('> - a\n> - |')).toBe('> - a\n>\n> |');
+    expect(left('> - a\n> - [ ] |')).toBe('> - a\n>\n> |');
+    expect(left('> 1. a\n> 2. |\n> 3. c')).toBe('> 1. a\n>\n> |\n>\n> 2. c');
+    expect(left('> 1. |\n> 2. b')).toBe('> |\n>\n> 1. b');
+    expect(left('> - |')).toBe('> |');
+    expect(left('> 1. a\n>\n> 2. |')).toBe('> 1. a\n>\n> |');
+    expect(left('> - a\n> - |\nfoo')).toBe('> - a\n>\n> |\n>\nfoo');
+    expect(left('> > - a\n> > - |\n> b')).toBe('> > - a\n> >\n> > |\n> >\n> b');
+  });
+
+  it('A list item whose content is a quote is left to the normal keys', () => {
+    expect(bullet('- > a|')).toBe('> a');
+    expect(numbered('- > a|')).toBe('1. > a');
+    expect(numbered('[- > a\n  > b]')).toBe('1. > a\n   > b');
+    expect(bullet('> - a\n>   > q|')).toBe('> - a\n>   > q');
+    expect(left('- > |')).toBeNull();
+    expect(left('- a\n- > |')).toBeNull();
+    expect(indent('- a\n- > b|')).toBe('- a\n  - > b');
+  });
+
+  it('Quoted lines a quote absorbs without their own marker are left unchanged', () => {
+    expect(indent('> 1. a\n> 2. b|\nlazy')).toBe('> 1. a\n>    1. b\nlazy');
+    expect(outdent('> 1. a\n>    1. b|\nlazy')).toBe('> 1. a\n> 2. b\nlazy');
+    expect(bullet('[> a\nb]')).toBe('> - a\nb');
+    expect(numbered('[> - a\n> - b\nlazy]')).toBe('> 1. a\n> 2. b\nlazy');
+    expect(bullet('[> - a\n> - b\nlazy]')).toBe('> a\n> b\nlazy');
+  });
+});
+
+describe('Lists inside quotes: quotes in items, underlines and prefix styles', () => {
+  it('A quote inside a quoted item moves with the item', () => {
+    expect(indent('> 1. a\n> 2. b|\n>    > q\n>    > r')).toBe(
+      '> 1. a\n>    1. b\n>       > q\n>       > r',
+    );
+    expect(outdent('> 1. a\n>    1. b|\n>       > q\n>       > r')).toBe(
+      '> 1. a\n> 2. b\n>    > q\n>    > r',
+    );
+    expect(indent('> - x\n> - > a|\n>   > b')).toBe('> - x\n>   - > a\n>     > b');
+    const nine = Array.from({ length: 9 }, (_, i) => `> ${i + 1}. x`).join('\n');
+    expect(numbered(`${nine}\n> - |a\n>   > q\n>   > r`)).toBe(
+      `${nine}\n> 10. a\n>     > q\n>     > r`,
+    );
+  });
+
+  it('A setext underline in a quoted item moves with its text', () => {
+    expect(indent('> 1. a\n> 2. b|\n>    text\n>    ---')).toBe(
+      '> 1. a\n>    1. b\n>       text\n>       ---',
+    );
+    expect(outdent('> 1. a\n>    1. b|\n>       text\n>       ===')).toBe(
+      '> 1. a\n> 2. b\n>    text\n>    ===',
+    );
+    expect(numbered('> - |a\n>   text\n>   ---')).toBe('> 1. a\n>    text\n>    ---');
+  });
+
+  it('A quote marker with no space after it, or indented on one line, still nests', () => {
+    expect(indent('>1. a\n>2. b|')).toBe('>1. a\n>    1. b');
+    expect(outdent('>1. a\n>    1. b|')).toBe('>1. a\n> 2. b');
+    expect(indent('> 1. a\n  > 2. b|')).toBe('> 1. a\n  >    1. b');
+    expect(bullet('[>a\n>b]')).toBe('> - a\n> - b');
+  });
+
+  it('A bare marker under plain text is left alone by the buttons, and one under a list item is replaced, quoted or not', () => {
+    expect(bullet('foo\n[- ]')).toBe('foo\n- ');
+    expect(bullet('> foo\n> [- ]')).toBe('> foo\n> - ');
+    expect(bullet('foo\n[1. ]')).toBe('foo\n1. ');
+    expect(bullet('[foo\n- ]')).toBe('- foo\n- ');
+    expect(numbered('> foo\n> [- ]')).toBe('> foo\n> - ');
+    expect(numbered('[foo\n- ]')).toBe('1. foo\n2. ');
+    expect(bullet('[foo\n1. ]')).toBe('- foo\n- ');
+    expect(numbered('1. a\n- |')).toBe('1. a\n2. ');
+    expect(numbered('[> foo\n> - ]')).toBe('> 1. foo\n> 2. ');
   });
 });

@@ -10,8 +10,8 @@
  *      when no list item is selected or the editor is read-only so the next
  *      Tab binding can run. `leaveListCommand` likewise returns false when
  *      the editor is read-only, the selection is not a single caret, or the
- *      caret is not on an empty top-level list item, so lang-markdown's Enter
- *      runs.
+ *      caret is not on an empty top-level list item (one inside a `>` quote
+ *      counts), so lang-markdown's Enter runs.
  *
  * `formattingKeymap` is an Extension ready to drop into MarkdownEditor's base
  * extensions. The FormatToolbar calls the same Command functions directly

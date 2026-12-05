@@ -17,6 +17,14 @@
  * every line that doesn't depend on another in one round, and repeat for the
  * rest. Between steps the text is re-parsed incrementally, reusing the previous
  * tree's fragments.
+ *
+ * Lists inside `>` quotes work like any other: columns, "top-level" and the
+ * text column are measured after the line's quote prefix and the one space
+ * after it, as CommonMark does (see `quotePrefix`), and every rewritten line
+ * keeps its prefix bytes. A line the quote absorbs without a `>` of its own (a
+ * lazy line) is left as it is, and so is a list item whose own content is a
+ * quote (`- > a`). On text with no `>` everything works as it did before
+ * quotes were handled.
  */
 
 import { markdownLanguage } from '@codemirror/lang-markdown';
@@ -36,14 +44,62 @@ const TAB_SIZE = 4;
 /** The number of spaces and tabs at the start of `text`, such as the gap after a marker. */
 const leadingSpaces = (text: string): number => /^[ \t]*/.exec(text)![0].length;
 
-/** Where the content of `line` starts: after its indentation. */
-const contentStart = (line: string): number => leadingSpaces(line);
+/**
+ * Where the content of line `i` starts: after its quote prefix and the
+ * indentation that follows it.
+ */
+function contentStart(lines: Lines, i: number): number {
+  const end = quotePrefix(lines, i).end;
+  return end + leadingSpaces(lines.old[i].slice(end));
+}
 
-/** Whether `text` has nothing but whitespace. */
-const isBlank = (text: string): boolean => text.trim() === '';
+/** Whether line `i` has nothing but its quote prefix and whitespace. */
+const isBlank = (lines: Lines, i: number): boolean =>
+  lines.old[i].slice(quotePrefix(lines, i).end).trim() === '';
 
-/** The start of `line` with its content at column `col`: its indentation, without any prefix. */
-const indentation = (_line: string, col: number): string => ' '.repeat(col);
+/**
+ * Where a line's columns start counting: after its quote prefix (ending at
+ * `end`) and the one space or tab that belongs to it, as CommonMark does. Lines
+ * with no quote prefix count from their start.
+ */
+const afterPrefix = (line: string, end: number): number =>
+  end > 0 && /[ \t]/.test(line[end] ?? '') ? end + 1 : end;
+
+/** The column of offset `at` in `line`, counted from `base`. */
+const columnFrom = (line: string, base: number, at: number): number =>
+  countColumn(line, TAB_SIZE, at) - countColumn(line, TAB_SIZE, base);
+
+/** The column of offset `at` in line `i`, counted from where its quote prefix ends. */
+function columnOf(lines: Lines, i: number, at: number): number {
+  const line = lines.old[i];
+  return columnFrom(line, afterPrefix(line, quotePrefix(lines, i).end), at);
+}
+
+/**
+ * The start of line `i` with its content at column `col` (counted after its
+ * quote prefix): the prefix as it is, the space that belongs to it, then the
+ * spaces that reach `col`.
+ */
+function indentation(lines: Lines, i: number, col: number): string {
+  return indentAfter(lines.old[i], quotePrefix(lines, i).end, col);
+}
+
+/** `indentation` for a line whose quote prefix ends at `end`. */
+function indentAfter(line: string, end: number, col: number): string {
+  if (end === 0) return ' '.repeat(col);
+  const gap = afterPrefix(line, end) > end ? line[end] : ' ';
+  return line.slice(0, end) + gap + ' '.repeat(col);
+}
+
+/** Line `i` with only its quote prefix: the blank line of its quote. */
+const blankLine = (lines: Lines, i: number): string =>
+  lines.old[i].slice(0, quotePrefix(lines, i).end);
+
+/** Whether line `i` is a lazy line: in a quote without a `>` for it, so text the quote merely continues. */
+const isLazy = (lines: Lines, i: number): boolean => {
+  const { marks, outer } = quotePrefix(lines, i);
+  return marks < outer;
+};
 
 /** The offset where line `n` (zero-based) of `lines`, joined with newlines, starts. */
 function lineOffset(lines: readonly string[], n: number): number {
@@ -62,7 +118,11 @@ interface ItemInfo {
   /** Character offsets of the marker within its line. */
   markStart: number;
   markEnd: number;
+  /** Columns, counted after the line's quote prefix: the marker's start, its end, and the text's start. */
   markerCol: number;
+  endCol: number;
+  /** Where the marker line's quote prefix ends. */
+  prefixEnd: number;
   textCol: number;
   marker: Marker;
 }
@@ -88,18 +148,27 @@ function parseMarker(text: string): Marker {
 }
 
 /** Column of an item's text: the first non-space after the marker, or one past it when empty or code-indented. */
-function textColumn(line: string, markEnd: number): number {
+function textColumn(line: string, base: number, markEnd: number): number {
   const rest = line.slice(markEnd);
-  const endCol = countColumn(line, TAB_SIZE, markEnd);
+  const endCol = columnFrom(line, base, markEnd);
   const spaces = leadingSpaces(rest);
   if (spaces === rest.length) return endCol + 1;
-  const textCol = countColumn(line, TAB_SIZE, markEnd + spaces);
+  const textCol = columnFrom(line, base, markEnd + spaces);
   return textCol - endCol >= 5 ? endCol + 1 : textCol;
 }
 
-function describe(item: SyntaxNode, doc: Text): ItemInfo {
+function describe(item: SyntaxNode, lines: Lines): ItemInfo {
+  const { doc } = lines;
   const mark = item.getChild('ListMark')!;
   const line = doc.lineAt(mark.from);
+  // A marker line's `>`s all come before its marker, and are as many as the quotes around the item.
+  let prefixEnd = 0;
+  for (let n = outerQuotes(item); n > 0; n--) {
+    QUOTE_MARK.lastIndex = prefixEnd;
+    if (!QUOTE_MARK.exec(line.text) || QUOTE_MARK.lastIndex > mark.from - line.from) break;
+    prefixEnd = QUOTE_MARK.lastIndex;
+  }
+  const base = afterPrefix(line.text, prefixEnd);
   const markStart = mark.from - line.from;
   const markEnd = mark.to - line.from;
   // A ListItem normally ends at its last character; stay on that line if it ends at a line start.
@@ -110,8 +179,10 @@ function describe(item: SyntaxNode, doc: Text): ItemInfo {
     endLine: Math.max(endLine, line.number - 1),
     markStart,
     markEnd,
-    markerCol: countColumn(line.text, TAB_SIZE, markStart),
-    textCol: textColumn(line.text, markEnd),
+    markerCol: columnFrom(line.text, base, markStart),
+    endCol: columnFrom(line.text, base, markEnd),
+    prefixEnd,
+    textCol: textColumn(line.text, base, markEnd),
     marker: parseMarker(line.text.slice(markStart, markEnd)),
   };
 }
@@ -125,12 +196,26 @@ const listItemSiblings = (item: SyntaxNode, direction: 'prev' | 'next'): SyntaxN
   return siblings;
 };
 
+/** The last child of `node`, not counting the quote markers a quoted line leaves between blocks. */
+function lastChild(node: SyntaxNode): SyntaxNode | null {
+  let child = node.lastChild;
+  while (child?.name === 'QuoteMark') child = child.prevSibling;
+  return child;
+}
+
+/** The sibling before `node`, not counting quote markers. */
+function previousNode(node: SyntaxNode): SyntaxNode | null {
+  let prev = node.prevSibling;
+  while (prev?.name === 'QuoteMark') prev = prev.prevSibling;
+  return prev;
+}
+
 /** The item an indented item nests under: the one above it, or the last of a list directly above its own. */
 function previousSibling(item: SyntaxNode): SyntaxNode | null {
   const prev = listItemSiblings(item, 'prev')[0];
   if (prev) return prev;
-  const above = item.parent?.prevSibling ?? null;
-  return isList(above) ? above.lastChild : null;
+  const above = item.parent ? previousNode(item.parent) : null;
+  return isList(above) ? lastChild(above) : null;
 }
 
 // ---- Line editing --------------------------------------------------------
@@ -141,16 +226,98 @@ interface Lines {
   /** The lines being produced. */
   readonly out: string[];
   readonly doc: Text;
+  /** The tree the lines parse to. */
+  readonly tree: Tree;
+  /** Whether any line has a `>`: without one, no line has a quote prefix. */
+  readonly quoted: boolean;
+  /** `quotePrefix` of each line, once asked for. */
+  readonly prefixes: (QuotePrefix | undefined)[];
+}
+
+/** The quote prefix of a line: the `>`s (and the spaces between them) before its content. */
+interface QuotePrefix {
+  /** Offset where the prefix ends: after its last `>`, 0 when the line has none. */
+  end: number;
+  /** How many `>`s it has. */
+  marks: number;
+  /** How many quotes of the document itself surround the line; more than `marks` for a lazy line. */
+  outer: number;
+}
+
+const NO_PREFIX: QuotePrefix = { end: 0, marks: 0, outer: 0 };
+
+/** One quote marker in a line's text: up to 3 spaces, then `>`. */
+const QUOTE_MARK = / {0,3}>/y;
+
+/**
+ * How many of the quotes around `node` are quotes of the document itself, not
+ * quotes inside a list item (`- > a`): lists in those are left to the normal
+ * keys, and so are their lines.
+ */
+function outerQuotes(node: SyntaxNode): number {
+  let count = 0;
+  for (const up of ancestorsOrSelf(node)) {
+    if (up.name === 'ListItem') count = 0;
+    else if (up.name === 'Blockquote') count++;
+  }
+  return count;
+}
+
+/**
+ * The quote prefix of line `i`: its first `>`s, as many as the quotes of the
+ * document around it (a lazy line has fewer). Lezer puts every `QuoteMark` of a
+ * continuation line in the innermost block, so the quotes are counted from the
+ * last mark's ancestors. It reports none on a setext underline (`> ---`); there
+ * the `>`s are read from the text. The result is kept for the parse.
+ */
+function quotePrefix(lines: Lines, i: number): QuotePrefix {
+  const known = lines.prefixes[i];
+  if (known) return known;
+  let prefix = NO_PREFIX;
+  if (lines.quoted) {
+    const text = lines.old[i];
+    const { from, to } = lines.doc.line(i + 1);
+    const ends: number[] = [];
+    let last: SyntaxNode | null = null;
+    if (text.includes('>')) {
+      lines.tree.iterate({
+        from,
+        to,
+        enter: (ref) => {
+          if (ref.name !== 'QuoteMark') return undefined;
+          if (ref.from >= from && ref.to <= to) {
+            ends.push(ref.to - from);
+            last = ref.node;
+          }
+          return false;
+        },
+      });
+    }
+    const outer = outerQuotes(last ?? lines.tree.resolveInner(from, 1));
+    for (let pos = ends[ends.length - 1] ?? 0; ends.length < outer; ) {
+      QUOTE_MARK.lastIndex = pos;
+      if (!QUOTE_MARK.exec(text)) break;
+      pos = QUOTE_MARK.lastIndex;
+      ends.push(pos);
+    }
+    const marks = Math.min(ends.length, outer);
+    prefix = { end: marks > 0 ? ends[marks - 1] : 0, marks, outer };
+  }
+  lines.prefixes[i] = prefix;
+  return prefix;
 }
 
 /**
  * Adds or removes `delta` columns on the non-blank lines `from..to` of an item
  * whose text started at column `textCol`. Only the whitespace up to that column
- * (the part that sets the nesting) is rewritten, as spaces; anything after it,
- * such as a tab inside a code block, is kept byte for byte. Lines indented less
- * than `textCol` are lazy continuations of the item's paragraph: they follow it
+ * (the part that sets the nesting) is rewritten, as spaces, after the line's
+ * quote prefix, which is kept and never cut into; anything after it, such as a
+ * tab inside a code block, is kept byte for byte. Lines indented less than
+ * `textCol` are lazy continuations of the item's paragraph: they follow it
  * only when `moveLazy` says the item changes nesting, so that they stay part of
- * its paragraph instead of turning into something else where it lands.
+ * its paragraph instead of turning into something else where it lands. Lines
+ * a quote absorbs without a `>` of their own never move. Columns are counted
+ * after each line's quote prefix.
  */
 function shiftLines(
   lines: Lines,
@@ -163,14 +330,14 @@ function shiftLines(
   if (delta === 0) return;
   for (let i = from; i <= to; i++) {
     const line = lines.old[i];
-    if (isBlank(line)) continue;
-    const indent = line.slice(0, contentStart(line));
-    if (!moveLazy && countColumn(indent, TAB_SIZE) < textCol) continue;
-    let end = 0;
-    while (end < indent.length && countColumn(indent.slice(0, end), TAB_SIZE) < textCol) end++;
-    const width = countColumn(indent.slice(0, end), TAB_SIZE);
+    if (isBlank(lines, i) || isLazy(lines, i)) continue;
+    const indentEnd = contentStart(lines, i);
+    if (!moveLazy && columnOf(lines, i, indentEnd) < textCol) continue;
+    let end = afterPrefix(line, quotePrefix(lines, i).end);
+    while (end < indentEnd && columnOf(lines, i, end) < textCol) end++;
+    const width = columnOf(lines, i, end);
     const newWidth = Math.max(0, width + delta);
-    if (newWidth !== width) lines.out[i] = indentation(line, newWidth) + line.slice(end);
+    if (newWidth !== width) lines.out[i] = indentation(lines, i, newWidth) + line.slice(end);
   }
 }
 
@@ -180,11 +347,16 @@ function shiftLines(
  */
 function relocate(lines: Lines, item: ItemInfo, col: number, marker: Marker): number {
   const line = lines.old[item.line];
-  const prefix = col === item.markerCol ? line.slice(0, item.markStart) : indentation(line, col);
+  const prefix =
+    col === item.markerCol ? line.slice(0, item.markStart) : indentAfter(line, item.prefixEnd, col);
   const text = markerText(marker);
   const newLine = prefix + text + line.slice(item.markEnd);
   lines.out[item.line] = newLine;
-  const textCol = textColumn(newLine, prefix.length + text.length);
+  const textCol = textColumn(
+    newLine,
+    afterPrefix(newLine, item.prefixEnd),
+    prefix.length + text.length,
+  );
   const delta = textCol - item.textCol;
   shiftLines(lines, item.line + 1, item.endLine, delta, item.textCol, col !== item.markerCol);
   return textCol;
@@ -227,7 +399,7 @@ function countOn(
   let moved = false;
   let { counting, forced, oldNumber, number } = start;
   for (const item of items) {
-    const info = describe(item, lines.doc);
+    const info = describe(item, lines);
     const change = changeOf(info);
     let next = info.marker.number;
     if (change === 'numbered') {
@@ -274,8 +446,7 @@ function renumberAfter(lines: Lines, item: SyntaxNode, oldBase: number, newBase:
 
 interface Parsed {
   lines: Lines;
-  tree: Tree;
-  /** Fragments of `tree`, for parsing the next version of the text incrementally. */
+  /** Fragments of `lines.tree`, for parsing the next version of the text incrementally. */
   fragments: readonly TreeFragment[];
 }
 
@@ -303,13 +474,14 @@ const blockParser = (markdownLanguage.parser as MarkdownParser).configure({
   ],
 });
 
-function makeLines(old: readonly string[]): Lines {
-  return { old, out: old.slice(), doc: Text.of(old.slice()) };
+function makeLines(old: readonly string[], tree: Tree, quoted: boolean): Lines {
+  return { old, out: old.slice(), doc: Text.of(old.slice()), tree, quoted, prefixes: [] };
 }
 
 function parse(text: string): Parsed {
   const tree = blockParser.parse(text);
-  return { lines: makeLines(text.split('\n')), tree, fragments: TreeFragment.addTree(tree) };
+  const lines = makeLines(text.split('\n'), tree, text.includes('>'));
+  return { lines, fragments: TreeFragment.addTree(tree) };
 }
 
 /**
@@ -330,13 +502,20 @@ function reparse(previous: Parsed, out: readonly string[]): Parsed {
   const change = { fromA, toA: doc.line(last + 1).to, fromB: fromA, toB };
   const fragments = TreeFragment.applyChanges(previous.fragments, [change]);
   const tree = blockParser.parse(out.join('\n'), fragments);
-  return { lines: makeLines(out), tree, fragments: TreeFragment.addTree(tree, fragments) };
+  // The edits never add a `>`, so text without one stays without.
+  return {
+    lines: makeLines(out, tree, previous.lines.quoted),
+    fragments: TreeFragment.addTree(tree, fragments),
+  };
 }
 
 /** The innermost syntax node at the first non-space character of `line`. */
 function nodeOnLine(parsed: Parsed, line: number): SyntaxNode {
-  const { old, doc } = parsed.lines;
-  return parsed.tree.resolveInner(doc.line(line + 1).from + contentStart(old[line]), 1);
+  const { doc } = parsed.lines;
+  return parsed.lines.tree.resolveInner(
+    doc.line(line + 1).from + contentStart(parsed.lines, line),
+    1,
+  );
 }
 
 const markerLine = (item: SyntaxNode, doc: Text): number => doc.lineAt(item.from).number - 1;
@@ -355,22 +534,23 @@ function indentOne(parsed: Parsed, line: number): Parsed {
   const prev = item && previousSibling(item);
   if (!item || !prev) return parsed;
   const { lines } = parsed;
-  const info = describe(item, lines.doc);
+  const info = describe(item, lines);
 
-  const joined = isList(prev.lastChild) ? prev.lastChild.lastChild : null;
+  const prevLast = lastChild(prev);
+  const joined = isList(prevLast) ? lastChild(prevLast) : null;
   if (joined) {
-    const last = describe(joined, lines.doc);
+    const last = describe(joined, lines);
     const marker = last.marker.ordered
       ? { ...last.marker, number: last.marker.number + 1 }
       : last.marker;
     relocate(lines, info, last.markerCol, marker);
   } else {
     const marker = info.marker.ordered ? { ...info.marker, number: 1 } : info.marker;
-    relocate(lines, info, describe(prev, lines.doc).textCol, marker);
+    relocate(lines, info, describe(prev, lines).textCol, marker);
   }
 
   const before = listItemSiblings(item, 'prev')[0];
-  const newBase = before ? describe(before, lines.doc).marker.number : info.marker.number - 1;
+  const newBase = before ? describe(before, lines).marker.number : info.marker.number - 1;
   renumberAfter(lines, item, info.marker.number, newBase);
   return reparse(parsed, lines.out);
 }
@@ -381,8 +561,8 @@ function outdentOne(parsed: Parsed, line: number): Parsed {
   const parent = list?.parent;
   if (!item || !list || !isList(list) || parent?.name !== 'ListItem') return parsed;
   const { lines } = parsed;
-  const info = describe(item, lines.doc);
-  const parentInfo = describe(parent, lines.doc);
+  const info = describe(item, lines);
+  const parentInfo = describe(parent, lines);
 
   const marker: Marker = parentInfo.marker.ordered
     ? { ...parentInfo.marker, number: parentInfo.marker.number + 1 }
@@ -392,12 +572,13 @@ function outdentOne(parsed: Parsed, line: number): Parsed {
 
   // The items below become children of the moved item.
   const rest = listItemSiblings(item, 'next');
-  const existing = isList(item.lastChild) ? item.lastChild.lastChild : null;
-  const joined = existing ? describe(existing, lines.doc) : null;
+  const itemLast = lastChild(item);
+  const existing = isList(itemLast) ? lastChild(itemLast) : null;
+  const joined = existing ? describe(existing, lines) : null;
   let col = textCol;
   if (joined) col = Math.max(0, joined.markerCol + delta);
   rest.forEach((next, i) => {
-    const nextInfo = describe(next, lines.doc);
+    const nextInfo = describe(next, lines);
     let childMarker = nextInfo.marker;
     if (joined) {
       childMarker = joined.marker.ordered
@@ -423,9 +604,10 @@ function linesOfRange(doc: Text, { from, to }: TextRange): { first: number; last
   return { first: first.number - 1, last: end - 1 };
 }
 
-/** Marker lines of the top-most list items the ranges touch, ignoring quoted lists. */
+/** Marker lines of the top-most list items the ranges touch. */
 function targetLines(parsed: Parsed, ranges: readonly TextRange[]): number[] {
-  const { doc } = parsed.lines;
+  const { lines } = parsed;
+  const { doc } = lines;
   const touched = new Set<number>();
   for (const range of ranges) {
     const { first, last } = linesOfRange(doc, range);
@@ -433,16 +615,16 @@ function targetLines(parsed: Parsed, ranges: readonly TextRange[]): number[] {
   }
 
   const targets: SyntaxNode[] = [];
-  parsed.tree.iterate({
+  lines.tree.iterate({
     enter: (ref) => {
-      if (ref.name === 'Blockquote') return false;
       if (ref.name !== 'ListItem') return undefined;
       const mark = ref.node.getChild('ListMark');
       const line = mark && doc.lineAt(mark.from);
+      // The marker is first on its line: only its quote prefix and spaces come before it.
       if (
         line &&
         touched.has(line.number - 1) &&
-        isBlank(line.text.slice(0, mark.from - line.from))
+        mark.from - line.from === contentStart(lines, line.number - 1)
       ) {
         targets.push(ref.node);
       }
@@ -492,8 +674,8 @@ export function outdentListItems(text: string, ranges: readonly TextRange[]): st
 const BULLET: Marker = { ordered: false, number: 0, tail: '-' };
 const numberedMarker = (number: number): Marker => ({ ordered: true, number, tail: '.' });
 
-/** Lines a list toggle never touches: code, and quotes (which have their own markers). */
-const UNTOUCHED_BLOCKS = new Set(['FencedCode', 'CodeBlock', 'Blockquote']);
+/** Lines a list toggle never touches: code. */
+const UNTOUCHED_BLOCKS = new Set(['FencedCode', 'CodeBlock']);
 
 interface ToggleTarget {
   line: number;
@@ -504,30 +686,37 @@ interface ToggleTarget {
 
 /**
  * The lines `first..last` a list toggle acts on. Blank lines (unless one is the
- * only line selected, which starts a new item), lines in code or quotes, and
- * the indented text lines of a selected item (they move with it) are left out.
+ * only line selected, which starts a new item), lines in code, lines in a quote
+ * that is an item's content, lines a quote absorbs without a `>` of their own,
+ * and the indented text lines of a selected item (they move with it) are left
+ * out.
  */
 function toggleTargets(parsed: Parsed, first: number, last: number): ToggleTarget[] {
-  const { old, doc } = parsed.lines;
+  const { lines } = parsed;
+  const { doc } = lines;
   const targets: ToggleTarget[] = [];
   for (let line = first; line <= last; line++) {
-    if (isBlank(old[line]) && first !== last) continue;
+    if (isBlank(lines, line) && first !== last) continue;
     let item: SyntaxNode | null = null;
     let owner: SyntaxNode | null = null;
     let untouched = false;
-    for (let node: SyntaxNode | null = nodeOnLine(parsed, line); node; node = node.parent) {
+    let quotes = 0;
+    const at = nodeOnLine(parsed, line);
+    for (let node: SyntaxNode | null = at; node; node = node.parent) {
       if (UNTOUCHED_BLOCKS.has(node.name)) untouched = true;
+      else if (node.name === 'Blockquote') quotes++;
       else if (node.name === 'ListItem') {
         if (markerLine(node, doc) === line) item = node;
         else owner ??= node;
       }
     }
-    if (untouched) continue;
+    // A quote with a list item around it is that item's content.
+    if (untouched || isLazy(lines, line) || quotes > outerQuotes(at)) continue;
     if (!item && owner && markerLine(owner, doc) >= first) {
-      const indent = old[line].slice(0, contentStart(old[line]));
-      if (countColumn(indent, TAB_SIZE) >= describe(owner, doc).textCol) continue;
+      const indent = columnOf(lines, line, contentStart(lines, line));
+      if (indent >= describe(owner, lines).textCol) continue;
     }
-    targets.push({ line, item, info: item && describe(item, doc) });
+    targets.push({ line, item, info: item && describe(item, lines) });
   }
   return targets;
 }
@@ -554,7 +743,7 @@ function withoutMarker(line: string, info: ItemInfo): string {
   const spaces = leadingSpaces(rest);
   if (spaces === rest.length) return '';
   // Five or more spaces make the text an indented code block: only one belongs to the marker.
-  const oneSpace = info.textCol === countColumn(line, TAB_SIZE, info.markEnd) + 1;
+  const oneSpace = info.textCol === info.endCol + 1;
   return rest.slice(oneSpace ? 1 : spaces);
 }
 
@@ -568,17 +757,28 @@ function hasLinesPast(lines: Lines, item: SyntaxNode, info: ItemInfo, limit: num
   for (let list = item.firstChild; list; list = list.nextSibling) {
     for (let child = list.firstChild; child; child = child.nextSibling) {
       if (child.name !== 'ListItem') continue;
-      const end = describe(child, lines.doc).endLine;
+      const end = describe(child, lines).endLine;
       for (let i = markerLine(child, lines.doc) + 1; i <= end; i++) nested.add(i);
     }
   }
   for (let i = info.line + 1; i <= info.endLine; i++) {
-    const text = lines.old[i];
-    if (isBlank(text) || nested.has(i)) continue;
-    const column = countColumn(text.slice(0, contentStart(text)), TAB_SIZE);
+    if (isBlank(lines, i) || nested.has(i) || isLazy(lines, i)) continue;
+    const column = columnOf(lines, i, contentStart(lines, i));
     if (column >= info.textCol && column >= limit) return true;
   }
   return false;
+}
+
+/** Whether `node` is inside a list item. */
+function inListItem(node: SyntaxNode): boolean {
+  for (const up of ancestorsOrSelf(node)) if (up.name === 'ListItem') return true;
+  return false;
+}
+
+/** The start of the innermost quote `node` is in, or -1 when it is in none. */
+function quoteOf(node: SyntaxNode): number {
+  for (const up of ancestorsOrSelf(node)) if (up.name === 'Blockquote') return up.from;
+  return -1;
 }
 
 /** `node` and its ancestors, innermost first. */
@@ -589,40 +789,41 @@ function* ancestorsOrSelf(node: SyntaxNode): Generator<SyntaxNode> {
 /**
  * Takes the marker off each target item, like Backspace right after it: the
  * text stays on its line, lined up under the text of the item that owns the
- * line above (when that is a kept item), or at the indentation of the
- * outermost removed item when no kept item owns it. Numbered items below count
- * on.
+ * line above (when that is a kept item in the same quote), or at the
+ * indentation of the outermost removed item when no kept item owns it. Numbered
+ * items below count on.
  */
 function removeMarkers(parsed: Parsed, targets: readonly ItemTarget[]): string[] {
   const { lines } = parsed;
   const removed = new Set(targets.map((t) => t.line));
   // The kept item each removed line ends up under, if any.
   const owners = new Map<number, SyntaxNode | null>();
-  const ownerOf = (node: SyntaxNode): SyntaxNode | null => {
-    for (const up of ancestorsOrSelf(node)) if (up.name === 'Blockquote') return null;
+  const ownerOf = (node: SyntaxNode, quote: number): SyntaxNode | null => {
     for (const up of ancestorsOrSelf(node)) {
       if (up.name !== 'ListItem') continue;
       const line = markerLine(up, lines.doc);
-      return removed.has(line) ? (owners.get(line) ?? null) : up;
+      if (removed.has(line)) return owners.get(line) ?? null;
+      return quoteOf(up) === quote ? up : null;
     }
     return null;
   };
 
   for (const { line, item, info } of targets) {
     let above = line - 1;
-    while (above >= 0 && isBlank(lines.old[above])) above--;
-    const owner = above >= 0 ? ownerOf(nodeOnLine(parsed, above)) : null;
+    while (above >= 0 && isBlank(lines, above)) above--;
+    const owner = above >= 0 ? ownerOf(nodeOnLine(parsed, above), quoteOf(item)) : null;
     owners.set(line, owner);
 
     let col = info.markerCol;
     for (let up = item.parent; up; up = up.parent) {
       if (up.name !== 'ListItem') continue;
       if (!removed.has(markerLine(up, lines.doc))) break;
-      col = describe(up, lines.doc).markerCol;
+      col = describe(up, lines).markerCol;
     }
     const text = withoutMarker(lines.old[line], info);
-    const indent = owner ? describe(owner, lines.doc).textCol : col;
-    lines.out[line] = text === '' ? '' : indentation(lines.old[line], indent) + text;
+    const indent = owner ? describe(owner, lines).textCol : col;
+    lines.out[line] =
+      text === '' ? blankLine(lines, line) : indentation(lines, line, indent) + text;
     // The item's own lines move with its text when leaving them would put them
     // 4+ columns past it (code, or lazy text); nested items otherwise stay put.
     if (hasLinesPast(lines, item, info, indent + 4))
@@ -638,6 +839,13 @@ function removeMarkers(parsed: Parsed, targets: readonly ItemTarget[]): string[]
     countOn(lines, itemsOf(list), (i) => (removed.has(i.line) ? 'removed' : undefined), start);
   }
   return lines.out;
+}
+
+/** The first list item directly inside `list`. */
+function firstItem(list: SyntaxNode): SyntaxNode | null {
+  let node = list.firstChild;
+  while (node && node.name !== 'ListItem') node = node.nextSibling;
+  return node;
 }
 
 /** The list items directly inside `list`, in order. */
@@ -669,7 +877,7 @@ function outermostLines(parsed: Parsed, remaining: readonly number[], ordered: b
   for (const line of remaining) {
     const item = itemOnLine(parsed, line);
     isItem.set(line, item !== null);
-    const info = item && describe(item, lines.doc);
+    const info = item && describe(item, lines);
     if (info && info.marker.ordered !== ordered) spans.push(info);
   }
   const wave: number[] = [];
@@ -679,8 +887,8 @@ function outermostLines(parsed: Parsed, remaining: readonly number[], ordered: b
     if (
       !item &&
       wave.length > 0 &&
-      LOOKS_LIKE_ITEM.test(lines.old[line].slice(contentStart(lines.old[line]))) &&
-      !ITEM_MARKER_WITH_TEXT.test(lines.old[line].slice(contentStart(lines.old[line])))
+      LOOKS_LIKE_ITEM.test(lines.old[line].slice(contentStart(lines, line))) &&
+      !ITEM_MARKER_WITH_TEXT.test(lines.old[line].slice(contentStart(lines, line)))
     )
       continue;
     wave.push(line);
@@ -699,10 +907,13 @@ function placeMarkers(parsed: Parsed, wave: readonly number[], marker: Marker): 
   const placed = new Set<number>();
   for (const line of wave) {
     const item = itemOnLine(parsed, line);
-    const info = item && describe(item, lines.doc);
+    const info = item && describe(item, lines);
     if (info?.marker.ordered === marker.ordered) continue;
     if (info) relocate(lines, info, info.markerCol, marker);
-    else lines.out[line] = insertMarker(lines.out[line], markerText(marker));
+    else {
+      const above = line > 0 && inListItem(nodeOnLine(parsed, line - 1));
+      lines.out[line] = insertMarker(lines, line, markerText(marker), above);
+    }
     placed.add(line);
   }
   return placed;
@@ -711,14 +922,21 @@ function placeMarkers(parsed: Parsed, wave: readonly number[], marker: Marker): 
 /**
  * `line` with `marker` and a space put at the start of its content. Text that
  * already starts like a marker is paragraph text that merely looks like an
- * item, so the new marker takes its place; a bare marker stays, since a bare
- * `-` under a paragraph is a heading underline.
+ * item, so the new marker takes its place. A bare marker is replaced too when
+ * the line above is in a list item (it is a lazy line of it); otherwise it
+ * stays, since a bare `-` under a paragraph is a heading underline.
  */
-function insertMarker(line: string, marker: string): string {
-  const start = contentStart(line);
+function insertMarker(lines: Lines, i: number, marker: string, underItem: boolean): string {
+  const line = lines.out[i];
+  const prefixEnd = quotePrefix(lines, i).end;
+  const start = prefixEnd + leadingSpaces(line.slice(prefixEnd));
   const text = line.slice(start);
+  const bare = LOOKS_LIKE_ITEM.test(text) && !ITEM_MARKER_WITH_TEXT.test(text);
+  if (bare && !underItem) return line;
   const looksLike = ITEM_MARKER_WITH_TEXT.exec(text);
-  return `${line.slice(0, start)}${marker} ${looksLike ? text.slice(looksLike[0].length) : text}`;
+  const gap = prefixEnd > 0 && start === prefixEnd ? ' ' : '';
+  const rest = bare ? '' : looksLike ? text.slice(looksLike[0].length) : text;
+  return `${line.slice(0, start)}${gap}${marker} ${rest}`;
 }
 
 /**
@@ -754,7 +972,7 @@ function numberPlaced(
   const firstLinesByDepth = new Map<number, Set<number>>();
   for (const line of placed) {
     const list = itemOnLine(current, line)?.parent;
-    const first = list?.name === 'OrderedList' ? list.getChild('ListItem') : null;
+    const first = list?.name === 'OrderedList' ? firstItem(list) : null;
     if (!list || !first) continue;
     let depth = 0;
     for (let up = list.parent; up; up = up.parent) if (up.name === 'ListItem') depth++;
@@ -871,10 +1089,11 @@ function isSingleLine(parsed: Parsed, item: SyntaxNode, info: ItemInfo): boolean
  * What Enter does on an empty top-level list item whose marker line holds the
  * caret: the item's line becomes the empty caret line, with a blank line kept
  * between it and any text above and below, so that text typed there is a
- * paragraph of its own in any markdown renderer. Numbers below count on from
- * the item above. Returns the new text and caret, or null when the key is not
- * for this to handle (a nested, non-empty or multi-line item, a caret inside
- * the marker, a quoted item, or no item at all).
+ * paragraph of its own in any markdown renderer. In a quote the caret line
+ * keeps the quote prefix and the blank lines are the bare prefix. Numbers
+ * below count on from the item above. Returns the new text and caret, or null
+ * when the key is not for this to handle (a nested, non-empty or multi-line
+ * item, a caret inside the marker, or no item at all).
  */
 export function leaveList(text: string, pos: number): { text: string; caret: number } | null {
   const parsed = parse(text);
@@ -884,11 +1103,9 @@ export function leaveList(text: string, pos: number): { text: string; caret: num
   const item = itemOnLine(parsed, index);
   const list = item?.parent;
   if (!item || !list || !isList(list)) return null;
-  for (let up = list.parent; up; up = up.parent) {
-    if (up.name === 'ListItem' || up.name === 'Blockquote') return null;
-  }
+  for (let up = list.parent; up; up = up.parent) if (up.name === 'ListItem') return null;
 
-  const info = describe(item, doc);
+  const info = describe(item, parsed.lines);
   if (pos - caretLine.from < info.markEnd || !isSingleLine(parsed, item, info)) return null;
   if (!EMPTY_ITEM_REST.test(old[index].slice(info.markEnd))) return null;
 
@@ -899,11 +1116,11 @@ export function leaveList(text: string, pos: number): { text: string; caret: num
   }
 
   const out = lines.out.slice(0, index);
-  if (index > 0 && !isBlank(old[index - 1])) out.push('');
-  const newLine = indentation(old[index], 0);
+  if (index > 0 && !isBlank(lines, index - 1)) out.push(blankLine(lines, index));
+  const newLine = indentation(lines, index, 0);
   out.push(newLine);
   const caretIndex = out.length - 1;
-  if (index + 1 < old.length && !isBlank(old[index + 1])) out.push('');
+  if (index + 1 < old.length && !isBlank(lines, index + 1)) out.push(blankLine(lines, index));
   out.push(...lines.out.slice(index + 1));
   return { text: out.join('\n'), caret: lineOffset(out, caretIndex) + newLine.length };
 }

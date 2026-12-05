@@ -459,6 +459,27 @@ describe('MarkdownEditor list keys', () => {
     expect(doc(view)).toBe('- a\n\nNext paragraph');
   });
 
+  it('Tab on a quoted list item in the editor nests it', () => {
+    const view = mountList('> 1. a\n> 2. b');
+    expect(press(view, 'Tab')).toBe(true);
+    expect(doc(view)).toBe('> 1. a\n>    1. b');
+    expect(view.state.selection.main.head).toBe(doc(view).length);
+    press(view, 'Tab', true);
+    expect(doc(view)).toBe('> 1. a\n> 2. b');
+  });
+
+  it('Enter twice at the end of a quoted list leaves the list and stays in the quote', () => {
+    const view = mountList('');
+    type(view, '> 1. a');
+    press(view, 'Enter');
+    expect(doc(view)).toBe('> 1. a\n> 2. ');
+    press(view, 'Enter');
+    expect(doc(view)).toBe('> 1. a\n>\n> ');
+    expect(view.state.selection.main.head).toBe(doc(view).length);
+    type(view, 'Next paragraph');
+    expect(doc(view)).toBe('> 1. a\n>\n> Next paragraph');
+  });
+
   it('Enter at the end of an item in a tightly packed list never adds a blank line', () => {
     const view = mountList('- a\n- b');
     press(view, 'Enter');
