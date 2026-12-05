@@ -84,20 +84,26 @@ async function removeNoteLinkLine(): Promise<void> {
   await handle.page.keyboard.press('Backspace');
 }
 
+/** Vertical space between the tooltip and the note link; the tooltip is above or below it. */
+async function tooltipGap(): Promise<number> {
+  const [tip] = await handle.measure(tooltip());
+  const [link] = await handle.measure(noteLink());
+  const gapAbove = link.box.y - (tip.box.y + tip.box.height);
+  const gapBelow = tip.box.y - (link.box.y + link.box.height);
+  return Math.max(gapAbove, gapBelow);
+}
+
 test('hovering a link in a note shows its URL in a tooltip next to the link', async () => {
   await typeNoteLink();
   await noteLink().hover();
   await expect(tooltip()).toBeVisible();
-  const [tip] = await handle.measure(tooltip());
-  const [link] = await handle.measure(noteLink());
-  expect(tip.text).toContain(NOTE_LINK_URL);
-  expect(tip.text).toContain(HINT);
-  // The tooltip sits entirely above the link (or entirely below when there is no room above).
-  const gapAbove = link.box.y - (tip.box.y + tip.box.height);
-  const gapBelow = tip.box.y - (link.box.y + link.box.height);
-  const gap = Math.max(gapAbove, gapBelow);
-  expect(gap).toBeGreaterThanOrEqual(0);
-  expect(gap).toBeLessThanOrEqual(MAX_TOOLTIP_GAP);
+  const [tipText] = await handle.measure(tooltip());
+  expect(tipText.text).toContain(NOTE_LINK_URL);
+  expect(tipText.text).toContain(HINT);
+  // CodeMirror creates the tooltip off-screen and positions it on its next measure cycle, so wait
+  // for it to land.
+  await expect.poll(tooltipGap).toBeLessThanOrEqual(MAX_TOOLTIP_GAP);
+  expect(await tooltipGap()).toBeGreaterThanOrEqual(0);
   await handle.shot('tooltip-over-note-link');
   await handle.page.mouse.move(1, 1);
   await removeNoteLinkLine();
