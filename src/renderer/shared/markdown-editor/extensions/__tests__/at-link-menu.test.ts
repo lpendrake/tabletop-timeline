@@ -4,7 +4,7 @@ import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { wikiLinks } from '../wiki-links';
-import type { WikiLinkSuggestion } from '../wiki-link-insert';
+import type { WikiLinkSuggest, WikiLinkSuggestion } from '../wiki-link-insert';
 import { linkMenuItems } from '../at-link-menu';
 import { filterMenu } from '../../../context-menu/menu-search';
 import type { ContextMenuItem } from '../../../context-menu/types';
@@ -23,11 +23,9 @@ const ASSET: WikiLinkSuggestion = {
   assetPath: 'assets/map.png',
 };
 
-type Suggest = (query: string) => Promise<WikiLinkSuggestion[]>;
-
 function makeView(
   content: string,
-  suggest: Suggest = vi.fn().mockResolvedValue([NOTE, ASSET]),
+  suggest: WikiLinkSuggest = vi.fn().mockResolvedValue([NOTE, ASSET]),
   extra: Extension[] = [],
 ): EditorView {
   const state = EditorState.create({
@@ -47,8 +45,10 @@ function makeView(
 }
 
 function typeAt(view: EditorView, from: number, to = from): boolean {
+  // CodeMirror's default insert, used when no handler claims the input.
+  const insert = () => view.state.update({ changes: { from, to, insert: '@' } });
   for (const handler of view.state.facet(EditorView.inputHandler)) {
-    if (handler(view, from, to, '@', () => false)) return true;
+    if (handler(view, from, to, '@', insert)) return true;
   }
   return false;
 }

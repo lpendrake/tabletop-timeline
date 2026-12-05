@@ -40,7 +40,11 @@ export function useConfirm(): ConfirmContextValue {
   return ctx;
 }
 
-export function ConfirmDialogProvider({ children }: { children: React.ReactNode }): JSX.Element {
+export function ConfirmDialogProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}): React.JSX.Element {
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const resolverRef = useRef<((value: boolean) => void) | null>(null);
 

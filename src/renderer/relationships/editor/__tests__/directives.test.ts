@@ -1330,7 +1330,7 @@ describe('undated Set conflicts', () => {
     const view = makeView(`${repSet('c3d4', 'a1b2', '-10')}\n${UNKNOWN_OPTION}`, {
       config: { place: 'note' },
     });
-    const flagged = [...view.dom.querySelectorAll('.cm-directive-error')];
+    const flagged = [...view.dom.querySelectorAll<HTMLElement>('.cm-directive-error')];
     // Only the unknown-option directive is invalid; the lone Set has no conflict.
     expect(flagged).toHaveLength(1);
     expect(flagged[0].title).not.toMatch(/Only one note may set this relationship/);

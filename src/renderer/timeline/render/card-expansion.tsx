@@ -19,8 +19,8 @@ interface CardExpansionProps {
   size: PreviewSize;
   centerX: number;
   onSizeChange: (s: PreviewSize) => void;
-  /** Called with a boolean indicating whether a resize drag is in progress */
-  onResizeDragChange: (active: boolean) => void;
+  /** Called with a boolean indicating whether a resize drag is in progress; omitted in session mode */
+  onResizeDragChange?: (active: boolean) => void;
   onOpenById?: (id: string) => void;
   entityLabelMap?: Map<string, string>;
   /** Renders the body's relationship directives read-only against this library. */
@@ -56,7 +56,7 @@ export function CardExpansion({
       const cardEl = expEl.parentElement as HTMLElement | null;
       if (!cardEl) return;
 
-      onResizeDragChange(true);
+      onResizeDragChange?.(true);
 
       const startX = e.clientX;
       const startY = e.clientY;
@@ -94,7 +94,7 @@ export function CardExpansion({
         document.removeEventListener('mousemove', onMove);
         document.removeEventListener('mouseup', onUp);
 
-        onResizeDragChange(false);
+        onResizeDragChange?.(false);
         onSizeChange({
           width: cardEl.offsetWidth,
           expandedHeight: expRef.current?.offsetHeight ?? size.expandedHeight,

@@ -1,5 +1,6 @@
 import { ContextMenu } from '../../shared/context-menu';
 import type { ContextMenuItem } from '../../shared/context-menu';
+import type { FileKind } from '../types';
 import '../../shared/context-menu/context-menu.css';
 
 export type ContextMenuTarget =
@@ -8,7 +9,7 @@ export type ContextMenuTarget =
       folder: string;
       path: string;
       id?: string;
-      fileKind?: 'note' | 'asset' | 'unsupported';
+      fileKind?: FileKind;
       x: number;
       y: number;
     }

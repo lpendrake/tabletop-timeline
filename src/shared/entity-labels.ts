@@ -1,4 +1,4 @@
-import type { EntityIndexEntry, EntityIndexDelta } from '../types/global';
+import type { EntityIndexEntry, EntityIndexDelta } from './entity-index-entry';
 
 /**
  * Neutral fallback shown in place of a raw entity id when no label is
@@ -29,9 +29,9 @@ export function applyEntityDelta(
   index: readonly EntityIndexEntry[],
   delta: EntityIndexDelta,
 ): EntityIndexEntry[] {
-  if (delta.op === 'add' || delta.op === 'update') {
-    const { entry } = delta;
-    return [...index.filter((e) => e.id !== entry.id && e.path !== entry.path), entry];
+  if (delta.op === 'remove') {
+    return index.filter((e) => e.path !== delta.path);
   }
-  return index.filter((e) => e.path !== delta.path);
+  const { entry } = delta;
+  return [...index.filter((e) => e.id !== entry.id && e.path !== entry.path), entry];
 }

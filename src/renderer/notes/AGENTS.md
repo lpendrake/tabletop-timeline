@@ -9,6 +9,7 @@ notes/
   notes.tsx                   # view-level component
   data.ts                     # thin wrapper over window.fsApi (IO boundary)
   scan-folder.ts              # scanFolderContents — IO-only, no React
+  load-note.ts                # loadNote — read a note and split its front matter; rejects when the file is gone
   open-folders-settings.ts    # load/save open sidebar folders in campaign settings (debounced)
   editor-bindings.ts          # pure config-builder functions
   types.ts

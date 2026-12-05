@@ -47,7 +47,7 @@ export const MONTHS_SHORT = [
 ];
 
 /** Resolve epoch seconds for a session boundary string, preferring the pre-computed field. */
-function sessionBoundarySeconds(
+export function sessionBoundarySeconds(
   precomputed: number | undefined,
   isoFallback: string | undefined,
 ): number {

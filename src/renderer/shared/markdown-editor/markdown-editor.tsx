@@ -24,7 +24,7 @@ import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { languages } from '@codemirror/language-data';
 import { editorThemeExtensions } from './theme';
 import { wikiLinks, setKnownIds, setEntityLabels } from './extensions/wiki-links';
-import type { WikiLinkSuggestion } from './extensions/wiki-link-insert';
+import type { WikiLinkSuggest } from './extensions/wiki-link-insert';
 import { markdownLinkClick, type MarkdownLinkClickConfig } from './extensions/markdown-link-click';
 import { markdownDecorations } from './extensions/decorations';
 import { imagePaste, type ImagePasteConfig } from './extensions/image-paste';
@@ -44,7 +44,7 @@ export interface SavedEditorInstance {
 }
 
 export interface WikiLinksHostConfig {
-  suggest?: (query: string) => Promise<WikiLinkSuggestion[]>;
+  suggest?: WikiLinkSuggest;
   onOpen?: (id: string) => void;
   knownIds?: Set<string>;
   /** Map of entity id → display label for resolving [[id]] links with no local label. */
@@ -156,8 +156,8 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
       markdownDecorations(),
       imageDecorations(imagesRef.current),
       wikiLinks({
-        suggest: (q) => wikiLinksRef.current?.suggest(q) ?? Promise.resolve([]),
-        onOpen: (id) => wikiLinksRef.current?.onOpen(id),
+        suggest: (q) => wikiLinksRef.current?.suggest?.(q) ?? [],
+        onOpen: (id) => wikiLinksRef.current?.onOpen?.(id),
         onHover: (id, el) => wikiLinksRef.current?.onHover?.(id, el),
         onHoverEnd: (rt) => wikiLinksRef.current?.onHoverEnd?.(rt),
         readOnly: readOnlyRef.current || Boolean(wikiLinksRef.current?.readOnly),

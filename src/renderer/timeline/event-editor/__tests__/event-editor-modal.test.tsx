@@ -16,7 +16,6 @@ vi.mock('../../../shared/confirm-dialog/confirm-provider', () => ({
 vi.mock('../../data/ports', () => ({
   timelinePort: {
     getEvent: vi.fn(),
-    createEvent: vi.fn(),
     updateEvent: vi.fn(),
     deleteEvent: vi.fn(),
   },
@@ -155,7 +154,7 @@ import { runNewNoteFromEditor } from '../../../notes/new-note-from-editor';
 const CAMPAIGN = '/fake/campaign';
 const MTIME = '2026-01-01T00:00:00.000Z';
 
-const EDIT_MODE = { kind: 'edit' as const, sessionId: 1, filename: '4726-05-04-battle.md' };
+const EDIT_MODE = { sessionId: 1, filename: '4726-05-04-battle.md' };
 
 const BASE_EVENT_DATA = {
   event: {
@@ -198,26 +197,6 @@ function getAllButtons(): HTMLButtonElement[] {
 
 function findButton(text: string): HTMLButtonElement | undefined {
   return getAllButtons().find((b) => b.textContent?.trim() === text);
-}
-
-function renderCreate() {
-  const onClose = vi.fn();
-  const onSaved = vi.fn();
-  const onDeleted = vi.fn();
-  const onPersisted = vi.fn();
-  act(() => {
-    root.render(
-      <EventEditorModal
-        campaignPath={CAMPAIGN}
-        mode={{ kind: 'create', sessionId: 1 }}
-        onClose={onClose}
-        onSaved={onSaved}
-        onDeleted={onDeleted}
-        onPersisted={onPersisted}
-      />,
-    );
-  });
-  return { onClose, onSaved, onDeleted, onPersisted };
 }
 
 /** Render the editor in edit mode and wait for the load to complete. */
@@ -296,9 +275,9 @@ describe('EventEditorModal', () => {
 
   // ── Test 4: window-bar header and Title input are NOT rendered ──
 
-  it('does not render the window-bar header or a Title input field', () => {
+  it('does not render the window-bar header or a Title input field', async () => {
     setup();
-    renderCreate();
+    await renderEdit();
 
     expect(container.querySelector('.event-editor-header')).toBeNull();
     expect(container.querySelector('.event-editor-title')).toBeNull();
@@ -313,9 +292,9 @@ describe('EventEditorModal', () => {
 
   // ── Test 5: footer shows Close (not Cancel) and no Save button ──
 
-  it('shows Close button (not Cancel) and no Save button', () => {
+  it('shows Close button (not Cancel) and no Save button', async () => {
     setup();
-    renderCreate();
+    await renderEdit();
 
     const btnTexts = getAllButtons().map((b) => b.textContent?.trim());
 
@@ -385,17 +364,20 @@ describe('EventEditorModal', () => {
   });
 
   // ── Close when buffer is INVALID discards and closes without saving ──
-  // In create mode the title field starts empty; if the body also has no H1,
-  // effectiveTitle is '' and validateBuffer returns an error. Clicking Close must
-  // call onClose (discard) instead of attempting to save — the user must never
-  // be trapped by an un-saveable edit.
+  // With an empty title field and no H1 in the body, effectiveTitle is '' and
+  // validateBuffer returns an error. Clicking Close must call onClose (discard)
+  // instead of attempting to save — the user must never be trapped by an
+  // un-saveable edit.
 
   it('Close when buffer is invalid calls onClose without saving', async () => {
     vi.useFakeTimers();
     setup();
 
-    // Create mode: title field is '' by default.
-    const { onClose, onSaved } = renderCreate();
+    // An event with no title and no H1.
+    const { onClose, onSaved } = await renderEdit({
+      ...BASE_EVENT_DATA,
+      event: { ...BASE_EVENT_DATA.event, title: '', body: 'No heading yet.' },
+    });
 
     // Dirty the buffer with body that has no H1 (effectiveTitle stays '').
     const editor = container.querySelector<HTMLTextAreaElement>('[data-testid="markdown-editor"]');
@@ -415,7 +397,7 @@ describe('EventEditorModal', () => {
     // onClose must have been called (user is not trapped)
     expect(onClose).toHaveBeenCalledTimes(1);
     // No save must have been attempted
-    expect(timelinePort.createEvent).not.toHaveBeenCalled();
+    expect(timelinePort.updateEvent).not.toHaveBeenCalled();
     expect(onSaved).not.toHaveBeenCalled();
   });
 
@@ -589,9 +571,9 @@ describe('EventEditorModal', () => {
 
   // ── Field captions are rendered ──
 
-  it('renders the "Event Colour", "Tags", and "Event Date" captions', () => {
+  it('renders the "Event Colour", "Tags", and "Event Date" captions', async () => {
     setup();
-    renderCreate();
+    await renderEdit();
 
     const labels = Array.from(container.querySelectorAll('.event-editor-field-label'));
     const texts = labels.map((l) => l.textContent?.trim());
@@ -602,9 +584,9 @@ describe('EventEditorModal', () => {
 
   // ── Colour trigger opens the popover ──
 
-  it('clicking the colour trigger opens a listbox popover with one option per preset', () => {
+  it('clicking the colour trigger opens a listbox popover with one option per preset', async () => {
     setup();
-    renderCreate();
+    await renderEdit();
 
     const trigger = container.querySelector<HTMLButtonElement>('[aria-label="Event colour"]');
     expect(trigger).not.toBeNull();
@@ -709,18 +691,12 @@ describe('EventEditorModal', () => {
   it('passes a New note menu item to the editor and stays open after creating', async () => {
     setup();
     const { applyEntityDelta } = await import('../../../../shared/entity-labels');
-    vi.mocked(applyEntityDelta).mockImplementation((prev: unknown, delta: unknown) => {
-      const list = prev as { id: string; path: string }[];
-      const d = delta as
-        | { op: 'add' | 'update'; entry: { id: string; path: string } }
-        | { op: 'remove'; path: string };
-      if (d.op === 'add' || d.op === 'update') {
-        return [...list.filter((e) => e.id !== d.entry.id && e.path !== d.entry.path), d.entry];
-      }
-      return list.filter((e) => e.path !== d.path);
-    });
+    const actual = await vi.importActual<typeof import('../../../../shared/entity-labels')>(
+      '../../../../shared/entity-labels',
+    );
+    vi.mocked(applyEntityDelta).mockImplementation(actual.applyEntityDelta);
 
-    const { onClose } = await renderCreate();
+    const { onClose } = await renderEdit();
 
     expect(lastMarkdownEditorProps.current?.contextMenu).toBeDefined();
     const contextMenu = lastMarkdownEditorProps.current!.contextMenu as {

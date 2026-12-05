@@ -21,7 +21,6 @@ export interface NewEventPromptState {
 
 export interface UseEventEditorResult {
   editorMode: EditorMode | null;
-  openCreate: (initialDate?: string) => void;
   openEdit: (filename: string, initialCursor?: number) => void;
   closeEditor: () => void;
   handleSaved: () => void;
@@ -47,17 +46,8 @@ export function useEventEditor(
   const [newEventPrompt, setNewEventPrompt] = useState<NewEventPromptState | null>(null);
   const nextSessionIdRef = useRef(1);
 
-  const openCreate = useCallback((initialDate?: string) => {
-    setEditorMode({
-      kind: 'create',
-      sessionId: nextSessionIdRef.current++,
-      ...(initialDate ? { initialDate } : {}),
-    });
-  }, []);
-
   const openEdit = useCallback((filename: string, initialCursor?: number) => {
     setEditorMode({
-      kind: 'edit',
       sessionId: nextSessionIdRef.current++,
       filename,
       ...(initialCursor !== undefined ? { initialCursor } : {}),
@@ -74,9 +64,7 @@ export function useEventEditor(
 
   const handlePersisted = useCallback(
     (filename: string) => {
-      setEditorMode((m) =>
-        m !== null && m.kind === 'edit' && m.filename !== filename ? { ...m, filename } : m,
-      );
+      setEditorMode((m) => (m !== null && m.filename !== filename ? { ...m, filename } : m));
       onEventsChanged();
     },
     [onEventsChanged],
@@ -180,7 +168,6 @@ export function useEventEditor(
 
   return {
     editorMode,
-    openCreate,
     openEdit,
     closeEditor,
     handleSaved,

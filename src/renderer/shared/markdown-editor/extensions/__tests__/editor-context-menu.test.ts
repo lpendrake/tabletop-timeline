@@ -40,8 +40,10 @@ function makeView(
 /** Simulates typing `/` via the registered input handlers, mirroring how CM6 dispatches beforeinput. */
 function typeSlash(view: EditorView, from: number, to = from): boolean {
   const handlers = view.state.facet(EditorView.inputHandler);
+  // CodeMirror's default insert, used when no handler claims the input.
+  const insert = () => view.state.update({ changes: { from, to, insert: '/' } });
   for (const handler of handlers) {
-    if (handler(view, from, to, '/', () => false)) return true;
+    if (handler(view, from, to, '/', insert)) return true;
   }
   return false;
 }

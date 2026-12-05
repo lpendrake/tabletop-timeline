@@ -6,7 +6,7 @@ import type {
   EditorMenuExtraItems,
 } from '../shared/markdown-editor';
 import { notesData } from './data';
-import { NOTE_DRAG_MIME } from './types';
+import { NOTE_DRAG_MIME, type FileKind } from './types';
 import { openFromWikiLink, closeFromWikiLink } from '../peek/stack';
 import { runNewNoteFromEditor } from './new-note-from-editor';
 import type { CreatedNote } from './create-note';
@@ -18,7 +18,7 @@ interface SidebarDropPayload {
   kind: 'file' | 'dir' | 'topfolder';
   displayName: string;
   id?: string;
-  fileKind?: 'note' | 'asset' | 'unsupported';
+  fileKind?: FileKind;
 }
 
 export function makeImagePasteConfig(folder: string, campaignPath: string): ImagePasteConfig {

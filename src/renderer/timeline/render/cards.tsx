@@ -44,11 +44,12 @@ interface CardsProps {
   inGameNowSeconds: number;
   expansion: CardExpansionState | null;
   previewSize: PreviewSize;
-  onCardClick: (filename: string) => void;
+  /** onCardClick, onResizeDragChange, onEditClick and onDeleteClick are omitted in session mode, when cards are inert. */
+  onCardClick?: (filename: string) => void;
   onPreviewSizeChange: (s: PreviewSize) => void;
-  onResizeDragChange: (active: boolean) => void;
-  onEditClick: (filename: string) => void;
-  onDeleteClick: (item: EventListItem) => void;
+  onResizeDragChange?: (active: boolean) => void;
+  onEditClick?: (filename: string) => void;
+  onDeleteClick?: (item: EventListItem) => void;
   onContextMenu?: (item: EventListItem, x: number, y: number) => void;
   onOpenById?: (id: string) => void;
   onRemoveTag?: (filename: string, tag: string) => void;
@@ -166,11 +167,12 @@ interface CardItemProps {
   expandsDown: boolean;
   expansion: CardExpansionState | null;
   previewSize: PreviewSize;
-  onCardClick: (filename: string) => void;
+  /** onCardClick, onResizeDragChange, onEditClick and onDeleteClick are omitted in session mode, when cards are inert. */
+  onCardClick?: (filename: string) => void;
   onPreviewSizeChange: (s: PreviewSize) => void;
-  onResizeDragChange: (active: boolean) => void;
-  onEditClick: (filename: string) => void;
-  onDeleteClick: (item: EventListItem) => void;
+  onResizeDragChange?: (active: boolean) => void;
+  onEditClick?: (filename: string) => void;
+  onDeleteClick?: (item: EventListItem) => void;
   onContextMenu?: (item: EventListItem, x: number, y: number) => void;
   onOpenById?: (id: string) => void;
   onRemoveTag?: (filename: string, tag: string) => void;
@@ -205,7 +207,7 @@ function CardItem({
   const handleClick = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
-      onCardClick(card.event.filename);
+      onCardClick?.(card.event.filename);
     },
     [card.event.filename, onCardClick],
   );
@@ -269,7 +271,7 @@ function CardItem({
               title="Delete"
               onClick={(e) => {
                 e.stopPropagation();
-                void onDeleteClick(card.event);
+                void onDeleteClick?.(card.event);
               }}
             >
               {ICON_DELETE}
@@ -280,7 +282,7 @@ function CardItem({
               title="Edit"
               onClick={(e) => {
                 e.stopPropagation();
-                onEditClick(card.event.filename);
+                onEditClick?.(card.event.filename);
               }}
             >
               {ICON_EDIT}

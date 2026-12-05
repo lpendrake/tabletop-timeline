@@ -10,7 +10,8 @@ export type SegmentedLabel = { label: string } | { labelledBy: string };
 
 export type SegmentedControlProps<T extends string> = {
   options: readonly SegmentedOption<T>[];
-  active: T;
+  /** The pressed option, or null when none is. */
+  active: T | null;
   onChange: (value: T) => void;
 } & SegmentedLabel;
 
