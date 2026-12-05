@@ -5,7 +5,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { createRef, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
-import type { EditorView } from '@codemirror/view';
+import { runScopeHandlers, type EditorView } from '@codemirror/view';
 import { MarkdownEditor } from '../../../shared/markdown-editor';
 import { relationshipEditorExtensions } from '../extensions';
 import { serialiseTemplate } from '../../../../shared/relationships/directives/index';
@@ -92,5 +92,59 @@ describe('MarkdownEditor with relationshipEditorExtensions', () => {
     );
     expect(placeholder()).toBe('Night ambush');
     expect(viewRef.current).toBe(view);
+  });
+
+  it('Tab in a directive blank on a list item moves to the next blank and leaves the list alone', () => {
+    setup();
+    const viewRef = createRef<EditorView | null>() as React.MutableRefObject<EditorView | null>;
+    const content = `1. a\n2. ${FULL_CHANGE}`;
+    render(
+      <MarkdownEditor
+        content={content}
+        onChange={() => {}}
+        viewRef={viewRef}
+        liveExtensions={extensionsFor('Unspecified')}
+      />,
+    );
+    const view = viewRef.current!;
+    // An unfocused view never writes the DOM selection, which happy-dom reports back mid-update.
+    view.contentDOM.blur();
+    const amountEnd = content.indexOf('}', content.indexOf('{amount:'));
+    act(() => view.dispatch({ selection: { anchor: amountEnd } }));
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    act(() => {
+      expect(runScopeHandlers(view, tab, 'editor')).toBe(true);
+    });
+    expect(view.state.doc.toString()).toBe(content);
+    expect(view.state.selection.main.head).toBe(
+      content.indexOf('}', content.indexOf('{observer:')),
+    );
+  });
+
+  it('Enter in a directive blank on a list item moves to the next blank and leaves the list alone', () => {
+    setup();
+    const viewRef = createRef<EditorView | null>() as React.MutableRefObject<EditorView | null>;
+    const content = `1. a\n2. ${FULL_CHANGE}`;
+    render(
+      <MarkdownEditor
+        content={content}
+        onChange={() => {}}
+        viewRef={viewRef}
+        liveExtensions={extensionsFor('Unspecified')}
+      />,
+    );
+    const view = viewRef.current!;
+    // An unfocused view never writes the DOM selection, which happy-dom reports back mid-update.
+    view.contentDOM.blur();
+    const amountEnd = content.indexOf('}', content.indexOf('{amount:'));
+    act(() => view.dispatch({ selection: { anchor: amountEnd } }));
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    act(() => {
+      expect(runScopeHandlers(view, enter, 'editor')).toBe(true);
+    });
+    expect(view.state.doc.toString()).toBe(content);
+    expect(view.state.selection.main.head).toBe(
+      content.indexOf('}', content.indexOf('{observer:')),
+    );
   });
 });

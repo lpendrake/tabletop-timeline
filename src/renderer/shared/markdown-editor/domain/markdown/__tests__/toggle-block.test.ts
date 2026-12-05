@@ -1,12 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  toggleHeading,
-  toggleBulletList,
-  toggleOrderedList,
-  toggleBlockquote,
-  linesInRange,
-  toggleHeadingLevel,
-} from '../toggle-block';
+import { toggleHeading, toggleBlockquote, linesInRange, toggleHeadingLevel } from '../toggle-block';
 
 // ---- linesInRange --------------------------------------------------------
 
@@ -113,56 +106,6 @@ describe('toggleHeadingLevel', () => {
     expect(once.text).toBe('### foo');
     const twice = toggleHeadingLevel(once.text, once.from, once.to, 3);
     expect(twice.text).toBe('foo');
-  });
-});
-
-// ---- toggleBulletList ----------------------------------------------------
-
-describe('toggleBulletList', () => {
-  it('adds "- " to a plain line', () => {
-    expect(toggleBulletList('foo', 0, 3).text).toBe('- foo');
-  });
-
-  it('removes "- " when the line is already bulleted', () => {
-    expect(toggleBulletList('- foo', 0, 5).text).toBe('foo');
-  });
-
-  it('adds "- " uniformly to all selected lines', () => {
-    const doc = 'foo\nbar\nbaz';
-    expect(toggleBulletList(doc, 0, 11).text).toBe('- foo\n- bar\n- baz');
-  });
-
-  it('removes "- " uniformly when all selected lines are bulleted', () => {
-    const doc = '- foo\n- bar\n- baz';
-    expect(toggleBulletList(doc, 0, 17).text).toBe('foo\nbar\nbaz');
-  });
-
-  it('adds to mixed selection (not all bulleted)', () => {
-    const doc = '- foo\nbar';
-    // "bar" is not bulleted, so the whole selection gets "- " added
-    expect(toggleBulletList(doc, 0, 9).text).toBe('- - foo\n- bar');
-  });
-});
-
-// ---- toggleOrderedList ---------------------------------------------------
-
-describe('toggleOrderedList', () => {
-  it('adds "1. " to a plain line', () => {
-    expect(toggleOrderedList('foo', 0, 3).text).toBe('1. foo');
-  });
-
-  it('removes ordered prefix when line is already ordered', () => {
-    expect(toggleOrderedList('1. foo', 0, 6).text).toBe('foo');
-  });
-
-  it('numbers multiple lines sequentially', () => {
-    const doc = 'foo\nbar\nbaz';
-    expect(toggleOrderedList(doc, 0, 11).text).toBe('1. foo\n2. bar\n3. baz');
-  });
-
-  it('removes ordered prefix from all lines when all are ordered', () => {
-    const doc = '1. foo\n2. bar\n3. baz';
-    expect(toggleOrderedList(doc, 0, 20).text).toBe('foo\nbar\nbaz');
   });
 });
 

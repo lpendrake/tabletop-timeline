@@ -5,6 +5,7 @@
 import { RangeSet, StateField, type EditorState, type Extension } from '@codemirror/state';
 import { Decoration, EditorView, type DecorationSet } from '@codemirror/view';
 import { syntaxTree } from '@codemirror/language';
+import type { SyntaxNode } from '@lezer/common';
 
 export function markdownDecorations(): Extension {
   return StateField.define<DecorationSet>({
@@ -28,6 +29,14 @@ export function markdownDecorations(): Extension {
  */
 export function isCursorNear(cursorHead: number, from: number, to: number): boolean {
   return cursorHead >= from && cursorHead <= to;
+}
+
+function outermostBlockquote(mark: SyntaxNode): SyntaxNode {
+  let quote = mark;
+  for (let ancestor = mark.parent; ancestor; ancestor = ancestor.parent) {
+    if (ancestor.name === 'Blockquote') quote = ancestor;
+  }
+  return quote;
 }
 
 export function buildDecorations(state: EditorState): DecorationSet {
@@ -131,7 +140,10 @@ export function buildDecorations(state: EditorState): DecorationSet {
         }
       }
       if (node.name === 'QuoteMark') {
-        if (nearCursor) {
+        // Every '>' of a quote shows or hides together: Lezer parents a QuoteMark to the innermost
+        // block on its line (a list item, paragraph...), which would reveal marks line by line.
+        const quote = outermostBlockquote(node.node);
+        if (!state.readOnly && isCursorNear(cursorHead, quote.from, quote.to)) {
           decorations.push({
             from: node.from,
             to: node.to,

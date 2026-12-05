@@ -5,14 +5,22 @@
  *   1. Reads the doc text and selection from the EditorView.
  *   2. Calls the corresponding pure function.
  *   3. Dispatches only the minimal changed range (not a full-doc replacement).
- *   4. Returns true (always handles the event).
+ *   4. Returns true (always handles the event) — except the list shift commands
+ *      (`indentListItemCommand` / `outdentListItemCommand`), which return false
+ *      when no list item is selected or the editor is read-only so the next
+ *      Tab binding can run. `leaveListCommand` likewise returns false when
+ *      the editor is read-only, the selection is not a single caret, or the
+ *      caret is not on an empty top-level list item (one inside a `>` quote
+ *      counts), so lang-markdown's Enter runs.
  *
  * `formattingKeymap` is an Extension ready to drop into MarkdownEditor's base
  * extensions. The FormatToolbar calls the same Command functions directly
  * against a forwarded EditorView ref.
  */
 
-import { type Extension } from '@codemirror/state';
+import { syntaxTree } from '@codemirror/language';
+import { type ChangeSpec, type EditorState, type Extension } from '@codemirror/state';
+import type { SyntaxNode } from '@lezer/common';
 import { type Command, EditorView, keymap } from '@codemirror/view';
 import {
   toggleBold,
@@ -22,8 +30,6 @@ import {
 } from './domain/markdown/toggle-inline';
 import {
   toggleHeading,
-  toggleBulletList,
-  toggleOrderedList,
   toggleBlockquote,
   toggleHeadingLevel,
 } from './domain/markdown/toggle-block';
@@ -34,6 +40,14 @@ import {
   codeBlockTemplate,
 } from './domain/markdown/insert-templates';
 import type { TemplateResult } from './domain/markdown/insert-templates';
+import {
+  indentListItems,
+  leaveList,
+  outdentListItems,
+  toggleBulletList,
+  toggleOrderedList,
+  type TextRange,
+} from './domain/markdown/lists';
 
 // ---- Helpers -------------------------------------------------------------
 
@@ -53,6 +67,25 @@ function minimalChange(oldText: string, newText: string) {
     newTo--;
   }
   return { from, to: oldTo, insert: newText.slice(from, newTo) };
+}
+
+/** One minimal change per differing line, for two texts with the same number of lines. */
+function lineChanges(oldText: string, newText: string): ChangeSpec[] {
+  const newLines = newText.split('\n');
+  const changes: ChangeSpec[] = [];
+  let lineStart = 0;
+  oldText.split('\n').forEach((oldLine, i) => {
+    if (oldLine !== newLines[i]) {
+      const change = minimalChange(oldLine, newLines[i]);
+      changes.push({
+        from: lineStart + change.from,
+        to: lineStart + change.to,
+        insert: change.insert,
+      });
+    }
+    lineStart += oldLine.length + 1;
+  });
+  return changes;
 }
 
 type FormatFn = (
@@ -89,6 +122,56 @@ function makeInsertCommand(templateFn: () => TemplateResult): Command {
   };
 }
 
+type ListShiftFn = (text: string, ranges: readonly TextRange[]) => string | null;
+
+/** Tab / Shift+Tab on list items. False (so plain indentation runs) when no list item is selected. */
+function makeListShiftCommand(shift: ListShiftFn, userEvent: string): Command {
+  return (view: EditorView) => {
+    if (view.state.readOnly) return false;
+    const text = view.state.doc.toString();
+    const result = shift(text, view.state.selection.ranges);
+    if (result === null) return false;
+    if (result === text) return true;
+    view.dispatch({ changes: lineChanges(text, result), userEvent, scrollIntoView: true });
+    return true;
+  };
+}
+
+/** Whether the syntax tree has a list item around `pos`, the way lang-markdown's Enter looks for one. */
+function inListItem(state: EditorState, pos: number): boolean {
+  for (
+    let node: SyntaxNode | null = syntaxTree(state).resolveInner(pos, -1);
+    node;
+    node = node.parent
+  ) {
+    if (node.name === 'ListItem') return true;
+  }
+  return false;
+}
+
+/**
+ * Enter on an empty top-level list item: leaves the list, with the caret on an
+ * empty line and a blank line on each side that has text next to it.
+ */
+export const leaveListCommand: Command = (view: EditorView) => {
+  const { state } = view;
+  if (state.readOnly || state.selection.ranges.length > 1 || !state.selection.main.empty) {
+    return false;
+  }
+  const pos = state.selection.main.head;
+  if (!inListItem(state, pos)) return false;
+  const text = state.doc.toString();
+  const result = leaveList(text, pos);
+  if (result === null) return false;
+  view.dispatch({
+    changes: minimalChange(text, result.text),
+    selection: { anchor: result.caret },
+    userEvent: 'input',
+    scrollIntoView: true,
+  });
+  return true;
+};
+
 // ---- Inline commands -----------------------------------------------------
 
 export const boldCommand = makeToggleCommand(toggleBold);
@@ -111,6 +194,11 @@ function makeToggleHeadingLevelCommand(level: 1 | 2 | 3): Command {
 export const toggleHeadingLevel1Command = makeToggleHeadingLevelCommand(1);
 export const toggleHeadingLevel2Command = makeToggleHeadingLevelCommand(2);
 export const toggleHeadingLevel3Command = makeToggleHeadingLevelCommand(3);
+
+/** Nests the selected list items under the item above (Tab). */
+export const indentListItemCommand = makeListShiftCommand(indentListItems, 'input.indent');
+/** Moves the selected nested list items out to follow their parent (Shift+Tab). */
+export const outdentListItemCommand = makeListShiftCommand(outdentListItems, 'delete.dedent');
 
 // ---- Insert commands -----------------------------------------------------
 

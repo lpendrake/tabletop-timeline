@@ -6,10 +6,12 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createRef, ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
-import { EditorView } from '@codemirror/view';
+import { EditorView, runScopeHandlers } from '@codemirror/view';
 import { undo } from '@codemirror/commands';
+import { EditorSelection } from '@codemirror/state';
 import { MarkdownEditor } from '../markdown-editor';
 import { FormatToolbar } from '../format-toolbar';
+import { leaveListCommand } from '../commands';
 import type { EditorMenuExtraItems } from '../extensions/editor-context-menu';
 
 /** A detectable extension: stamps a data attribute on the content element. */
@@ -346,5 +348,296 @@ describe('MarkdownEditor liveExtensions', () => {
       />,
     );
     expect(probeOf(viewRef.current)).toBe('b');
+  });
+});
+
+describe('MarkdownEditor list keys', () => {
+  afterEach(teardown);
+
+  function mountList(content: string, props: { readOnly?: boolean } = {}): EditorView {
+    setup();
+    const viewRef = createRef<EditorView | null>() as React.MutableRefObject<EditorView | null>;
+    renderEl(<MarkdownEditor content={content} onChange={vi.fn()} viewRef={viewRef} {...props} />);
+    const view = viewRef.current!;
+    act(() => view.dispatch({ selection: { anchor: content.length } }));
+    return view;
+  }
+
+  function press(view: EditorView, key: string, shiftKey = false): boolean {
+    const event = new KeyboardEvent('keydown', { key, shiftKey, bubbles: true, cancelable: true });
+    return runScopeHandlers(view, event, 'editor');
+  }
+
+  function type(view: EditorView, text: string): void {
+    view.dispatch({ ...view.state.replaceSelection(text), userEvent: 'input.type' });
+  }
+
+  const doc = (view: EditorView) => view.state.doc.toString();
+
+  it("Typing the issue's example with Enter, Tab and Shift+Tab produces the expected list", () => {
+    const view = mountList('');
+    type(view, '1. the first list item is numbered one');
+    press(view, 'Enter');
+    press(view, 'Tab');
+    type(view, 'This item is indented so it shows a 1');
+    press(view, 'Enter');
+    type(view, 'then a 2');
+    press(view, 'Enter');
+    press(view, 'Tab', true);
+    type(view, "but this one is a 2 since it's de-indented again.");
+    press(view, 'Enter');
+    type(view, 'then a three');
+    press(view, 'Enter');
+    press(view, 'Tab');
+    type(view, 'then another 1, indented.');
+    press(view, 'Enter');
+    type(view, 'and so on.');
+    expect(doc(view)).toBe(
+      [
+        '1. the first list item is numbered one',
+        '   1. This item is indented so it shows a 1',
+        '   2. then a 2',
+        "2. but this one is a 2 since it's de-indented again.",
+        '3. then a three',
+        '   1. then another 1, indented.',
+        '   2. and so on.',
+      ].join('\n'),
+    );
+  });
+
+  it('Shift+Tab on a nested item inside a quote changes only that line', () => {
+    const view = mountList('');
+    type(view, '> something in quotes');
+    press(view, 'Enter');
+    type(view, '- list in quotes');
+    press(view, 'Enter');
+    press(view, 'Tab');
+    type(view, 'Indeted list in quotes');
+    press(view, 'Enter');
+    type(view, 'asf');
+    expect(doc(view)).toBe(
+      '> something in quotes\n> - list in quotes\n>   - Indeted list in quotes\n>   - asf',
+    );
+    press(view, 'Tab', true);
+    expect(doc(view)).toBe(
+      '> something in quotes\n> - list in quotes\n>   - Indeted list in quotes\n> - asf',
+    );
+  });
+
+  it('Tab nests a list item and the caret stays after the same text', () => {
+    const view = mountList('1. a\n2. b');
+    expect(press(view, 'Tab')).toBe(true);
+    expect(doc(view)).toBe('1. a\n   1. b');
+    expect(view.state.selection.main.head).toBe(doc(view).length);
+  });
+
+  it('Tab on a plain paragraph line still indents it by two spaces', () => {
+    const view = mountList('hello');
+    press(view, 'Tab');
+    expect(doc(view)).toBe('  hello');
+  });
+
+  it('One undo restores the list as it was before Tab', () => {
+    const view = mountList('1. a\n2. b\n3. c');
+    // An unfocused view never writes the DOM selection, which happy-dom reports back mid-update.
+    view.contentDOM.blur();
+    act(() => view.dispatch({ selection: { anchor: 8, head: 13 } }));
+    press(view, 'Tab');
+    expect(doc(view)).toBe('1. a\n   1. b\n   2. c');
+    act(() => {
+      undo(view);
+    });
+    expect(doc(view)).toBe('1. a\n2. b\n3. c');
+  });
+
+  it('A read-only editor leaves a list item alone on Tab', () => {
+    const view = mountList('1. a\n2. b', { readOnly: true });
+    press(view, 'Tab');
+    expect(doc(view)).toBe('1. a\n2. b');
+  });
+
+  it('Enter on an empty second nested item steps out to the parent level instead of adding a blank line', () => {
+    const view = mountList('1. a\n   1. b\n   2. ');
+    press(view, 'Enter');
+    expect(doc(view)).toBe('1. a\n   1. b\n2. ');
+  });
+
+  it('Enter on an empty last item leaves the list with a blank line and the caret on the new empty line', () => {
+    const view = mountList('1. a\n2. ');
+    press(view, 'Enter');
+    expect(doc(view)).toBe('1. a\n\n');
+    expect(view.state.selection.main.head).toBe(doc(view).length);
+  });
+
+  it('Pressing Enter twice at the end of a bulleted list leaves the list, and typing starts a new paragraph', () => {
+    const view = mountList('');
+    type(view, '- a');
+    press(view, 'Enter');
+    press(view, 'Enter');
+    type(view, 'Next paragraph');
+    expect(doc(view)).toBe('- a\n\nNext paragraph');
+  });
+
+  it('Tab on a quoted list item in the editor nests it', () => {
+    const view = mountList('> 1. a\n> 2. b');
+    expect(press(view, 'Tab')).toBe(true);
+    expect(doc(view)).toBe('> 1. a\n>    1. b');
+    expect(view.state.selection.main.head).toBe(doc(view).length);
+    press(view, 'Tab', true);
+    expect(doc(view)).toBe('> 1. a\n> 2. b');
+  });
+
+  it('Enter twice at the end of a quoted list leaves the list and stays in the quote', () => {
+    const view = mountList('');
+    type(view, '> 1. a');
+    press(view, 'Enter');
+    expect(doc(view)).toBe('> 1. a\n> 2. ');
+    press(view, 'Enter');
+    expect(doc(view)).toBe('> 1. a\n>\n> ');
+    expect(view.state.selection.main.head).toBe(doc(view).length);
+    type(view, 'Next paragraph');
+    expect(doc(view)).toBe('> 1. a\n>\n> Next paragraph');
+  });
+
+  it('Enter at the end of an item in a tightly packed list never adds a blank line', () => {
+    const view = mountList('- a\n- b');
+    press(view, 'Enter');
+    type(view, 'c');
+    expect(doc(view)).toBe('- a\n- b\n- c');
+  });
+
+  it('Enter on an empty middle item puts the caret on its own line between the two halves', () => {
+    const view = mountList('1. a\n2. \n3. c');
+    view.contentDOM.blur();
+    act(() => view.dispatch({ selection: { anchor: 8 } }));
+    press(view, 'Enter');
+    expect(doc(view)).toBe('1. a\n\n\n\n2. c');
+    expect(view.state.selection.main.head).toBe(6);
+  });
+
+  it('One undo after leaving a list brings the empty item back', () => {
+    const view = mountList('1. a\n2. ');
+    press(view, 'Enter');
+    act(() => {
+      undo(view);
+    });
+    expect(doc(view)).toBe('1. a\n2. ');
+    expect(view.state.selection.main.head).toBe(8);
+  });
+
+  it('Enter falls through to the normal behaviour when read-only, with several carets, or with a selection', () => {
+    const readOnly = mountList('1. a\n2. ', { readOnly: true });
+    expect(leaveListCommand(readOnly)).toBe(false);
+    expect(doc(readOnly)).toBe('1. a\n2. ');
+    teardown();
+
+    const several = mountList('- a\n- ');
+    several.contentDOM.blur();
+    act(() =>
+      several.dispatch({
+        selection: EditorSelection.create([EditorSelection.cursor(3), EditorSelection.cursor(6)]),
+      }),
+    );
+    expect(leaveListCommand(several)).toBe(false);
+    expect(doc(several)).toBe('- a\n- ');
+    teardown();
+
+    const selected = mountList('- a\n- ');
+    selected.contentDOM.blur();
+    act(() => selected.dispatch({ selection: { anchor: 1, head: 6 } }));
+    expect(leaveListCommand(selected)).toBe(false);
+    expect(doc(selected)).toBe('- a\n- ');
+  });
+
+  it('Backspace at the end of a wiki link still steps into the link instead of deleting its bracket', () => {
+    setup();
+    const viewRef = createRef<EditorView | null>() as React.MutableRefObject<EditorView | null>;
+    renderEl(
+      <MarkdownEditor content="see [[abc1]]" wikiLinks={{}} onChange={vi.fn()} viewRef={viewRef} />,
+    );
+    const view = viewRef.current!;
+    act(() => view.dispatch({ selection: { anchor: 12 } }));
+    expect(press(view, 'Backspace')).toBe(true);
+    expect(doc(view)).toBe('see [[abc1]]');
+    expect(view.state.selection.main.head).toBe(6);
+  });
+
+  it('Backspace right after a list marker still removes the marker', () => {
+    const view = mountList('- ');
+    press(view, 'Backspace');
+    expect(doc(view)).toBe('');
+  });
+});
+
+describe('MarkdownEditor list buttons', () => {
+  afterEach(teardown);
+
+  /** Mounts the editor with its toolbar on `content`, the caret at `caret`; returns the view. */
+  function mountWithToolbar(content: string, caret: number): EditorView {
+    setup();
+    const viewRef = createRef<EditorView | null>() as React.MutableRefObject<EditorView | null>;
+    renderEl(
+      <>
+        <MarkdownEditor content={content} onChange={vi.fn()} viewRef={viewRef} />
+        <FormatToolbar viewRef={viewRef} isEditable={true} />
+      </>,
+    );
+    const view = viewRef.current!;
+    // An unfocused view never writes the DOM selection, which happy-dom reports back mid-update.
+    view.contentDOM.blur();
+    act(() => view.dispatch({ selection: { anchor: caret } }));
+    return view;
+  }
+
+  const click = (title: string) =>
+    act(() => container.querySelector<HTMLButtonElement>(`[title="${title}"]`)!.click());
+
+  /** The document after pressing a list button with the caret at `caret`. */
+  function afterButton(title: string, content: string, caret: number): string {
+    const view = mountWithToolbar(content, caret);
+    click(title);
+    const result = view.state.doc.toString();
+    teardown();
+    return result;
+  }
+
+  /** The document after Backspace with the caret at `caret`, straight after a list marker. */
+  function afterBackspace(content: string, caret: number): string {
+    const view = mountWithToolbar(content, caret);
+    runScopeHandlers(
+      view,
+      new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }),
+      'editor',
+    );
+    const result = view.state.doc.toString();
+    teardown();
+    return result;
+  }
+
+  it("The toolbar's numbered-list button on a nested bullet numbers it 1 at the same indentation", () => {
+    const content = '1. a\n   - b';
+    expect(afterButton('Ordered list', content, content.length)).toBe('1. a\n   1. b');
+  });
+
+  it('Removing a marker with the list button gives the same text as Backspace right after the marker', () => {
+    const nested = '1. a\n   1. b';
+    const nestedCaret = nested.indexOf('b');
+    expect(afterButton('Ordered list', nested, nested.length)).toBe(
+      afterBackspace(nested, nestedCaret),
+    );
+
+    const bullets = '- a\n- b\n- c';
+    const bulletCaret = bullets.indexOf('b');
+    expect(afterButton('Bullet list', bullets, bulletCaret)).toBe(
+      afterBackspace(bullets, bulletCaret),
+    );
+
+    // Backspace leaves the numbers below alone; the button also counts them on.
+    const numbers = '1. a\n2. b\n3. c';
+    const numberCaret = numbers.indexOf('b');
+    const button = afterButton('Ordered list', numbers, numberCaret);
+    const backspace = afterBackspace(numbers, numberCaret);
+    expect(button).toBe('1. a\n   b\n2. c');
+    expect(button.split('\n').slice(0, 2)).toEqual(backspace.split('\n').slice(0, 2));
   });
 });
