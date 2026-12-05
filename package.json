@@ -19,6 +19,7 @@
     "rebuild:win": "taskkill /F /IM \"TableTop Timeline.exe\" /T /FI \"STATUS eq RUNNING\" & npm run package:win && start \"\" \"release/TableTop Timeline Installer.exe\"",
     "test": "vitest run",
     "test:watch": "vitest",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
     "e2e": "tsx e2e/with-display.ts playwright test --project=specs",
     "e2e:baseline": "tsx e2e/with-display.ts playwright test --project=specs --update-snapshots=all",
     "e2e:scratch": "tsx e2e/with-display.ts playwright test --project=scratch",
