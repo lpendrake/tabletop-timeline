@@ -20,7 +20,12 @@ import {
 import { searchKeymap, highlightSelectionMatches } from '@codemirror/search';
 import { closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete';
 import { lintKeymap } from '@codemirror/lint';
-import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
+import {
+  markdown,
+  markdownLanguage,
+  insertNewlineContinueMarkupCommand,
+  deleteMarkupBackward,
+} from '@codemirror/lang-markdown';
 import { languages } from '@codemirror/language-data';
 import { editorThemeExtensions } from './theme';
 import { wikiLinks, setKnownIds, setEntityLabels } from './extensions/wiki-links';
@@ -31,7 +36,12 @@ import { imagePaste, type ImagePasteConfig } from './extensions/image-paste';
 import { imageDecorations, type ImageDecorationsOptions } from './extensions/image-decorations';
 import { dropLink, type DropLinkConfig } from './extensions/drop-link';
 import { editorContextMenu, type EditorMenuExtraItems } from './extensions/editor-context-menu';
-import { formattingKeymap } from './commands';
+import {
+  formattingKeymap,
+  indentListItemCommand,
+  leaveListCommand,
+  outdentListItemCommand,
+} from './commands';
 
 /**
  * Pairs an EditorState with the Compartment instance embedded in it.
@@ -195,6 +205,11 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
       crosshairCursor(),
       highlightSelectionMatches(),
       keymap.of([
+        // Host Tab / Enter bindings at higher precedence (directive blanks, completions) run first; non-list lines fall through to indentWithTab / insertNewlineAndIndent.
+        { key: 'Tab', run: indentListItemCommand, shift: outdentListItemCommand },
+        // Enter on an empty top-level item leaves the list with a blank line before the caret; any other Enter is markdown()'s own, where an empty nested item steps out one level.
+        { key: 'Enter', run: leaveListCommand },
+        { key: 'Enter', run: insertNewlineContinueMarkupCommand({ nonTightLists: false }) },
         indentWithTab,
         ...closeBracketsKeymap,
         ...defaultKeymap,
@@ -203,7 +218,9 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
         ...completionKeymap,
         ...lintKeymap,
       ]),
-      markdown({ codeLanguages: languages, base: markdownLanguage }),
+      markdown({ codeLanguages: languages, base: markdownLanguage, addKeymap: false }),
+      // markdown()'s own Backspace (removes a list marker); its Enter is in the base keymap above.
+      Prec.high(keymap.of([{ key: 'Backspace', run: deleteMarkupBackward }])),
       editorThemeExtensions,
       EditorView.lineWrapping,
       EditorView.updateListener.of((update) => {

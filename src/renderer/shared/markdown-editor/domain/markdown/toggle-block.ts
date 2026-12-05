@@ -1,5 +1,6 @@
 /**
- * Block-level markdown toggle operations.
+ * Block-level markdown toggle operations (headings and blockquotes; list
+ * toggles live in `lists.ts`).
  *
  * All functions share the same shape:
  *   fn(text, from, to) → { text, from, to }
@@ -109,36 +110,6 @@ function headingLevelOf(line: string): number {
 function setHeadingLevelLine(line: string, level: 1 | 2 | 3): string {
   const stripped = line.replace(/^#{1,6} ?/, '');
   return '#'.repeat(level) + ' ' + stripped;
-}
-
-// ---- Bullet list ---------------------------------------------------------
-
-/**
- * If every selected line starts with '- ', removes it from all.
- * Otherwise prepends '- ' to every line.
- */
-export function toggleBulletList(text: string, from: number, to: number): BlockResult {
-  const lines = linesInRange(text, from, to);
-  const allBullet = lines.length > 0 && lines.every((l) => l.text.startsWith('- '));
-  return applyToLines(text, from, to, (line) => (allBullet ? line.slice(2) : '- ' + line));
-}
-
-// ---- Ordered list --------------------------------------------------------
-
-/**
- * If every selected line matches /^\d+\. /, removes the prefix from all.
- * Otherwise prepends '1. ', '2. ', '3. ' etc.
- */
-export function toggleOrderedList(text: string, from: number, to: number): BlockResult {
-  const lines = linesInRange(text, from, to);
-  const allOrdered = lines.length > 0 && lines.every((l) => /^\d+\. /.test(l.text));
-
-  if (allOrdered) {
-    return applyToLines(text, from, to, (line) => line.replace(/^\d+\. /, ''));
-  }
-
-  let counter = 1;
-  return applyToLines(text, from, to, (line) => `${counter++}. ${line}`);
 }
 
 // ---- Blockquote ----------------------------------------------------------

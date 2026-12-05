@@ -28,6 +28,7 @@ A CodeMirror 6 wrapper for editing and previewing markdown. Used by notes and th
 - `extensions/image-paste.ts` — clipboard paste. Calls `props.imagePaste.onImagePaste(blob, mime)` and inserts the returned URL.
 - `extensions/drop-link.ts` — drag-and-drop. Calls `props.dropLink.decodeDrop(event)` and inserts the returned markdown.
 - `domain/markdown/` — pure markdown manipulation functions (toggle inline/block, insert templates). No IO.
+- `domain/markdown/lists.ts` — everything about editing markdown lists, as pure text-to-text functions: nesting and renumbering behind Tab / Shift+Tab (`indentListItems` / `outdentListItems`) and the bullet / numbered toggles (`toggleBulletList` / `toggleOrderedList`), and leaving a list with Enter on an empty item (`leaveList`, the one function that adds lines). They parse with the editor grammar (incrementally, reusing the previous tree between steps, and without inline parsing, so a 400-line toggle takes milliseconds) and rewrite only the markers, indentation and numbers of existing lines. Wrapped by `indentListItemCommand` / `outdentListItemCommand` in `commands.ts`, which return false (so plain indentation runs) when no list item is selected, and by `bulletListCommand` / `orderedListCommand`.
 
 ## Props contract
 
@@ -67,6 +68,10 @@ When you add a new extension, write its tests in `extensions/__tests__/`. When y
 
 **Base extensions (always active, built once):**
 CodeMirror standard extensions (history, keymaps, bracket matching, closeBrackets, etc.), the markdown language grammar with code language auto-detection, `editorThemeExtensions`, `EditorView.lineWrapping`, the `updateListener` that fires `onChange`, and `editorContextMenu({ readOnly, getExtraItems })` (the editor's own menu — see below). `imagePaste` and `dropLink` are pushed into this layer when their config objects are supplied — they must be fixed at mount and cannot be toggled.
+
+Lists: Tab / Shift+Tab on a list item nest / un-nest it (`indentListItemCommand` / `outdentListItemCommand`, bound just before `indentWithTab`), fixing the text so each nested level is aligned under its parent's text and numbered from 1; any other line falls through to `indentWithTab`. Enter on an empty top-level item leaves the list through `leaveListCommand` (`leaveList` in `lists.ts`): the item's line becomes the caret line with a blank line between it and the items above and below, so the next paragraph is separate in every markdown app. Any other Enter continues a list through lang-markdown's `insertNewlineContinueMarkupCommand({ nonTightLists: false })`, where Enter on an empty nested item always steps out one level (the `markdown()` keymap is off; both Enter bindings are in the default-precedence base keymap next to Tab, `leaveListCommand` first; Backspace explicitly at `Prec.high`). Host Tab / Enter bindings at `Prec.high` or `Prec.highest` (directive blanks, completions) run first.
+
+The bullet and numbered list buttons (toolbar, right-click Formatting submenu, Ctrl/Cmd+Shift+8 / 7) are nesting-aware: a plain line gets its marker after its own indentation, an item of the other kind is switched in place (children stay nested), and a nested line becomes item 1 of its own nested list, with the items below counting on. When every selected line already is that kind, the marker comes off like Backspace right after it: the text stays on its line, lined up under the item that owns the line above when that item keeps its marker (the outermost removed item's indentation when none does), and the numbers below count on without gaps. Blank lines, code and quotes in the selection are left alone (a caret on a single blank line still starts an empty item).
 
 #### The editor's own context menu
 

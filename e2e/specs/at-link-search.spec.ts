@@ -1,9 +1,8 @@
 import { test, expect, type Locator, type TestInfo } from '@playwright/test';
 import { launchApp, type AppHandle } from '../launch.js';
+import { OLD_MARTA, noteEditor, openNote } from '../notes.js';
 
 const TOLERANCE = 1;
-// e2e/fixtures/reputation/notes/npcs/old-marta.md: the note tree lists notes by file name.
-const NOTE_FILE = 'old-marta';
 // e2e/fixtures/reputation/timeline/4726-122-a-last-vigil.md: the event whose editor test 4 opens.
 const EVENT_TITLE = 'A Last Vigil';
 // e2e/fixtures/reputation/notes/npcs/quill-the-scribe.md: the only linkable item matching QUILL_QUERY.
@@ -33,12 +32,12 @@ let handle: AppHandle;
 // timeline keeps a read-only peek editor mounted beside it).
 let editorScope: 'notes' | 'event-modal' = 'notes';
 const editorText = (): Locator =>
-  (editorScope === 'event-modal'
-    ? handle.page.getByTestId('event-editor-modal')
-    : handle.page.getByTestId('notes-view')
-  )
-    .getByTestId('markdown-editor')
-    .getByRole('textbox');
+  editorScope === 'event-modal'
+    ? handle.page
+        .getByTestId('event-editor-modal')
+        .getByTestId('markdown-editor')
+        .getByRole('textbox')
+    : noteEditor(handle);
 const menu = (): Locator => handle.page.getByRole('menu');
 const eventModal = (): Locator => handle.page.getByTestId('event-editor-modal');
 
@@ -74,21 +73,9 @@ test.afterEach(async ({}, testInfo: TestInfo) => {
   }
 });
 
-async function openNote(): Promise<void> {
-  const { page } = handle;
+async function openNoteEditor(): Promise<void> {
   editorScope = 'notes';
-  await handle.goToView('notes');
-  const noteButton = page.getByRole('button', { name: NOTE_FILE });
-  // The sidebar restores and reveals open folders asynchronously after mounting, so re-check the
-  // row's state before every click: a blind click could collapse a folder that just opened.
-  await expect(async () => {
-    if (!(await noteButton.isVisible())) {
-      await page.getByText('npcs/', { exact: true }).click();
-    }
-    await expect(noteButton).toBeVisible({ timeout: 1000 });
-  }).toPass();
-  await noteButton.click();
-  await expect(editorText()).toBeVisible();
+  await openNote(handle, OLD_MARTA.folder, OLD_MARTA.file);
 }
 
 async function openEventEditor(): Promise<void> {
@@ -197,7 +184,7 @@ async function removeExtraLines(lines: number): Promise<void> {
 }
 
 test('typing @ in a note opens the link search below the caret without adding @ to the text', async () => {
-  await openNote();
+  await openNoteEditor();
   const original = await editorVisibleText();
   await startFreshLine();
   const before = await editorVisibleText();
@@ -241,7 +228,7 @@ test('typing @ in a note opens the link search below the caret without adding @ 
 });
 
 test('the link search opens below the line whenever it fits', async () => {
-  await openNote();
+  await openNoteEditor();
   const original = await editorVisibleText();
   await startFreshLine();
   const height = await popupHeight();
@@ -272,7 +259,7 @@ test('the link search opens below the line whenever it fits', async () => {
 });
 
 test('on the last lines of the window the link search opens above the line instead', async () => {
-  await openNote();
+  await openNoteEditor();
   const original = await editorVisibleText();
   await startFreshLine();
   const height = await popupHeight();
@@ -307,7 +294,7 @@ test('on the last lines of the window the link search opens above the line inste
 });
 
 test('typing a name filters the list and Enter inserts a link to that note', async () => {
-  await openNote();
+  await openNoteEditor();
   const original = await editorVisibleText();
   await startFreshLine();
 
@@ -329,7 +316,7 @@ test('typing a name filters the list and Enter inserts a link to that note', asy
 });
 
 test('Escape leaves @ and the typed text with only the typed text selected', async () => {
-  await openNote();
+  await openNoteEditor();
   const original = await editorVisibleText();
   await startFreshLine();
 
@@ -381,7 +368,7 @@ test('in the event editor the link search draws above the modal and Escape keeps
 });
 
 test('an email address earlier on the line does not stop / opening the editor menu', async () => {
-  await openNote();
+  await openNoteEditor();
   const original = await editorVisibleText();
   await startFreshLine();
 
@@ -426,7 +413,7 @@ async function moveMouseOntoRow(index: number): Promise<{ x: number; y: number }
 }
 
 test('the mouse and the arrow keys share one highlight in the link search', async () => {
-  await openNote();
+  await openNoteEditor();
   const original = await editorVisibleText();
   await startFreshLine();
 
