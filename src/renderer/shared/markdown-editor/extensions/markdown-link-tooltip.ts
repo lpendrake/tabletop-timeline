@@ -32,6 +32,7 @@ export function linkTooltipAt(
     create() {
       const dom = document.createElement('div');
       dom.className = 'cm-md-link-tooltip';
+      dom.setAttribute('role', 'tooltip');
       const urlEl = document.createElement('div');
       urlEl.className = 'cm-md-link-tooltip-url';
       urlEl.textContent = url;

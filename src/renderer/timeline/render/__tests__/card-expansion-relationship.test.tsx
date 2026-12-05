@@ -2,7 +2,8 @@
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 import { describe, it, expect, afterEach } from 'vitest';
-import { createRoot, type Root } from 'react-dom/client';
+import type { Root } from 'react-dom/client';
+import { createRootWithConfirm } from '../../../shared/confirm-dialog/__tests__/create-root-with-confirm';
 import { act } from 'react';
 import { CardExpansion } from '../card-expansion';
 import { serialiseTemplate } from '../../../../shared/relationships/directives/index';
@@ -29,7 +30,7 @@ describe('CardExpansion — relationship directives (read-only)', () => {
   it('renders a directive block without the delete cross', () => {
     container = document.createElement('div');
     document.body.appendChild(container);
-    root = createRoot(container);
+    root = createRootWithConfirm(container);
 
     act(() => {
       root.render(

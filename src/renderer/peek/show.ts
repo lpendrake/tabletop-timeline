@@ -1,5 +1,6 @@
 import { createElement, createRef } from 'react';
 import { createRoot } from 'react-dom/client';
+import { ConfirmDialogProvider } from '../shared/confirm-dialog/confirm-provider';
 import { PeekWindow } from './peek-window';
 import type { PeekWindowHandle, PeekWindowProps } from './peek-window';
 
@@ -57,21 +58,25 @@ export function showPeek(opts: ShowPeekOptions): PeekHandle {
 
   function renderWindow() {
     root.render(
-      createElement(PeekWindow, {
-        ref: windowRef,
-        path: linkInfo.path,
-        anchorRect,
-        stackDepth,
-        fetcher,
-        onOpenById,
-        entityLabels: currentEntityLabels,
-        getPreviewExtensions,
-        onPin,
-        onClose: () => {
-          onClose?.();
-          destroy();
-        },
-      }),
+      createElement(
+        ConfirmDialogProvider,
+        null,
+        createElement(PeekWindow, {
+          ref: windowRef,
+          path: linkInfo.path,
+          anchorRect,
+          stackDepth,
+          fetcher,
+          onOpenById,
+          entityLabels: currentEntityLabels,
+          getPreviewExtensions,
+          onPin,
+          onClose: () => {
+            onClose?.();
+            destroy();
+          },
+        }),
+      ),
     );
   }
 

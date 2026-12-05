@@ -13,6 +13,7 @@ vi.mock('../resolve', () => ({ resolvePeekTarget: vi.fn() }));
 import { showPeek } from '../show';
 import { resolvePeekTarget } from '../resolve';
 import { initPeek, teardownPeek, openFromWikiLink, closeFromWikiLink } from '../stack';
+import { registerConfirmDialogOpen } from '../../shared/confirm-dialog/confirm-dialog-presence';
 import { registerContextMenuOpen } from '../../shared/context-menu';
 import { ContextMenu } from '../../shared/context-menu/context-menu';
 import type { ShowPeekOptions, PeekHandle } from '../show';
@@ -694,5 +695,37 @@ describe('entity label delta push', () => {
     // delta fires after teardown (e.g. stale IPC message)
     savedCallback({ op: 'remove', path: 'notes/abc.md' });
     expect(handle.updateLabels).not.toHaveBeenCalled();
+  });
+});
+
+describe('confirm dialog suppresses hover-out close', () => {
+  // The dialog's full-screen backdrop fires a `mouseout` on the peek's link.
+  it('a hover peek stays open while its leave-app warning is open', () => {
+    const handle = setupMock();
+    const link = makeLinkEl();
+    hover(link);
+    vi.advanceTimersByTime(150);
+
+    const unregister = registerConfirmDialogOpen();
+    unhover(link, document.body);
+    vi.advanceTimersByTime(1000);
+    expect(handle.close).not.toHaveBeenCalled();
+    unregister();
+  });
+
+  it('a hover peek closes after the leave-app warning closes if the pointer has left', () => {
+    const handle = setupMock();
+    const link = makeLinkEl();
+    hover(link);
+    vi.advanceTimersByTime(150);
+
+    const unregister = registerConfirmDialogOpen();
+    unhover(link, document.body);
+    vi.advanceTimersByTime(1000);
+    expect(handle.close).not.toHaveBeenCalled();
+
+    unregister();
+    vi.advanceTimersByTime(250);
+    expect(handle.close).toHaveBeenCalled();
   });
 });

@@ -4,7 +4,8 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createRef, ReactElement } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
+import type { Root } from 'react-dom/client';
+import { createRootWithConfirm } from '../../confirm-dialog/__tests__/create-root-with-confirm';
 import { act } from 'react';
 import { EditorView, runScopeHandlers } from '@codemirror/view';
 import { undo } from '@codemirror/commands';
@@ -31,7 +32,7 @@ let root: Root;
 function setup() {
   container = document.createElement('div');
   document.body.appendChild(container);
-  root = createRoot(container);
+  root = createRootWithConfirm(container);
 }
 
 function teardown() {
@@ -639,5 +640,46 @@ describe('MarkdownEditor list buttons', () => {
     const backspace = afterBackspace(numbers, numberCaret);
     expect(button).toBe('1. a\n   b\n2. c');
     expect(button.split('\n').slice(0, 2)).toEqual(backspace.split('\n').slice(0, 2));
+  });
+});
+
+describe('MarkdownEditor web links', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    teardown();
+  });
+
+  it("MarkdownEditor's Ctrl+click on a web link asks for confirmation before opening", async () => {
+    const openExternal = vi.fn().mockResolvedValue(true);
+    vi.stubGlobal('fsApi', { openExternal });
+    setup();
+    const viewRef = createRef<EditorView | null>() as React.MutableRefObject<EditorView | null>;
+    renderEl(
+      <MarkdownEditor content="[A](https://a.com/page)" onChange={vi.fn()} viewRef={viewRef} />,
+    );
+    const view = viewRef.current!;
+    // happy-dom has no layout, so resolve the click to a position inside the link label.
+    vi.spyOn(view, 'posAtCoords').mockReturnValue(3);
+    const label = document.createElement('span');
+    label.className = 'cm-md-link';
+    view.contentDOM.appendChild(label);
+    act(() => {
+      label.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ctrlKey: true }),
+      );
+    });
+
+    expect(openExternal).not.toHaveBeenCalled();
+    const dialog = document.querySelector('.confirm-dialog-panel');
+    expect(dialog?.textContent).toContain('Open link in your browser?');
+    expect(dialog?.textContent).toContain('https://a.com/page');
+
+    const openButton = [...document.querySelectorAll('button')].find(
+      (b) => b.textContent === 'Open link',
+    )!;
+    await act(async () => {
+      openButton.click();
+    });
+    expect(openExternal).toHaveBeenCalledWith('https://a.com/page');
   });
 });
