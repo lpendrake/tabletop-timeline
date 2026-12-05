@@ -13,6 +13,7 @@ import { FooterPortal } from '../../components/footer-portal';
 import { FooterButton } from '../../components/footer-button';
 import { ThemeSection } from './theme-section';
 import { GeneralSection } from './general-section';
+import { isConfirmDialogOpen } from '../../shared/confirm-dialog/confirm-dialog-presence';
 import type { Campaign } from '../../../types/global';
 import './campaign-settings-modal.css';
 
@@ -57,6 +58,8 @@ export function CampaignSettingsModal({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        // A confirm dialog shown over settings handles its own Escape.
+        if (isConfirmDialogOpen()) return;
         e.stopPropagation();
         onClose();
       }

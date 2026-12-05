@@ -5,6 +5,8 @@ import { describe, it, expect, afterEach, vi, beforeEach } from 'vitest';
 import type { Root } from 'react-dom/client';
 import { createRootWithConfirm } from '../../../shared/confirm-dialog/__tests__/create-root-with-confirm';
 import { act } from 'react';
+import { useConfirm } from '../../../shared/confirm-dialog/confirm-provider';
+import { isConfirmDialogOpen } from '../../../shared/confirm-dialog/confirm-dialog-presence';
 import { CampaignSettingsModal } from '../campaign-settings-modal';
 import type { Campaign } from '../../../../types/global';
 
@@ -125,6 +127,36 @@ describe('CampaignSettingsModal', () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('Escape in a confirm dialog over settings closes only the dialog', async () => {
+    setup();
+    const onClose = vi.fn();
+    function Opener() {
+      const { confirm } = useConfirm();
+      return (
+        <button id="open-confirm" onClick={() => void confirm({ message: 'Sure?' })}>
+          open
+        </button>
+      );
+    }
+    act(() =>
+      root.render(
+        <>
+          <CampaignSettingsModal {...defaultProps} onClose={onClose} />
+          <Opener />
+        </>,
+      ),
+    );
+    await act(async () => {
+      (container.querySelector('#open-confirm') as HTMLButtonElement).click();
+    });
+    expect(isConfirmDialogOpen()).toBe(true);
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(isConfirmDialogOpen()).toBe(false);
   });
 
   it('clicking the backdrop calls onClose; clicking inside the panel does NOT', () => {
