@@ -26,14 +26,16 @@ export interface EditorBuffer {
 }
 
 /**
- * `sessionId` identifies one editing session and stays stable across a
- * rename — it (not the filename) is what the modal's React key is derived
- * from, so a save that renames the underlying file does not remount the
- * editor mid-edit.
+ * The event the editor has open. `sessionId` identifies one editing session
+ * and stays stable across a rename — it (not the filename) is what the
+ * modal's React key is derived from, so a save that renames the underlying
+ * file does not remount the editor mid-edit.
  */
-export type EditorMode =
-  | { kind: 'create'; sessionId: number; initialDate?: string }
-  | { kind: 'edit'; sessionId: number; filename: string; initialCursor?: number };
+export interface EditorMode {
+  sessionId: number;
+  filename: string;
+  initialCursor?: number;
+}
 
 export type { ColorPreset } from '../../theme';
 

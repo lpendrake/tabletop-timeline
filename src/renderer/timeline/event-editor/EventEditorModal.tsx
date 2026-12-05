@@ -122,10 +122,8 @@ export function EventEditorModal({
   onFilterByTag,
 }: EventEditorModalProps) {
   const { confirm } = useConfirm();
-  const [loadState, setLoadState] = useState<LoadState>(mode.kind === 'edit' ? 'loading' : 'ready');
-  const [buffer, setBuffer] = useState<EditorBuffer>(
-    mode.kind === 'create' ? emptyBuffer(mode.initialDate) : emptyBuffer(),
-  );
+  const [loadState, setLoadState] = useState<LoadState>('loading');
+  const [buffer, setBuffer] = useState<EditorBuffer>(emptyBuffer());
   const [saveState, setSaveState] = useState<SaveState>('clean');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [conflictPending, setConflictPending] = useState<ConflictPending | null>(null);
@@ -170,7 +168,7 @@ export function EventEditorModal({
 
   // Refs for stable access inside async callbacks without needing deps
   const lastModifiedRef = useRef<string | null>(null);
-  const filenameRef = useRef<string | null>(mode.kind === 'edit' ? mode.filename : null);
+  const filenameRef = useRef<string>(mode.filename);
   const bufferRef = useRef<EditorBuffer>(buffer);
   bufferRef.current = buffer;
   const savedTimerRef = useRef<number | null>(null);
@@ -186,7 +184,7 @@ export function EventEditorModal({
       defaultReason: eventRelationshipDefaultReason(buffer),
       onOpenNote: onOpenById,
       place: 'event',
-      currentPath: () => (filenameRef.current ? `timeline/${filenameRef.current}` : null),
+      currentPath: () => `timeline/${filenameRef.current}`,
       at: () => bufferEpochSeconds(bufferRef.current, CalendarProvider.get()),
       getDocText: () => bufferRef.current.body,
       extraMenuItems: newNoteMenuConfig.extraItems,
@@ -203,14 +201,11 @@ export function EventEditorModal({
   // Capture mount-time values in a ref so the effect can have an empty deps array.
   // The key prop on EventEditorModal ensures a full remount when the target changes,
   // so reading from refs here is always correct.
-  const loadTargetRef = useRef(
-    mode.kind === 'edit' ? { campaignPath, filename: mode.filename } : null,
-  );
+  const loadTargetRef = useRef({ campaignPath, filename: mode.filename });
 
-  // Load event on mount in edit mode
+  // Load event on mount
   useEffect(() => {
     const target = loadTargetRef.current;
-    if (!target) return;
     timelinePort
       .getEvent(target.campaignPath, target.filename)
       .then(({ event, lastModified }) => {
@@ -258,31 +253,17 @@ export function EventEditorModal({
       const mtime = opts.overrideMtime ?? lastModifiedRef.current;
 
       try {
-        let result;
-        // After the first auto-save in create mode, filenameRef is set — update from then on.
-        if (filenameRef.current !== null) {
-          const desiredFilename = deriveFilename(current);
-          result = await timelinePort.updateEvent(
-            campaignPath,
-            filenameRef.current,
-            frontmatter,
-            current.body,
-            mtime!,
-            desiredFilename,
-          );
-          filenameRef.current = result.event.filename;
-        } else {
-          const filename = deriveFilename(current);
-          result = await timelinePort.createEvent(
-            campaignPath,
-            filename,
-            frontmatter,
-            current.body,
-          );
-          filenameRef.current = result.event.filename;
-        }
+        const result = await timelinePort.updateEvent(
+          campaignPath,
+          filenameRef.current,
+          frontmatter,
+          current.body,
+          mtime!,
+          deriveFilename(current),
+        );
+        filenameRef.current = result.event.filename;
         lastModifiedRef.current = result.lastModified;
-        onPersisted(filenameRef.current!);
+        onPersisted(filenameRef.current);
         setConflictPending(null);
         setSaveState('saved');
 
@@ -422,11 +403,10 @@ export function EventEditorModal({
 
   const doDelete = useCallback(
     async (overrideMtime?: string) => {
-      if (mode.kind !== 'edit') return;
       const mtime = overrideMtime ?? lastModifiedRef.current;
       setSaveState('saving');
       try {
-        await timelinePort.deleteEvent(campaignPath, filenameRef.current ?? mode.filename, mtime!);
+        await timelinePort.deleteEvent(campaignPath, filenameRef.current, mtime!);
         setConflictPending(null);
         onDeleted();
       } catch (err) {
@@ -439,17 +419,18 @@ export function EventEditorModal({
         setErrorMessage(err instanceof Error ? err.message : String(err));
       }
     },
-    [campaignPath, mode, onDeleted],
+    [campaignPath, onDeleted],
   );
 
   // ---- Conflict overwrite: re-fetch mtime, then retry ----
 
   const handleOverwrite = useCallback(async () => {
     if (!conflictPending) return;
-    const filename = filenameRef.current ?? (mode.kind === 'edit' ? mode.filename : null);
-    if (!filename) return;
     try {
-      const { lastModified: freshMtime } = await timelinePort.getEvent(campaignPath, filename);
+      const { lastModified: freshMtime } = await timelinePort.getEvent(
+        campaignPath,
+        filenameRef.current,
+      );
       if (conflictPending.kind === 'save') {
         await doSave({ overrideMtime: freshMtime });
       } else {
@@ -460,7 +441,7 @@ export function EventEditorModal({
       setSaveState('error');
       setConflictPending(null);
     }
-  }, [conflictPending, campaignPath, mode, doSave, doDelete]);
+  }, [conflictPending, campaignPath, doSave, doDelete]);
 
   // Ctrl/Cmd+S shortcut
   useEffect(() => {
@@ -475,7 +456,6 @@ export function EventEditorModal({
   }, [saveState, doSave]);
 
   const handleDeleteClick = useCallback(async () => {
-    if (mode.kind !== 'edit') return;
     const displayName = buffer.title || mode.filename;
     const ok = await confirm({
       title: 'Move event to trash',
@@ -519,21 +499,18 @@ export function EventEditorModal({
   // Placeholder for the override fields: the live effective title (body H1,
   // falling back to the title field), so it tracks the H1 as the user types.
   const titlePlaceholder = effectiveTitle(buffer) || 'event title';
-  const isEditMode = mode.kind === 'edit';
   const isBusy = saveState === 'saving' || saveState === 'saved';
 
   const footerSlot = (
     <div className="event-editor-footer-btns">
-      {isEditMode && (
-        <button
-          type="button"
-          className="event-editor-btn event-editor-btn--danger"
-          onClick={() => void handleDeleteClick()}
-          disabled={isBusy || loadState !== 'ready'}
-        >
-          Delete
-        </button>
-      )}
+      <button
+        type="button"
+        className="event-editor-btn event-editor-btn--danger"
+        onClick={() => void handleDeleteClick()}
+        disabled={isBusy || loadState !== 'ready'}
+      >
+        Delete
+      </button>
       <button
         type="button"
         className="event-editor-btn"

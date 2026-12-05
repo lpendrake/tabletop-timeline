@@ -76,29 +76,13 @@ describe('initial state', () => {
   });
 });
 
-// ---- openCreate / openEdit / closeEditor ----
+// ---- openEdit / closeEditor ----
 
 describe('editor mode transitions', () => {
-  it('openCreate sets create mode', () => {
-    const { result } = renderHook(() => useEventEditor(CAMPAIGN, vi.fn()));
-    act(() => result.current.openCreate());
-    expect(result.current.editorMode).toMatchObject({ kind: 'create' });
-    expect(typeof (result.current.editorMode as { sessionId: number }).sessionId).toBe('number');
-  });
-
-  it('openCreate with initialDate includes it', () => {
-    const { result } = renderHook(() => useEventEditor(CAMPAIGN, vi.fn()));
-    act(() => result.current.openCreate('4726-03-01'));
-    expect(result.current.editorMode).toMatchObject({
-      kind: 'create',
-      initialDate: '4726-03-01',
-    });
-  });
-
-  it('openEdit sets edit mode with filename', () => {
+  it('openEdit opens the editor on the filename', () => {
     const { result } = renderHook(() => useEventEditor(CAMPAIGN, vi.fn()));
     act(() => result.current.openEdit('foo.md'));
-    expect(result.current.editorMode).toMatchObject({ kind: 'edit', filename: 'foo.md' });
+    expect(result.current.editorMode).toMatchObject({ filename: 'foo.md' });
   });
 
   it('closeEditor resets to null', () => {
@@ -141,7 +125,6 @@ describe('handlePersisted', () => {
     act(() => result.current.handlePersisted('foo-renamed.md'));
 
     expect(result.current.editorMode).toMatchObject({
-      kind: 'edit',
       filename: 'foo-renamed.md',
       sessionId,
     });
@@ -155,7 +138,7 @@ describe('handlePersisted', () => {
 
     act(() => result.current.handlePersisted('foo.md'));
 
-    expect(result.current.editorMode).toMatchObject({ kind: 'edit', filename: 'foo.md' });
+    expect(result.current.editorMode).toMatchObject({ filename: 'foo.md' });
     expect(onChanged).toHaveBeenCalledOnce();
   });
 });
@@ -326,7 +309,7 @@ describe('openNewEventPrompt', () => {
 // ---- createAndOpen ----
 
 describe('createAndOpen', () => {
-  it('writes the event and opens the editor in edit mode at the template cursor', async () => {
+  it('writes the event and opens the editor at the template cursor', async () => {
     const onChanged = vi.fn();
     const successEvent: EventWithMtime = {
       event: {
@@ -352,9 +335,8 @@ describe('createAndOpen', () => {
     expect(result.current.newEventPrompt).toBeNull();
     // onEventsChanged called once
     expect(onChanged).toHaveBeenCalledOnce();
-    // Editor opened in edit mode with the correct filename and a numeric cursor offset
+    // Editor opened with the correct filename and a numeric cursor offset
     expect(result.current.editorMode).toMatchObject({
-      kind: 'edit',
       filename: successEvent.event.filename,
     });
     expect(typeof (result.current.editorMode as { initialCursor?: number }).initialCursor).toBe(
