@@ -31,6 +31,13 @@ export const editorTheme = EditorView.theme(
       backgroundColor: 'rgb(var(--theme-accent-gold-rgb) / 0.5)',
     },
 
+    '.cm-md-link': {
+      color: 'var(--theme-link)',
+      textDecoration: 'underline',
+      textUnderlineOffset: '2px',
+      cursor: 'pointer',
+    },
+
     '.cm-activeLine': { backgroundColor: 'rgba(255, 255, 255, 0.03)' },
     '.cm-selectionMatch': { backgroundColor: 'rgb(var(--theme-accent-gold-rgb) / 0.1)' },
 
