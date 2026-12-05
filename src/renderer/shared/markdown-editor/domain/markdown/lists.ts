@@ -1,21 +1,22 @@
 /**
- * Editing markdown lists: nesting and un-nesting items (Tab / Shift+Tab) and
- * the bullet and numbered list toggles. All of it fixes the document text
- * itself — markers, indentation and numbers — so the note reads the same in
- * any other markdown renderer.
+ * Editing markdown lists: nesting and un-nesting items (Tab / Shift+Tab), the
+ * bullet and numbered list toggles, and leaving a list with Enter on an empty
+ * item. All of it fixes the document text itself — markers, indentation and
+ * numbers — so the note reads the same in any other markdown renderer.
  *
- * Every entry point parses the text with the editor's own markdown grammar and
- * only ever rewrites the leading whitespace and marker of existing lines: no
- * line is added, removed or moved, and the text after the marker is never
- * touched. The one exception is a paragraph line that starts like a marker
- * (`1987. was a year`, `2003) draft`): turning it into an item treats that
- * number as a marker and replaces it. Keeping it would read as a nested list
- * (`- 1987. was a year`), and a renderer already reads it as an item once the
- * line above is one. Tab moves apply
- * a single-item step to each item in turn; the toggles change every line that
- * doesn't depend on another in one round, and repeat for the rest. Between
- * steps the text is re-parsed incrementally, reusing the previous tree's
- * fragments.
+ * Every entry point parses the text with the editor's own markdown grammar.
+ * Except for `leaveList`, they only ever rewrite the leading whitespace and
+ * marker of existing lines: no line is added, removed or moved, and the text
+ * after the marker is never touched. The one exception is a paragraph line that
+ * starts like a marker (`1987. was a year`, `2003) draft`): turning it into an
+ * item treats that number as a marker and replaces it. Keeping it would read as
+ * a nested list (`- 1987. was a year`), and a renderer already reads it as an
+ * item once the line above is one. `leaveList` removes an empty item's marker
+ * (and any `[ ]`) and adds a blank line on each side that has text next to it.
+ * Tab moves apply a single-item step to each item in turn; the toggles change
+ * every line that doesn't depend on another in one round, and repeat for the
+ * rest. Between steps the text is re-parsed incrementally, reusing the previous
+ * tree's fragments.
  */
 
 import { markdownLanguage } from '@codemirror/lang-markdown';
@@ -43,6 +44,13 @@ const isBlank = (text: string): boolean => text.trim() === '';
 
 /** The start of `line` with its content at column `col`: its indentation, without any prefix. */
 const indentation = (_line: string, col: number): string => ' '.repeat(col);
+
+/** The offset where line `n` (zero-based) of `lines`, joined with newlines, starts. */
+function lineOffset(lines: readonly string[], n: number): number {
+  let offset = 0;
+  for (let i = 0; i < n; i++) offset += lines[i].length + 1;
+  return offset;
+}
 
 // ---- Items ---------------------------------------------------------------
 
@@ -318,8 +326,7 @@ function reparse(previous: Parsed, out: readonly string[]): Parsed {
   while (old[last] === out[last]) last--;
 
   const fromA = doc.line(first + 1).from;
-  let toB = fromA;
-  for (let i = first; i <= last; i++) toB += out[i].length + (i < last ? 1 : 0);
+  const toB = lineOffset(out, last) + out[last].length;
   const change = { fromA, toA: doc.line(last + 1).to, fromB: fromA, toB };
   const fragments = TreeFragment.applyChanges(previous.fragments, [change]);
   const tree = blockParser.parse(out.join('\n'), fragments);
@@ -829,8 +836,7 @@ function toggleList(text: string, from: number, to: number, ordered: boolean): B
 
   const lines = result.lines.old;
   const blockFrom = doc.line(first + 1).from;
-  let blockTo = blockFrom;
-  for (let i = first; i <= last; i++) blockTo += lines[i].length + (i < last ? 1 : 0);
+  const blockTo = lineOffset(lines, last) + lines[last].length;
   return { text: lines.join('\n'), from: blockFrom, to: blockTo };
 }
 
@@ -848,4 +854,56 @@ export function toggleBulletList(text: string, from: number, to: number): BlockR
  */
 export function toggleOrderedList(text: string, from: number, to: number): BlockResult {
   return toggleList(text, from, to, true);
+}
+
+// ---- Leaving a list ------------------------------------------------------
+
+/** What is left of an empty item's line after its marker: spaces, or an empty task box. */
+const EMPTY_ITEM_REST = /^[ \t]*(?:\[[ xX]\][ \t]*)?$/;
+
+/** Whether `item` has no list inside it and no line after its marker line other than lazy ones (indented less than its text). */
+function isSingleLine(parsed: Parsed, item: SyntaxNode, info: ItemInfo): boolean {
+  const hasChildList = item.getChild('BulletList') ?? item.getChild('OrderedList');
+  return !hasChildList && !hasLinesPast(parsed.lines, item, info, 0);
+}
+
+/**
+ * What Enter does on an empty top-level list item whose marker line holds the
+ * caret: the item's line becomes the empty caret line, with a blank line kept
+ * between it and any text above and below, so that text typed there is a
+ * paragraph of its own in any markdown renderer. Numbers below count on from
+ * the item above. Returns the new text and caret, or null when the key is not
+ * for this to handle (a nested, non-empty or multi-line item, a caret inside
+ * the marker, a quoted item, or no item at all).
+ */
+export function leaveList(text: string, pos: number): { text: string; caret: number } | null {
+  const parsed = parse(text);
+  const { doc, old } = parsed.lines;
+  const caretLine = doc.lineAt(pos);
+  const index = caretLine.number - 1;
+  const item = itemOnLine(parsed, index);
+  const list = item?.parent;
+  if (!item || !list || !isList(list)) return null;
+  for (let up = list.parent; up; up = up.parent) {
+    if (up.name === 'ListItem' || up.name === 'Blockquote') return null;
+  }
+
+  const info = describe(item, doc);
+  if (pos - caretLine.from < info.markEnd || !isSingleLine(parsed, item, info)) return null;
+  if (!EMPTY_ITEM_REST.test(old[index].slice(info.markEnd))) return null;
+
+  const lines = parsed.lines;
+  if (list.name === 'OrderedList') {
+    const start = { counting: false, forced: false, oldNumber: 0, number: 0 };
+    countOn(lines, itemsOf(list), (i) => (i.line === index ? 'removed' : undefined), start);
+  }
+
+  const out = lines.out.slice(0, index);
+  if (index > 0 && !isBlank(old[index - 1])) out.push('');
+  const newLine = indentation(old[index], 0);
+  out.push(newLine);
+  const caretIndex = out.length - 1;
+  if (index + 1 < old.length && !isBlank(old[index + 1])) out.push('');
+  out.push(...lines.out.slice(index + 1));
+  return { text: out.join('\n'), caret: lineOffset(out, caretIndex) + newLine.length };
 }

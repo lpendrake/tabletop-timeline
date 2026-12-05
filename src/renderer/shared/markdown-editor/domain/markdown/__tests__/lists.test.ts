@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { indentListItems, outdentListItems, toggleBulletList, toggleOrderedList } from '../lists';
+import {
+  indentListItems,
+  leaveList,
+  outdentListItems,
+  toggleBulletList,
+  toggleOrderedList,
+} from '../lists';
 
 type Shift = typeof indentListItems;
 type Toggle = typeof toggleBulletList;
@@ -432,5 +438,74 @@ describe('toggleBulletList and toggleOrderedList speed', () => {
       expect(off.text.split('\n')).toHaveLength(400);
       expect(performance.now() - started).toBeLessThan(1000);
     }
+  });
+});
+
+describe('leaveList', () => {
+  /** Runs `leaveList` on `marked` (caret `|`); returns the result with the caret marked again, or null. */
+  function left(marked: string): string | null {
+    // Not `unmark`: a task box's brackets would read as a selection.
+    const from = marked.indexOf('|');
+    const text = marked.replace('|', '');
+    const result = leaveList(text, from);
+    return result && result.text.slice(0, result.caret) + '|' + result.text.slice(result.caret);
+  }
+
+  it('Enter on the empty last item of a numbered list leaves a blank line between the list and the caret', () => {
+    expect(left('1. a\n2. b\n3. |')).toBe('1. a\n2. b\n\n|');
+  });
+
+  it('Bulleted and task lists are left the same way', () => {
+    expect(left('- a\n- |')).toBe('- a\n\n|');
+    expect(left('- a\n- [ ] |')).toBe('- a\n\n|');
+    expect(left('- a\n- [x] |')).toBe('- a\n\n|');
+    expect(left('- a\n- [X] |')).toBe('- a\n\n|');
+  });
+
+  it('A loose list keeps a single blank line before the caret', () => {
+    expect(left('1. a\n\n2. |')).toBe('1. a\n\n|');
+  });
+
+  it('An empty item in the middle puts the caret on its own line between the two halves, and the numbers below count on', () => {
+    expect(left('1. a\n2. |\n3. c')).toBe('1. a\n\n|\n\n2. c');
+    expect(left('1. a\n\n2. |\n\n3. c')).toBe('1. a\n\n|\n\n2. c');
+  });
+
+  it('An empty first item needs no blank line above it', () => {
+    expect(left('1. |\n2. b')).toBe('|\n\n1. b');
+    expect(left('- |')).toBe('|');
+  });
+
+  it("Numbers losing a digit keep the items' text lines attached", () => {
+    expect(left('8. a\n9. |\n10. c\n    cont')).toBe('8. a\n\n|\n\n9. c\n   cont');
+  });
+
+  it('Trailing spaces, or a caret right after the marker, still count as an empty item', () => {
+    expect(left('- a\n-   |  ')).toBe('- a\n\n|');
+    expect(left('- a\n- |   ')).toBe('- a\n\n|');
+  });
+
+  it('The caret line is separated from any text next to it, not only from items of the same list', () => {
+    expect(left('- a\n* |')).toBe('- a\n\n|');
+    expect(left('1. a\n2) |')).toBe('1. a\n\n|');
+    expect(left('> q\n- [ ] |')).toBe('> q\n\n|');
+    expect(left('- a\n- |\n---')).toBe('- a\n\n|\n\n---');
+    expect(left('2) |\n10. k')).toBe('|\n\n10. k');
+  });
+
+  it('An empty item followed by an unindented line leaves that line as its own paragraph', () => {
+    expect(left('- a\n- |\nfoo')).toBe('- a\n\n|\n\nfoo');
+  });
+
+  it('Nested and non-empty items, a caret inside the marker, quoted items and non-list lines are left to the normal Enter', () => {
+    expect(left('1. a\n   1. |')).toBeNull();
+    expect(left('- a|')).toBeNull();
+    expect(left('- a\n- b|')).toBeNull();
+    expect(left('1. a\n10|. ')).toBeNull();
+    expect(left('1. a\n2|. ')).toBeNull();
+    expect(left('> - a\n> - |')).toBeNull();
+    expect(left('plain|')).toBeNull();
+    expect(left('```\n- |\n```')).toBeNull();
+    expect(left('- a\n- |\n  more')).toBeNull();
   });
 });

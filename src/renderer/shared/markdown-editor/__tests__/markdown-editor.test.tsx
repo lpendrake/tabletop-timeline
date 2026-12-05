@@ -8,8 +8,10 @@ import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import { EditorView, runScopeHandlers } from '@codemirror/view';
 import { undo } from '@codemirror/commands';
+import { EditorSelection } from '@codemirror/state';
 import { MarkdownEditor } from '../markdown-editor';
 import { FormatToolbar } from '../format-toolbar';
+import { leaveListCommand } from '../commands';
 import type { EditorMenuExtraItems } from '../extensions/editor-context-menu';
 
 /** A detectable extension: stamps a data attribute on the content element. */
@@ -441,10 +443,70 @@ describe('MarkdownEditor list keys', () => {
     expect(doc(view)).toBe('1. a\n   1. b\n2. ');
   });
 
-  it('Enter on an empty top-level item removes its marker', () => {
+  it('Enter on an empty last item leaves the list with a blank line and the caret on the new empty line', () => {
     const view = mountList('1. a\n2. ');
     press(view, 'Enter');
-    expect(doc(view)).toBe('1. a\n');
+    expect(doc(view)).toBe('1. a\n\n');
+    expect(view.state.selection.main.head).toBe(doc(view).length);
+  });
+
+  it('Pressing Enter twice at the end of a bulleted list leaves the list, and typing starts a new paragraph', () => {
+    const view = mountList('');
+    type(view, '- a');
+    press(view, 'Enter');
+    press(view, 'Enter');
+    type(view, 'Next paragraph');
+    expect(doc(view)).toBe('- a\n\nNext paragraph');
+  });
+
+  it('Enter at the end of an item in a tightly packed list never adds a blank line', () => {
+    const view = mountList('- a\n- b');
+    press(view, 'Enter');
+    type(view, 'c');
+    expect(doc(view)).toBe('- a\n- b\n- c');
+  });
+
+  it('Enter on an empty middle item puts the caret on its own line between the two halves', () => {
+    const view = mountList('1. a\n2. \n3. c');
+    view.contentDOM.blur();
+    act(() => view.dispatch({ selection: { anchor: 8 } }));
+    press(view, 'Enter');
+    expect(doc(view)).toBe('1. a\n\n\n\n2. c');
+    expect(view.state.selection.main.head).toBe(6);
+  });
+
+  it('One undo after leaving a list brings the empty item back', () => {
+    const view = mountList('1. a\n2. ');
+    press(view, 'Enter');
+    act(() => {
+      undo(view);
+    });
+    expect(doc(view)).toBe('1. a\n2. ');
+    expect(view.state.selection.main.head).toBe(8);
+  });
+
+  it('Enter falls through to the normal behaviour when read-only, with several carets, or with a selection', () => {
+    const readOnly = mountList('1. a\n2. ', { readOnly: true });
+    expect(leaveListCommand(readOnly)).toBe(false);
+    expect(doc(readOnly)).toBe('1. a\n2. ');
+    teardown();
+
+    const several = mountList('- a\n- ');
+    several.contentDOM.blur();
+    act(() =>
+      several.dispatch({
+        selection: EditorSelection.create([EditorSelection.cursor(3), EditorSelection.cursor(6)]),
+      }),
+    );
+    expect(leaveListCommand(several)).toBe(false);
+    expect(doc(several)).toBe('- a\n- ');
+    teardown();
+
+    const selected = mountList('- a\n- ');
+    selected.contentDOM.blur();
+    act(() => selected.dispatch({ selection: { anchor: 1, head: 6 } }));
+    expect(leaveListCommand(selected)).toBe(false);
+    expect(doc(selected)).toBe('- a\n- ');
   });
 
   it('Backspace at the end of a wiki link still steps into the link instead of deleting its bracket', () => {

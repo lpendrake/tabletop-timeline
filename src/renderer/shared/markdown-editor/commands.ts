@@ -8,14 +8,19 @@
  *   4. Returns true (always handles the event) — except the list shift commands
  *      (`indentListItemCommand` / `outdentListItemCommand`), which return false
  *      when no list item is selected or the editor is read-only so the next
- *      Tab binding can run.
+ *      Tab binding can run. `leaveListCommand` likewise returns false when
+ *      the editor is read-only, the selection is not a single caret, or the
+ *      caret is not on an empty top-level list item, so lang-markdown's Enter
+ *      runs.
  *
  * `formattingKeymap` is an Extension ready to drop into MarkdownEditor's base
  * extensions. The FormatToolbar calls the same Command functions directly
  * against a forwarded EditorView ref.
  */
 
-import { type ChangeSpec, type Extension } from '@codemirror/state';
+import { syntaxTree } from '@codemirror/language';
+import { type ChangeSpec, type EditorState, type Extension } from '@codemirror/state';
+import type { SyntaxNode } from '@lezer/common';
 import { type Command, EditorView, keymap } from '@codemirror/view';
 import {
   toggleBold,
@@ -37,6 +42,7 @@ import {
 import type { TemplateResult } from './domain/markdown/insert-templates';
 import {
   indentListItems,
+  leaveList,
   outdentListItems,
   toggleBulletList,
   toggleOrderedList,
@@ -130,6 +136,41 @@ function makeListShiftCommand(shift: ListShiftFn, userEvent: string): Command {
     return true;
   };
 }
+
+/** Whether the syntax tree has a list item around `pos`, the way lang-markdown's Enter looks for one. */
+function inListItem(state: EditorState, pos: number): boolean {
+  for (
+    let node: SyntaxNode | null = syntaxTree(state).resolveInner(pos, -1);
+    node;
+    node = node.parent
+  ) {
+    if (node.name === 'ListItem') return true;
+  }
+  return false;
+}
+
+/**
+ * Enter on an empty top-level list item: leaves the list, with the caret on an
+ * empty line and a blank line on each side that has text next to it.
+ */
+export const leaveListCommand: Command = (view: EditorView) => {
+  const { state } = view;
+  if (state.readOnly || state.selection.ranges.length > 1 || !state.selection.main.empty) {
+    return false;
+  }
+  const pos = state.selection.main.head;
+  if (!inListItem(state, pos)) return false;
+  const text = state.doc.toString();
+  const result = leaveList(text, pos);
+  if (result === null) return false;
+  view.dispatch({
+    changes: minimalChange(text, result.text),
+    selection: { anchor: result.caret },
+    userEvent: 'input',
+    scrollIntoView: true,
+  });
+  return true;
+};
 
 // ---- Inline commands -----------------------------------------------------
 
