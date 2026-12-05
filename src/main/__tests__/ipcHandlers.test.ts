@@ -193,3 +193,18 @@ describe('campaign:scan IPC handler', () => {
     expect(fs.readFileSync(path.join(bad, 'campaign.md'), 'utf-8')).toBe(badContent);
   });
 });
+
+describe('shell:openExternal IPC handler', () => {
+  it('the main-process openExternal handler refuses non-http(s)/mailto URLs', async () => {
+    const { shell } = await import('electron');
+    const open = handlers.get('shell:openExternal')!;
+
+    expect(await open({}, 'file:///etc/passwd')).toBe(false);
+    expect(await open({}, 'javascript:alert(1)')).toBe(false);
+    expect(await open({}, 'notes/a.md')).toBe(false);
+    expect(shell.openExternal).not.toHaveBeenCalled();
+
+    expect(await open({}, 'https://example.com')).toBe(true);
+    expect(shell.openExternal).toHaveBeenCalledWith('https://example.com');
+  });
+});

@@ -30,7 +30,10 @@ import { languages } from '@codemirror/language-data';
 import { editorThemeExtensions } from './theme';
 import { wikiLinks, setKnownIds, setEntityLabels } from './extensions/wiki-links';
 import type { WikiLinkSuggest } from './extensions/wiki-link-insert';
-import { markdownLinkClick, type MarkdownLinkClickConfig } from './extensions/markdown-link-click';
+import { markdownLinkClick } from './extensions/markdown-link-click';
+import { markdownLinkTooltip } from './extensions/markdown-link-tooltip';
+import { openExternalWithConfirm } from './open-external-link';
+import { useConfirm } from '../confirm-dialog/confirm-provider';
 import { markdownDecorations } from './extensions/decorations';
 import { imagePaste, type ImagePasteConfig } from './extensions/image-paste';
 import { imageDecorations, type ImageDecorationsOptions } from './extensions/image-decorations';
@@ -65,6 +68,11 @@ export interface WikiLinksHostConfig {
   readOnly?: boolean;
 }
 
+export interface MarkdownLinksHostConfig {
+  /** Called with the raw URL when a non-web markdown link (e.g. a relative note path) is opened. */
+  onOpenInternal?: (rawUrl: string) => void;
+}
+
 export interface MarkdownEditorProps {
   content: string;
   onChange?: (content: string) => void;
@@ -92,8 +100,13 @@ export interface MarkdownEditorProps {
   /** Enables drag-and-drop link insertion. Omit to disable. */
   dropLink?: DropLinkConfig;
 
-  /** Enables Ctrl/Cmd+click on standard markdown links `[text](url)`. */
-  mdLinks?: MarkdownLinkClickConfig;
+  /**
+   * Host handling of standard markdown links `[text](url)`. Web links always open
+   * in the default browser after a leave-the-app confirmation (Ctrl/Cmd+click in
+   * editable editors, plain click in read-only ones); the host only supplies
+   * `onOpenInternal` for the other links.
+   */
+  mdLinks?: MarkdownLinksHostConfig;
 
   /** Host-supplied items appended to the editor's own context menu (right-click and `/`). */
   contextMenu?: { extraItems?: EditorMenuExtraItems };
@@ -141,6 +154,8 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   const wikiLinksRef = useRef(wikiLinksConfig);
   const imagesRef = useRef(imagesConfig);
   const mdLinksRef = useRef(mdLinksConfig);
+  const { confirm } = useConfirm();
+  const confirmRef = useRef(confirm);
   const contextMenuRef = useRef(contextMenuConfig);
   const liveExtensionsRef = useRef(liveExtensions);
   // Nested in the mode compartment's live branch; one per component instance.
@@ -152,6 +167,7 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   wikiLinksRef.current = wikiLinksConfig;
   imagesRef.current = imagesConfig;
   mdLinksRef.current = mdLinksConfig;
+  confirmRef.current = confirm;
   contextMenuRef.current = contextMenuConfig;
   liveExtensionsRef.current = liveExtensions;
 
@@ -173,9 +189,12 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
         readOnly: readOnlyRef.current || Boolean(wikiLinksRef.current?.readOnly),
       }),
       markdownLinkClick({
-        onOpenExternal: (u) => mdLinksRef.current?.onOpenExternal?.(u),
+        onOpenExternal: (u) =>
+          void openExternalWithConfirm(u, confirmRef.current, window.fsApi.openExternal),
         onOpenInternal: (u) => mdLinksRef.current?.onOpenInternal?.(u),
+        readOnly: readOnlyRef.current,
       }),
+      markdownLinkTooltip({ readOnly: readOnlyRef.current }),
       liveCompartmentRef.current.of(liveExtensionsRef.current ?? []),
     ];
   }

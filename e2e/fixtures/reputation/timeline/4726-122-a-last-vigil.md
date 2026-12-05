@@ -11,7 +11,7 @@ tags:
 
 # A Last Vigil
 
-[[Sister Odessa|so01]] asks the company for one more night's watch over the infirmary, and they give it.
+[[Sister Odessa|so01]] asks the company for one more night's watch over the infirmary, and they give it. See the [vigil rota](https://example.com/vigil-rota).
 
 {{rp01.change Rep change: {amount:+13} {observer:[[so01]]} rep for {holder:[[pty1]]} — {reason:kept watch over the infirmary}}}
 {{rp01.change Rep change: {amount:+6} {observer:[[sc01]]} rep for {holder:[[pc01]]} — {reason:led the evening prayers}}}

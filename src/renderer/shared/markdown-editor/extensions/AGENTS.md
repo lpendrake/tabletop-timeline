@@ -102,7 +102,13 @@ Flow:
 - **Backspace** at the closing `]]` of a label-free `[[id]]` link: moves cursor to just after `[[` instead of deleting, preventing accidental destruction of the whole token.
 - **Ctrl-Enter** (or Cmd-Enter): opens the link under the cursor via `config.onOpen(id)`.
 
-**A plain left-click** on a rendered `.cm-note-link` span calls `config.onOpen(id)` (no Cmd/Ctrl modifier needed — see "Decoration lifecycle" above). `makeWikiLinkPointerGuard` passes `{ anyLeftClick: true }` to `makePointerGuard('.cm-note-link', …)` so the pointerdown on the widget is swallowed in the capture phase (preventing CM6 from attempting to place a cursor there) before the click handler runs. This is a wiki-link-specific option on the shared `makePointerGuard` helper — other call sites (e.g. `markdown-link-click.ts`'s `.cm-md-link` guard) keep the default Cmd/Ctrl-only gating.
+**A plain left-click** on a rendered `.cm-note-link` span calls `config.onOpen(id)` (no Cmd/Ctrl modifier needed — see "Decoration lifecycle" above). `makeWikiLinkPointerGuard` passes `{ anyLeftClick: true }` to `makePointerGuard('.cm-note-link', …)` so the pointerdown on the widget is swallowed in the capture phase (preventing CM6 from attempting to place a cursor there) before the click handler runs. This is a wiki-link-specific option on the shared `makePointerGuard` helper — `markdown-link-click.ts` also passes it for its `.cm-md-link` guard, but only in read-only editors; editable editors keep the default Cmd/Ctrl-only gating.
+
+## Markdown links
+
+`markdown-link-click.ts` opens `[label](url)` links (`linkAtPos` finds the link and its URL, ignoring the inner Link of a wiki link and stripping `<>` around the URL). In editable editors only Ctrl/Cmd+click opens a link (web links externally, relative ones internally). In read-only editors a plain click opens web links only (`opensOnPlainClick`); Ctrl/Cmd+click still opens relative links. The read-only pointer guard also swallows plain pointerdown on relative links, so they cannot place a cursor or start a selection — the same trade-off as wiki links.
+
+`markdown-link-tooltip.ts` shows a hover tooltip above the link with its full URL and a hint derived from `opensOnPlainClick` ("Click to open" or "Ctrl+click to open", "⌘+click" on macOS), so the hint always matches what a plain click does.
 
 ## Peek integration
 

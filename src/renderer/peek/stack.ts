@@ -3,6 +3,10 @@ import { showPeek, type PeekHandle } from './show';
 import { resolvePeekTarget } from './resolve';
 import { buildEntityLabelMap } from '../../shared/entity-labels';
 import { isContextMenuOpen, onContextMenuOpenChange } from '../shared/context-menu';
+import {
+  isConfirmDialogOpen,
+  onConfirmDialogOpenChange,
+} from '../shared/confirm-dialog/confirm-dialog-presence';
 import type { PeekWindowProps } from './peek-window';
 
 const OPEN_DELAY_MS = 150;
@@ -21,6 +25,7 @@ let closeTimer: ReturnType<typeof setTimeout> | null = null;
 let stackConfig: PeekStackConfig | null = null;
 let unsubDelta: (() => void) | null = null;
 let unsubMenu: (() => void) | null = null;
+let unsubConfirm: (() => void) | null = null;
 
 export interface PeekStackConfig {
   fetcher: (path: string, signal: AbortSignal) => Promise<string>;
@@ -138,7 +143,9 @@ function scheduleClose() {
   // let a hover-out close the peek stack out from under it — the menu's
   // actions (e.g. "Go to", "Copy link") need the peek's context to still be
   // there. `recheckAfterMenuCloses` re-evaluates once the menu goes away.
-  if (isContextMenuOpen()) return;
+  // The same holds for a confirm dialog (e.g. the leave-the-app warning for a
+  // web link in the peek): its backdrop fires a `mouseout` on the peek.
+  if (isContextMenuOpen() || isConfirmDialogOpen()) return;
   startCloseTimer();
 }
 
@@ -224,6 +231,9 @@ export function initPeek(config: PeekStackConfig): void {
   unsubMenu = onContextMenuOpenChange((open) => {
     if (!open) recheckAfterMenuCloses();
   });
+  unsubConfirm = onConfirmDialogOpenChange((open) => {
+    if (!open) recheckAfterMenuCloses();
+  });
   unsubDelta = window.fsApi.onEntityDelta(() => {
     if (!stackConfig) return;
     const labels = buildEntityLabelMap(stackConfig.getEntityIndex());
@@ -238,6 +248,8 @@ export function teardownPeek(): void {
   window.removeEventListener('keydown', handleKey);
   unsubMenu?.();
   unsubMenu = null;
+  unsubConfirm?.();
+  unsubConfirm = null;
   cancelOpen();
   cancelClose();
   closeStack();

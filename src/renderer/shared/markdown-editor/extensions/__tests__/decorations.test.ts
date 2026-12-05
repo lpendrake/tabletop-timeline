@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { EditorState } from '@codemirror/state';
+import { EditorSelection, EditorState } from '@codemirror/state';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
-import { isCursorNear, buildDecorations } from '../decorations';
+import { isCursorNear, buildDecorations, selectionTouches } from '../decorations';
 
 describe('isCursorNear', () => {
   // Element spans positions 5–10 (exclusive end)
@@ -180,5 +180,96 @@ describe('blockquote marks', () => {
   it('hides every > once the caret is outside the quote', () => {
     const doc = `${QUOTE}\n\nafter`;
     expect(hiddenQuoteMarkLines(doc, doc.length)).toEqual([1, 2, 3, 4]);
+  });
+});
+
+describe('markdown link URL reveal', () => {
+  const doc = 'See [a link](https://example.com/long) here and *emph* done';
+  const linkFrom = 4;
+  const linkTo = doc.indexOf(')') + 1;
+  const urlPos = doc.indexOf('https');
+  const urlEnd = urlPos + 'https://example.com/long'.length;
+
+  function makeState(
+    selection: { anchor: number; head?: number } | EditorSelection,
+    readOnly = false,
+  ) {
+    return EditorState.create({
+      doc,
+      extensions: [
+        markdown({ base: markdownLanguage }),
+        EditorState.allowMultipleSelections.of(true),
+        ...(readOnly ? [EditorState.readOnly.of(true)] : []),
+      ],
+      selection,
+    });
+  }
+
+  function isHidden(state: EditorState, from: number, to: number): boolean {
+    let hidden = false;
+    buildDecorations(state).between(from, to, (f, t, deco) => {
+      const spec = deco.spec as Record<string, unknown>;
+      if (f <= from && t >= to && spec['class'] === undefined && spec['widget'] === undefined) {
+        hidden = true;
+      }
+    });
+    return hidden;
+  }
+
+  it('link URL is hidden when the caret is outside the link', () => {
+    expect(isHidden(makeState({ anchor: doc.length }), urlPos, urlEnd)).toBe(true);
+  });
+
+  it('link URL is revealed when the caret is inside the link', () => {
+    expect(isHidden(makeState({ anchor: linkFrom + 2 }), urlPos, urlEnd)).toBe(false);
+  });
+
+  it('link URL is revealed when a selection overlaps the link without the caret inside it', () => {
+    const state = makeState({ anchor: 0, head: linkTo + 3 });
+    expect(state.selection.main.head).toBeGreaterThan(linkTo);
+    expect(selectionTouches(state, linkFrom, linkTo)).toBe(true);
+    expect(isHidden(state, urlPos, urlEnd)).toBe(false);
+  });
+
+  it('link URL is revealed when a second cursor touches the link while the main caret is outside', () => {
+    const state = makeState(
+      EditorSelection.create(
+        [EditorSelection.cursor(doc.length), EditorSelection.cursor(linkFrom + 2)],
+        0,
+      ),
+    );
+    expect(state.selection.main.head).toBe(doc.length);
+    expect(isHidden(state, urlPos, urlEnd)).toBe(false);
+  });
+
+  it("link URL is revealed when the caret sits exactly at the link's start or end", () => {
+    expect(isHidden(makeState({ anchor: linkFrom }), urlPos, urlEnd)).toBe(false);
+    expect(isHidden(makeState({ anchor: linkTo }), urlPos, urlEnd)).toBe(false);
+  });
+
+  it('link brackets are hidden and revealed together with the URL', () => {
+    const bracketPositions = [linkFrom, doc.indexOf(']'), doc.indexOf('('), linkTo - 1];
+    const hiddenMarks = (state: EditorState) =>
+      bracketPositions.map((p) => isHidden(state, p, p + 1));
+    expect(hiddenMarks(makeState({ anchor: doc.length }))).toEqual([true, true, true, true]);
+    expect(hiddenMarks(makeState({ anchor: linkFrom + 2 }))).toEqual([false, false, false, false]);
+  });
+
+  it('selectionTouches is false for a selection ending just before the link', () => {
+    const state = makeState({ anchor: 0, head: linkFrom - 1 });
+    expect(selectionTouches(state, linkFrom, linkTo)).toBe(false);
+  });
+
+  it('link URL stays hidden in a read-only editor even with a selection over it', () => {
+    const state = makeState({ anchor: 0, head: linkTo + 3 }, true);
+    expect(isHidden(state, urlPos, urlEnd)).toBe(true);
+  });
+
+  it('emphasis marks still reveal only on caret position', () => {
+    const emphFrom = doc.indexOf('*emph*');
+    const markHidden = (state: EditorState) => isHidden(state, emphFrom, emphFrom + 1);
+    // selection spanning the emphasis but with the caret (head) outside it
+    expect(markHidden(makeState({ anchor: emphFrom + 2, head: doc.length }))).toBe(true);
+    expect(markHidden(makeState({ anchor: emphFrom + 2 }))).toBe(false);
   });
 });

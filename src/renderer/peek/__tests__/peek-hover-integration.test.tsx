@@ -3,7 +3,8 @@
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { createRoot, type Root } from 'react-dom/client';
+import type { Root } from 'react-dom/client';
+import { createRootWithConfirm } from '../../shared/confirm-dialog/__tests__/create-root-with-confirm';
 import { act } from 'react';
 import { createElement } from 'react';
 import { MarkdownEditor } from '../../shared/markdown-editor/markdown-editor';
@@ -24,7 +25,7 @@ let root: Root;
 function setup() {
   container = document.createElement('div');
   document.body.appendChild(container);
-  root = createRoot(container);
+  root = createRootWithConfirm(container);
 }
 
 function teardown() {

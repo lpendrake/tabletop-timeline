@@ -2,7 +2,8 @@
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { createRoot, type Root } from 'react-dom/client';
+import type { Root } from 'react-dom/client';
+import { createRootWithConfirm } from '../../shared/confirm-dialog/__tests__/create-root-with-confirm';
 import { act } from 'react';
 import { EditorView } from '@codemirror/view';
 import { PeekWindow, makeResolveSrc } from '../peek-window';
@@ -37,7 +38,7 @@ let root: Root;
 function setup() {
   container = document.createElement('div');
   document.body.appendChild(container);
-  root = createRoot(container);
+  root = createRootWithConfirm(container);
 }
 
 function teardown() {

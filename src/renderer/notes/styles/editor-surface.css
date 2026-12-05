@@ -208,13 +208,6 @@
   opacity: 0.5;
 }
 
-.cm-md-link {
-  color: var(--theme-link);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
-}
-
 /* ---- Meta panel ---- */
 
 .meta-panel {

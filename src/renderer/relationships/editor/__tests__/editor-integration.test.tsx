@@ -3,7 +3,8 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 import { describe, it, expect, afterEach } from 'vitest';
 import { createRef, type ReactElement } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
+import type { Root } from 'react-dom/client';
+import { createRootWithConfirm } from '../../../shared/confirm-dialog/__tests__/create-root-with-confirm';
 import { act } from 'react';
 import { runScopeHandlers, type EditorView } from '@codemirror/view';
 import { MarkdownEditor } from '../../../shared/markdown-editor';
@@ -44,7 +45,7 @@ afterEach(() => {
 function setup() {
   container = document.createElement('div');
   document.body.appendChild(container);
-  root = createRoot(container);
+  root = createRootWithConfirm(container);
 }
 
 describe('MarkdownEditor with relationshipEditorExtensions', () => {

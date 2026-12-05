@@ -31,6 +31,14 @@ export function isCursorNear(cursorHead: number, from: number, to: number): bool
   return cursorHead >= from && cursorHead <= to;
 }
 
+/**
+ * Returns true when any selection range overlaps or touches [from, to] (inclusive on both ends).
+ * A caret is an empty range, so this is a superset of isCursorNear for the caret.
+ */
+export function selectionTouches(state: EditorState, from: number, to: number): boolean {
+  return state.selection.ranges.some((range) => range.from <= to && range.to >= from);
+}
+
 function outermostBlockquote(mark: SyntaxNode): SyntaxNode {
   let quote = mark;
   for (let ancestor = mark.parent; ancestor; ancestor = ancestor.parent) {
@@ -50,9 +58,9 @@ export function buildDecorations(state: EditorState): DecorationSet {
       const parentName = parent?.name ?? '';
       // For marks: reveal when cursor is near the containing element (parent), not just anywhere on the line.
       // In readonly mode the cursor position is irrelevant — always render the polished view.
-      const nearCursor =
-        !state.readOnly &&
-        isCursorNear(cursorHead, parent?.from ?? node.from, parent?.to ?? node.to);
+      const parentFrom = parent?.from ?? node.from;
+      const parentTo = parent?.to ?? node.to;
+      const nearCursor = !state.readOnly && isCursorNear(cursorHead, parentFrom, parentTo);
 
       // Headings — always styled; mark hidden unless cursor is on this heading
       if (node.name === 'HeaderMark') {
@@ -206,7 +214,7 @@ export function buildDecorations(state: EditorState): DecorationSet {
         });
       }
 
-      // Markdown links — always styled; brackets/URL hidden unless cursor is inside the span.
+      // Markdown links — always styled; brackets/URL hidden unless the caret or a selection touches the span.
       // Skip Link nodes that are the inner part of a wiki-link [[...]] — the character
       // immediately before a wiki-link's inner Link is '[', distinguishing it from a real
       // markdown link. Return false to also skip the node's children (LinkMark, URL, etc.)
@@ -221,7 +229,8 @@ export function buildDecorations(state: EditorState): DecorationSet {
         });
       }
       if ((node.name === 'LinkMark' || node.name === 'URL') && parentName === 'Link') {
-        if (!nearCursor) {
+        const revealed = !state.readOnly && selectionTouches(state, parentFrom, parentTo);
+        if (!revealed) {
           decorations.push({ from: node.from, to: node.to, decoration: Decoration.replace({}) });
         }
       }

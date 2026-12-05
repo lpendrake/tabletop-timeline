@@ -120,6 +120,15 @@ describe('ConfirmDialog', () => {
     teardown();
   });
 
+  it('the confirm dialog is announced as a dialog named by its title', async () => {
+    const handle = renderConsumer({ action: 'confirm', options: { title: 'Delete it?' } });
+    await handle.triggerOpen();
+    const dialog = document.querySelector('[role="dialog"]')!;
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    const titleId = dialog.getAttribute('aria-labelledby')!;
+    expect(document.getElementById(titleId)?.textContent).toBe('Delete it?');
+  });
+
   it('confirm resolves true when the confirm button is clicked', async () => {
     const handle = renderConsumer({ action: 'confirm' });
 

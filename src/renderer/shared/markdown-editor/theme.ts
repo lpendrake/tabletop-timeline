@@ -31,6 +31,13 @@ export const editorTheme = EditorView.theme(
       backgroundColor: 'rgb(var(--theme-accent-gold-rgb) / 0.5)',
     },
 
+    '.cm-md-link': {
+      color: 'var(--theme-link)',
+      textDecoration: 'underline',
+      textUnderlineOffset: '2px',
+      cursor: 'pointer',
+    },
+
     '.cm-activeLine': { backgroundColor: 'rgba(255, 255, 255, 0.03)' },
     '.cm-selectionMatch': { backgroundColor: 'rgb(var(--theme-accent-gold-rgb) / 0.1)' },
 
@@ -67,6 +74,19 @@ export const editorTheme = EditorView.theme(
     '.cm-tooltip .cm-tooltip-arrow:after': {
       borderTopColor: 'var(--theme-surface)',
       borderBottomColor: 'var(--theme-surface)',
+    },
+    '.cm-md-link-tooltip': {
+      maxWidth: '360px',
+      padding: '4px 8px',
+      fontSize: '0.85em',
+    },
+    '.cm-md-link-tooltip-url': {
+      color: 'var(--theme-text-primary)',
+      overflowWrap: 'anywhere',
+    },
+    '.cm-md-link-tooltip-hint': {
+      color: 'var(--theme-text-muted)',
+      marginTop: '2px',
     },
     '.cm-tooltip-autocomplete': {
       '& > ul > li[aria-selected]': {

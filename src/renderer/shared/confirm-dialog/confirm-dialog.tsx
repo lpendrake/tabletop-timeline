@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import './confirm-dialog.css';
 
 export interface ConfirmDialogProps {
@@ -24,6 +24,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const titleId = useId();
   const primaryBtnRef = useRef<HTMLButtonElement>(null);
 
   // Focus the primary button on mount
@@ -62,8 +63,17 @@ export function ConfirmDialog({
 
   return (
     <div className="confirm-dialog-backdrop" onMouseDown={handleBackdropMouseDown}>
-      <div className="confirm-dialog-panel">
-        {title && <h2 className="confirm-dialog-title">{title}</h2>}
+      <div
+        className="confirm-dialog-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
+      >
+        {title && (
+          <h2 id={titleId} className="confirm-dialog-title">
+            {title}
+          </h2>
+        )}
         <p className="confirm-dialog-message">{message}</p>
         <div className="confirm-dialog-buttons">
           {mode === 'confirm' && (
