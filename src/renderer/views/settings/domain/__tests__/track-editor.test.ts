@@ -423,6 +423,12 @@ describe('track draft', () => {
       'Duplicates another action. Another action is already called “Set”.',
     );
   });
+
+  it('a save that fails for lack of a workspace says so on the track', () => {
+    const errors = fieldErrorsFrom([{ code: 'no-workspace' }], draftOf(customNumeric));
+    expect(errors.get('track')).toBe("No workspace folder is set, so the track can't be saved.");
+    expect(errors.size).toBe(1);
+  });
 });
 
 describe('track preview', () => {

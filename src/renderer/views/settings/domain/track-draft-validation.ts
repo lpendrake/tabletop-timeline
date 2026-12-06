@@ -271,6 +271,8 @@ function describeError(error: SpecError, draft: TrackDraft): Described {
       return [[`action:${key}:kind`, "A saved action's kind can't be changed."]];
     case 'unknown-track':
       return [['track', 'This track no longer exists.']];
+    case 'no-workspace':
+      return [['track', "No workspace folder is set, so the track can't be saved."]];
     default: {
       const _exhaustive: never = code;
       return _exhaustive;
