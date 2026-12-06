@@ -83,7 +83,8 @@ export type SpecErrorCode =
   | 'built-in-option-changed'
   | 'kind-changed'
   | 'action-kind-changed'
-  | 'unknown-track';
+  | 'unknown-track'
+  | 'no-workspace';
 
 export interface SpecError {
   code: SpecErrorCode;

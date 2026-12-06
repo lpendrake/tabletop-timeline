@@ -67,6 +67,15 @@ describe('readTrackLibrary', () => {
     ]);
   });
 
+  it('a library file without deleted reads as no tombstones', () => {
+    const dir = makeTmpDir();
+    fs.writeFileSync(
+      path.join(dir, 'relationship-tracks.json'),
+      JSON.stringify({ custom: [], optionAdditions: {} }),
+    );
+    expect(readTrackLibrary(dir).deleted).toEqual([]);
+  });
+
   it('round-trips a written library', () => {
     const dir = makeTmpDir();
     const custom: CategoricalTrackSpec = {

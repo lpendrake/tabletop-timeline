@@ -17,9 +17,11 @@ import type {
   AddOptionResult,
   ExternalUndatedSet,
   InvalidDirectiveEntry,
+  LibraryEditResult,
   Ledger,
   ParsedDirective,
   TrackLibrary,
+  TrackSpec,
 } from '../shared/relationships';
 
 export interface Campaign {
@@ -156,6 +158,12 @@ declare global {
         trackId: string,
         input: { label: string; mutual: boolean },
       ) => Promise<AddOptionResult>;
+      saveRelationshipTrack: (spec: TrackSpec) => Promise<LibraryEditResult>;
+      deleteRelationshipTrack: (id: string) => Promise<LibraryEditResult>;
+      countCampaignsUsingRelationshipTrack: (id: string) => Promise<number>;
+      getDisabledRelationshipTracks: () => Promise<string[]>;
+      setRelationshipTrackEnabled: (id: string, enabled: boolean) => Promise<void>;
+      onDisabledRelationshipTracksChanged: (callback: (ids: string[]) => void) => () => void;
       getInvalidRelationshipDirectives: () => Promise<InvalidDirectiveEntry[]>;
       getRelationshipTitles: () => Promise<Record<string, string>>;
       getUndatedRelationshipSets: () => Promise<ExternalUndatedSet[]>;

@@ -15,6 +15,9 @@ main/
   fileWatcher.ts              # chokidar watcher → entity:indexDelta events
   campaign-state.ts           # getCampaignPath / setCampaignPath singleton
   campaign-loader.ts          # progress-reporting task runner for campaign open
+  campaign-list.ts            # listCampaignDirs: the workspace's campaign folders
+  track-usage-scan.ts         # countCampaignsUsingTrack: read-only, stops at a campaign's first use
+  relationships-ipc-handlers.ts # relationship IPC: tracks, disabled tracks, ledgers, default holder
   timelineIpcHandlers.ts      # timeline IPC (events, sessions, state, tags)
   windowManager.ts            # BrowserWindow lifecycle helpers
   __tests__/

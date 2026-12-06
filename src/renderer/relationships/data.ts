@@ -2,9 +2,11 @@ import type {
   AddOptionResult,
   ExternalUndatedSet,
   InvalidDirectiveEntry,
+  LibraryEditResult,
   Ledger,
   ParsedDirective,
   TrackLibrary,
+  TrackSpec,
 } from '../../shared/relationships';
 
 /**
@@ -27,6 +29,26 @@ export const relationshipsData = {
     input: { label: string; mutual: boolean },
   ): Promise<AddOptionResult> {
     return window.fsApi.addRelationshipOption(trackId, input);
+  },
+
+  async saveTrack(spec: TrackSpec): Promise<LibraryEditResult> {
+    return window.fsApi.saveRelationshipTrack(spec);
+  },
+
+  async deleteTrack(id: string): Promise<LibraryEditResult> {
+    return window.fsApi.deleteRelationshipTrack(id);
+  },
+
+  async countCampaignsUsingTrack(id: string): Promise<number> {
+    return window.fsApi.countCampaignsUsingRelationshipTrack(id);
+  },
+
+  async getDisabledTracks(): Promise<string[]> {
+    return window.fsApi.getDisabledRelationshipTracks();
+  },
+
+  async setTrackEnabled(id: string, enabled: boolean): Promise<void> {
+    await window.fsApi.setRelationshipTrackEnabled(id, enabled);
   },
 
   async getInvalid(): Promise<InvalidDirectiveEntry[]> {
@@ -61,6 +83,10 @@ export const relationshipsData = {
 
   onLibraryChanged(callback: () => void): () => void {
     return window.fsApi.onRelationshipLibraryChanged(callback);
+  },
+
+  onDisabledTracksChanged(callback: (ids: string[]) => void): () => void {
+    return window.fsApi.onDisabledRelationshipTracksChanged(callback);
   },
 
   onDefaultHolderChanged(callback: (id: string | null) => void): () => void {

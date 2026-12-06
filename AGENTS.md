@@ -137,18 +137,22 @@ Top-level array of session records:
 Each campaign folder may contain a `settings.json` sidecar:
 
 ```json
-{ "calendar": "glrn", "defaultReputationHolder": "a1b2" }
+{ "calendar": "glrn", "defaultReputationHolder": "a1b2", "disabledTracks": ["rp01"] }
 ```
 
 The `calendar` key is a 4-character calendar ID referencing the active calendar for the campaign. Defaults to Golarion (`"glrn"`) when absent. Custom calendar specs are stored workspace-wide in a single calendars.json file at the root workspace folder (shared by all campaigns); system calendars (Golarion, Gregorian) are built in.
 
 The `defaultReputationHolder` key is the entity id (usually "The Party") relationship directives default to as `holder` when not otherwise specified. New campaigns create a "The Party" note (`notes/party/the-party.md`) and set it here automatically.
 
+The `disabledTracks` key is the sorted list of relationship track ids switched off for this campaign; it is absent when every track is on. Entries naming unknown or deleted tracks are ignored.
+
 The `notesOpenFolders` key is UI state: the list of folder keys (e.g. `"npcs"`, `"npcs/sub/deeper"`) that are open in the notes sidebar. Entries for folders that no longer exist are ignored.
 
 ## Relationships
 
 Relationship values are derived from directives (`{{trackId.actionKey ...}}`) written in note/event bodies — see `src/shared/relationships/AGENTS.md`. Custom relationship tracks and options added to system tracks are stored workspace-wide in `<root>/relationship-tracks.json`. Nothing computed is persisted; the on-open relationship index (`src/main/relationships-index.ts`) re-derives everything from file contents.
+
+`relationship-tracks.json` has the shape `{ "custom": TrackSpec[], "optionAdditions": { [trackId]: OptionSpec[] }, "deleted": DeletedTrack[] }`. `deleted` holds a tombstone (id, name, kind, option/rung/band keys, action keys) for each deleted custom track, so its remaining directives read "track was deleted" rather than "unknown track"; a file without `deleted` reads as no tombstones.
 
 ## Tags on events
 

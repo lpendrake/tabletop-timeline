@@ -4,12 +4,19 @@ import { readJsonObject, writeJsonObject } from './settings-json.js';
 import type {
   AddOptionResult,
   DeletedTrack,
+  LibraryEditResult,
   OptionSpec,
   TrackKind,
   TrackLibrary,
   TrackSpec,
 } from '../../shared/relationships/index.js';
-import { EMPTY_TRACK_LIBRARY, getSystemTrack, slugKey } from '../../shared/relationships/index.js';
+import {
+  EMPTY_TRACK_LIBRARY,
+  deleteTrackFromLibrary,
+  getSystemTrack,
+  saveTrackInLibrary,
+  slugKey,
+} from '../../shared/relationships/index.js';
 
 const TRACKS_FILE = 'relationship-tracks.json';
 
@@ -82,6 +89,20 @@ export function readTrackLibrary(rootDir: string): TrackLibrary {
 
 export function writeTrackLibrary(rootDir: string, library: TrackLibrary): void {
   writeJsonObject(tracksFilePath(rootDir), library as unknown as Record<string, unknown>);
+}
+
+/** Validates and saves a custom track (create or edit) in the workspace library; writes only on success. */
+export function saveTrack(rootDir: string, spec: TrackSpec): LibraryEditResult {
+  const result = saveTrackInLibrary(readTrackLibrary(rootDir), spec);
+  if (result.ok) writeTrackLibrary(rootDir, result.library);
+  return result;
+}
+
+/** Deletes a custom track from the workspace library, leaving a tombstone; writes only on success. */
+export function deleteTrack(rootDir: string, id: string): LibraryEditResult {
+  const result = deleteTrackFromLibrary(readTrackLibrary(rootDir), id);
+  if (result.ok) writeTrackLibrary(rootDir, result.library);
+  return result;
 }
 
 export interface AddOptionInput {

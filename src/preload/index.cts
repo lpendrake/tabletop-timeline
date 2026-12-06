@@ -162,6 +162,18 @@ contextBridge.exposeInMainWorld('fsApi', {
   getRelationshipTracks: () => ipcRenderer.invoke('relationships:getTracks'),
   addRelationshipOption: (trackId: string, input: { label: string; mutual: boolean }) =>
     ipcRenderer.invoke('relationships:addOption', trackId, input),
+  saveRelationshipTrack: (spec: unknown) => ipcRenderer.invoke('relationships:saveTrack', spec),
+  deleteRelationshipTrack: (id: string) => ipcRenderer.invoke('relationships:deleteTrack', id),
+  countCampaignsUsingRelationshipTrack: (id: string) =>
+    ipcRenderer.invoke('relationships:countCampaignsUsingTrack', id),
+  getDisabledRelationshipTracks: () => ipcRenderer.invoke('relationships:getDisabledTracks'),
+  setRelationshipTrackEnabled: (id: string, enabled: boolean) =>
+    ipcRenderer.invoke('relationships:setTrackEnabled', id, enabled),
+  onDisabledRelationshipTracksChanged: (callback: (ids: string[]) => void) => {
+    const listener = (_event: unknown, ids: string[]) => callback(ids);
+    ipcRenderer.on('relationships:disabledTracksChanged', listener);
+    return () => ipcRenderer.removeListener('relationships:disabledTracksChanged', listener);
+  },
   getInvalidRelationshipDirectives: () => ipcRenderer.invoke('relationships:getInvalid'),
   getRelationshipTitles: () => ipcRenderer.invoke('relationships:getTitles'),
   getUndatedRelationshipSets: () => ipcRenderer.invoke('relationships:getUndatedSets'),
