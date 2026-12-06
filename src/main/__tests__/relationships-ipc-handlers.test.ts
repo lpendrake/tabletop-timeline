@@ -24,7 +24,11 @@ import { registerRelationshipsIpcHandlers } from '../relationships-ipc-handlers.
 import { getRelationshipsStore } from '../relationships-store.js';
 import { getDisabledTracks } from '../settings/relationship-settings.js';
 import { readTrackLibrary } from '../settings/relationship-tracks.js';
-import { attitudeSpec, type TrackSpec } from '../../shared/relationships/index.js';
+import {
+  attitudeSpec,
+  RELATIONSHIP_TAGS_ID,
+  type TrackSpec,
+} from '../../shared/relationships/index.js';
 
 const SPEC: TrackSpec = { ...attitudeSpec, id: 'cu01', name: 'Mood' };
 
@@ -64,6 +68,26 @@ describe('relationship track IPC handlers', () => {
     expect(setLibrary).toHaveBeenCalledWith(expect.objectContaining({ custom: [SPEC] }));
     expect(send).toHaveBeenCalledWith('relationships:libraryChanged');
     expect(readTrackLibrary(state.rootDir!).custom).toEqual([SPEC]);
+  });
+
+  it('saving, deleting or adding an option to a track tells the renderer that relationships changed', () => {
+    const store = getRelationshipsStore();
+    store.rebuild([{ path: 'notes/a.md', source: '', isEvent: false, noteId: 'a1b2' }]);
+    const changed = () =>
+      send.mock.calls.filter(([channel]) => channel === 'relationships:changed');
+    const everyKnownFile = [['relationships:changed', { paths: ['notes/a.md'] }]];
+
+    call('relationships:saveTrack', SPEC);
+    expect(changed()).toEqual(everyKnownFile);
+
+    send.mockClear();
+    call('relationships:deleteTrack', 'cu01');
+    expect(changed()).toEqual(everyKnownFile);
+
+    send.mockClear();
+    call('relationships:addOption', RELATIONSHIP_TAGS_ID, { label: 'ally', mutual: true });
+    expect(changed()).toEqual(everyKnownFile);
+    store.clear();
   });
 
   it('a rejected save writes nothing and does not notify', () => {

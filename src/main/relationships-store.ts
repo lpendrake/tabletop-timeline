@@ -201,6 +201,11 @@ export class RelationshipsStore {
     this.referencedIdsByPath = new Map();
   }
 
+  /** Paths of every file the store currently derives directives from. */
+  knownPaths(): string[] {
+    return [...this.fileInputs.keys()];
+  }
+
   /**
    * Swaps the track library and re-derives every currently-known file against
    * it. Necessary because flipping a categorical option's `mutual` flag (or

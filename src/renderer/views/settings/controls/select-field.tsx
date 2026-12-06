@@ -11,6 +11,7 @@ interface Props<T extends string> {
   options: Option<T>[];
   onChange: (next: T) => void;
   disabled?: boolean;
+  ariaLabel?: string;
   ariaInvalid?: boolean;
   ariaDescribedBy?: string;
 }
@@ -21,6 +22,7 @@ export function SelectField<T extends string>({
   options,
   onChange,
   disabled,
+  ariaLabel,
   ariaInvalid,
   ariaDescribedBy,
 }: Props<T>) {
@@ -30,6 +32,7 @@ export function SelectField<T extends string>({
       className="settings-select"
       value={value}
       disabled={disabled}
+      aria-label={ariaLabel}
       aria-invalid={ariaInvalid}
       aria-describedby={ariaDescribedBy}
       onChange={(e) => onChange(e.target.value as T)}

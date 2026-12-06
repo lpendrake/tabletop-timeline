@@ -51,7 +51,8 @@ export function TrackEditor({
   const { draft, shownErrors: errors } = editor;
   const actionsLocked = draft.builtIn;
   return (
-    <div className="track-editor">
+    // A fieldset so every field is disabled while a save is in flight.
+    <fieldset className="track-editor" disabled={editor.saving}>
       <p className="track-editor__note">
         Changes to a track apply in every campaign in this workspace.
       </p>
@@ -120,6 +121,6 @@ export function TrackEditor({
           Cancel
         </button>
       </div>
-    </div>
+    </fieldset>
   );
 }

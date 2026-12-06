@@ -125,6 +125,10 @@ FileWatcher (chokidar)
 
 entity:updateLabelOverride (IPC)
   └── writes frontmatter → FileWatcher detects change → entity:indexDelta
+
+relationships:saveTrack / deleteTrack / addOption (IPC)
+  └── writes the track library → store.setLibrary → relationships:libraryChanged
+                                                   + relationships:changed { paths: every known file }
 ```
 
 Renderer side (`src/renderer/app.tsx`):

@@ -23,10 +23,13 @@ import {
 } from './settings/relationship-settings.js';
 import { countCampaignsUsingTrack } from './track-usage-scan.js';
 
-/** After a library write: rebuilds the open campaign's index from the new library and tells the renderer. */
+/** After a library write: rebuilds the open campaign's index from the new library and tells the renderer the library and every file's relationships changed. */
 function libraryWritten(library: TrackLibrary): void {
-  getRelationshipsStore().setLibrary(library);
-  windowManager.getMainWindow()?.webContents.send('relationships:libraryChanged');
+  const store = getRelationshipsStore();
+  store.setLibrary(library);
+  const webContents = windowManager.getMainWindow()?.webContents;
+  webContents?.send('relationships:libraryChanged');
+  webContents?.send('relationships:changed', { paths: store.knownPaths() });
 }
 
 /** Runs a workspace-wide track edit; announces the new library on success, or reports `no-workspace` when no workspace is set. */

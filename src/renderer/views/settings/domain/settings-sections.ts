@@ -8,5 +8,6 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   { id: 'timeline', label: 'Timeline' },
   { id: 'theme', label: 'Theme' },
   { id: 'templates', label: 'Templates' },
+  { id: 'relationship-tracks', label: 'Relationship tracks' },
   { id: 'keybindings', label: 'Keybindings' },
 ];
