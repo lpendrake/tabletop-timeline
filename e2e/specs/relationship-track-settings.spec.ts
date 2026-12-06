@@ -182,7 +182,7 @@ test('disabled Attitude leaves the / menu; existing Attitude directives still sh
 /** Inserts a Change of the PF2E clone at the end of the open First Contract, whose last line is empty. */
 async function insertCloneChange(): Promise<void> {
   await eventEditor().click();
-  await handle.page.keyboard.press('Control+End');
+  await handle.page.keyboard.press('ControlOrMeta+End');
   await handle.page.keyboard.type('/');
   const menu = handle.page.getByRole('menu');
   await menu.getByText('Relationships').click();
@@ -253,7 +253,7 @@ test('PF2E Reputation has no Delete; its clone opens unsaved, and its reordered 
     eventEditor().getByText('Favour change: +3 Silver Guild favour for The Party'),
   ).toBeVisible();
   // Take back the directive inserted only to see the new order.
-  await handle.page.keyboard.press('Control+z');
+  await handle.page.keyboard.press('ControlOrMeta+z');
   await closeFirstContract();
   expect(contentLines(fileText(FIRST_CONTRACT))).toEqual(withClone);
 
