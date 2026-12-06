@@ -42,7 +42,13 @@ const ledger = (track: string, holder = 'h', observer = 'o'): Ledger => ({
 const library = EMPTY_TRACK_LIBRARY;
 
 describe('tab counts', () => {
-  const delta = (mirrored?: boolean) => ({ mirrored }) as unknown as Ledger['deltas'][number];
+  const delta = (mirrored?: boolean): Ledger['deltas'][number] => ({
+    op: 'adjust',
+    by: 1,
+    at: 100,
+    declaredIn: { path: 'timeline/e.md', ordinal: 0 },
+    mirrored,
+  });
 
   it('counts a mutual pair once, ignoring the mirrored ledger', () => {
     const own: Ledger = { ...ledger('tg01', 'a', 'b'), deltas: [delta(), delta()] };
@@ -85,6 +91,16 @@ describe('tabs', () => {
     expect(resolveActiveTab([], 'x')).toBeNull();
   });
 
+  it('a disabled track with no data has no tab', () => {
+    const tabs = buildTabs({
+      library,
+      disabledTrackIds: ['tg01'],
+      ledgers: [ledger('rp01')],
+      invalid: [],
+    });
+    expect(tabs.map((t) => t.trackId)).not.toContain('tg01');
+  });
+
   it('a disabled track keeps its tab only when referenced', () => {
     const disabledTrackIds = ['at01', 'tg01', 'rp01'];
     expect(buildTabs({ library, disabledTrackIds, ledgers: [], invalid: [] })).toEqual([]);
@@ -102,6 +118,12 @@ describe('tabs', () => {
       invalid: [{ trackId: 'tg01' }],
     });
     expect(byInvalid.map((t) => t.trackId)).toEqual(['tg01']);
+  });
+
+  it("a disabled track's existing directives still render and still count", () => {
+    const tg: Ledger = { ...ledger('tg01'), deltas: [{} as Ledger['deltas'][number]] };
+    const tabs = buildTabs({ library, disabledTrackIds: ['tg01'], ledgers: [tg], invalid: [] });
+    expect(tabs.find((t) => t.trackId === 'tg01')?.count).toBe(1);
   });
 
   it('unknown-track invalid entries create no tab', () => {

@@ -24,7 +24,11 @@ import { applyWorkspaceDefaultTheme, applyCampaignTheme } from './views/settings
 import { defaultViewSettingsData } from './views/settings/default-view-settings-data';
 import { resolveDefaultView } from './views/settings/domain/resolve-default-view';
 import { useRelationshipLibrary } from './relationships/hooks/use-relationship-library';
-import { RelationshipLibraryProvider } from './relationships/library-context';
+import {
+  RelationshipDisabledTracksProvider,
+  RelationshipLibraryProvider,
+} from './relationships/library-context';
+import { useDisabledTracks } from './relationships/hooks/use-disabled-tracks';
 import { viewForKey } from './relationships/domain/view-shortcut';
 import { relationshipPreviewExtensions } from './relationships/editor/extensions';
 import { placeForPath } from './relationships/domain/place-for-path';
@@ -90,6 +94,7 @@ export default function App() {
   const [entityLabelMap, setEntityLabelMap] = useState<Map<string, string>>(new Map());
   const [entityTagLabelMap, setEntityTagLabelMap] = useState<Map<string, string>>(new Map());
   const relationshipLibrary = useRelationshipLibrary();
+  const disabledTrackIds = useDisabledTracks(activeCampaign?.path ?? null);
   const relationshipLibraryRef = useRef(relationshipLibrary);
   relationshipLibraryRef.current = relationshipLibrary;
 
@@ -341,14 +346,16 @@ export default function App() {
 
   return (
     <RelationshipLibraryProvider value={relationshipLibrary}>
-      {renderMainContent()}
-      <CampaignLoadOverlay
-        result={loadResult}
-        progress={loadProgress}
-        errorMessage={loadError}
-        messages={pendingLoadMessages}
-        onDismissNotification={dismissLoadNotification}
-      />
+      <RelationshipDisabledTracksProvider value={disabledTrackIds}>
+        {renderMainContent()}
+        <CampaignLoadOverlay
+          result={loadResult}
+          progress={loadProgress}
+          errorMessage={loadError}
+          messages={pendingLoadMessages}
+          onDismissNotification={dismissLoadNotification}
+        />
+      </RelationshipDisabledTracksProvider>
     </RelationshipLibraryProvider>
   );
 }
