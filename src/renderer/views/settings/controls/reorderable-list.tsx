@@ -11,7 +11,8 @@ interface Props<T> {
   items: readonly T[];
   getKey: (item: T) => string;
   renderItem: (item: T, index: number) => ReactNode;
-  onMove: (from: number, to: number) => void;
+  /** Required for the list to be reorderable; a list without it renders no move controls. */
+  onMove?: (from: number, to: number) => void;
   onRemove?: (index: number) => void;
   canRemove?: (item: T, index: number) => boolean;
   reorderable: boolean;
@@ -38,6 +39,7 @@ export function ReorderableList<T>({
   itemLabel,
 }: Props<T>) {
   const [hover, setHover] = useState<Hover | null>(null);
+  const move = reorderable ? onMove : undefined;
 
   return (
     <div className="reorderable-list">
@@ -49,7 +51,7 @@ export function ReorderableList<T>({
             key={getKey(item)}
             className={`reorderable-list__row${indicator ? ` reorderable-list__row--drop-${indicator}` : ''}`}
             onDragOver={(e: DragEvent<HTMLDivElement>) => {
-              if (!reorderable || !e.dataTransfer.types.includes(DRAG_MIME)) return;
+              if (!move || !e.dataTransfer.types.includes(DRAG_MIME)) return;
               e.preventDefault();
               e.dataTransfer.dropEffect = 'move';
               setHover({
@@ -64,17 +66,17 @@ export function ReorderableList<T>({
               setHover(null);
             }}
             onDrop={(e: DragEvent<HTMLDivElement>) => {
-              if (!reorderable) return;
+              if (!move) return;
               e.preventDefault();
               const position = dropPosition(e.clientY, e.currentTarget.getBoundingClientRect());
               setHover(null);
               const from = parseDragIndex(e.dataTransfer.getData(DRAG_MIME));
               if (from === null || from >= items.length) return;
               const to = dropIndex(from, index, position);
-              if (to !== from) onMove(from, to);
+              if (to !== from) move(from, to);
             }}
           >
-            {reorderable && (
+            {move && (
               <span
                 className="reorderable-list__handle"
                 draggable
@@ -89,14 +91,14 @@ export function ReorderableList<T>({
               </span>
             )}
             <div className="reorderable-list__item">{renderItem(item, index)}</div>
-            {reorderable && (
+            {move && (
               <>
                 <button
                   type="button"
                   className="reorderable-list__button"
                   aria-label={`Move ${label} up`}
                   disabled={index === 0}
-                  onClick={() => onMove(index, index - 1)}
+                  onClick={() => move(index, index - 1)}
                 >
                   ↑
                 </button>
@@ -105,7 +107,7 @@ export function ReorderableList<T>({
                   className="reorderable-list__button"
                   aria-label={`Move ${label} down`}
                   disabled={index === items.length - 1}
-                  onClick={() => onMove(index, index + 1)}
+                  onClick={() => move(index, index + 1)}
                 >
                   ↓
                 </button>

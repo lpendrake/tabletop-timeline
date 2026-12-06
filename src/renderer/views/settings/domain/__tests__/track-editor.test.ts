@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   attitudeSpec,
   cloneTrack,
+  compileTrack,
   EMPTY_TRACK_LIBRARY,
   pf2eReputationSpec,
   relationshipTagsSpec,
   RELATIONSHIP_TAGS_ID,
+  resolveTrack,
   saveTrackInLibrary,
   type CategoricalTrackSpec,
   type OrdinalTrackSpec,
@@ -15,9 +17,15 @@ import {
 } from '../../../../../shared/relationships';
 import { trackRows } from '../track-list';
 import {
+  actionKindOptions,
   actionKindsFor,
   addAction,
   addBand,
+  addDefaultAction,
+  addDefaultBand,
+  addDefaultOption,
+  addDefaultRung,
+  isOptionLocked,
   addOption,
   addRung,
   draftFromSpec,
@@ -45,7 +53,14 @@ import {
   type TrackDraft,
 } from '../track-draft';
 import { draftToSpec, fieldErrorsFrom, validateDraft } from '../track-draft-validation';
-import { previewDirectives } from '../track-preview';
+import {
+  PLACEHOLDER_SAMPLE,
+  previewDirectives,
+  previewLibrary,
+  previewTrackSpec,
+  resolvePreviewSample,
+  templateHelp,
+} from '../track-preview';
 
 const customNumeric: NumericTrackSpec = {
   ...pf2eReputationSpec,
@@ -485,5 +500,115 @@ describe('track preview', () => {
     const draft = setInitial(setMax(draftOf(customNumeric), '10'), '30');
     expect(previewDirectives(draft, 'set', sample).filled).toContain('{value:10}');
     expect(previewDirectives(setMax(draft, 'x'), 'set', sample).filled).toContain('{value:30}');
+  });
+});
+
+describe('block preview spec', () => {
+  it('template help lists the blanks the action needs', () => {
+    expect(templateHelp('adjust', 'numeric')).toBe(
+      'Use {holder}, {observer}, {amount} and {reason}; add a prompt with {amount:Steps}',
+    );
+    expect(templateHelp('add', 'categorical')).toContain('{option}');
+  });
+
+  it('the block preview spec compiles while another field is invalid', () => {
+    const numeric = setStep(setMin(setMax(cloneDraft('rp01'), '1'), '5'), 'x');
+    expect(validateDraft(numeric).size).toBeGreaterThan(0);
+    const spec = previewTrackSpec(numeric, 'change');
+    expect(spec && 'track' in compileTrack(spec)).toBe(true);
+
+    let ordinal = addRung(cloneDraft('at01'), ' ');
+    ordinal = setInitial(ordinal, 'nope');
+    const ordinalSpec = previewTrackSpec(ordinal, 'set');
+    expect(ordinalSpec && 'track' in compileTrack(ordinalSpec)).toBe(true);
+
+    const tags = addOption(draftOf(relationshipTagsSpec, EMPTY_TRACK_LIBRARY), '');
+    const tagSpec = previewTrackSpec(tags, 'gains');
+    expect(tagSpec && 'track' in compileTrack(tagSpec)).toBe(true);
+  });
+
+  it('an invalid template gives no preview spec', () => {
+    const draft = setActionTemplate(cloneDraft('rp01'), 'change', 'no blanks here');
+    expect(previewTrackSpec(draft, 'change')).toBeNull();
+    expect(previewTrackSpec(draft, 'missing')).toBeNull();
+  });
+
+  it('the preview library replaces the draft track and keeps the rest', () => {
+    const draft = draftOf(customNumeric);
+    const spec = previewTrackSpec(draft, 'change');
+    if (!spec) throw new Error('expected a spec');
+    const library = previewLibrary(libraryWith(customNumeric, customOrdinal), spec);
+    expect(library.custom.map((t) => t.id)).toEqual(['cu02', 'cu01']);
+    expect(library.custom[1]).toBe(spec);
+  });
+
+  it('an ordinal with no rungs gives no preview spec', () => {
+    let draft = cloneDraft('at01');
+    for (const rung of draft.kind === 'ordinal' ? [...draft.rungs] : []) {
+      draft = removeRung(draft, rung.key);
+    }
+    expect(previewTrackSpec(draft, 'set')).toBeNull();
+  });
+
+  it("the preview library carries Relationship tags' added options as additions", () => {
+    const draft = addOption(draftOf(relationshipTagsSpec, EMPTY_TRACK_LIBRARY), 'Rival');
+    const spec = previewTrackSpec(draft, 'gains');
+    if (!spec) throw new Error('expected a spec');
+    const library = previewLibrary(EMPTY_TRACK_LIBRARY, spec);
+    expect(library.optionAdditions[RELATIONSHIP_TAGS_ID]?.map((o) => o.key)).toEqual(['rival']);
+    const resolved = resolveTrack(RELATIONSHIP_TAGS_ID, library);
+    expect(resolved?.kind === 'categorical' && resolved.options.map((o) => o.key)).toContain(
+      'rival',
+    );
+  });
+});
+
+describe('preview sample', () => {
+  it('names the placeholder holder and observer generically', () => {
+    const labels = new Map([['ab01', 'Sera']]);
+    const resolved = resolvePreviewSample(null, labels);
+    expect(resolved.sample).toBe(PLACEHOLDER_SAMPLE);
+    expect(resolved.labels.get(PLACEHOLDER_SAMPLE.holder)).toBe('Holder');
+    expect(resolved.labels.get(PLACEHOLDER_SAMPLE.observer)).toBe('Observer');
+    expect(resolved.labels.get('ab01')).toBe('Sera');
+  });
+
+  it('leaves a real sample and its labels untouched', () => {
+    const labels = new Map([['ab01', 'Sera']]);
+    const sample = { holder: 'ab01', observer: 'ab02' };
+    const resolved = resolvePreviewSample(sample, labels);
+    expect(resolved.sample).toBe(sample);
+    expect(resolved.labels).toBe(labels);
+  });
+});
+
+describe('default additions', () => {
+  it('adds the first action kind, band, rung and option with default labels', () => {
+    expect(addDefaultAction(cloneDraft('rp01')).actions.at(-1)).toMatchObject({
+      kind: 'adjust',
+      label: 'New action',
+    });
+    expect(addDefaultAction(draftOf(customTags)).actions.at(-1)?.kind).toBe('add');
+    const numeric = addDefaultBand(cloneDraft('rp01'));
+    expect(numeric.kind === 'numeric' && numeric.bands.at(-1)?.label).toBe('New band');
+    const ordinal = addDefaultRung(cloneDraft('at01'));
+    expect(ordinal.kind === 'ordinal' && ordinal.rungs.at(-1)?.label).toBe('New rung');
+    const tags = addDefaultOption(draftOf(customTags));
+    expect(tags.kind === 'categorical' && tags.options.at(-1)?.label).toBe('New option');
+  });
+
+  it('offers labelled action kinds per track kind', () => {
+    expect(actionKindOptions('numeric')).toEqual([
+      { value: 'adjust', label: 'Adjust' },
+      { value: 'set', label: 'Set' },
+    ]);
+    expect(actionKindOptions('categorical').map((o) => o.value)).toEqual(['add', 'remove']);
+  });
+
+  it('knows which options are locked', () => {
+    const draft = draftOf(relationshipTagsSpec, EMPTY_TRACK_LIBRARY);
+    if (draft.kind !== 'categorical') throw new Error('expected categorical');
+    expect(isOptionLocked(draft, relationshipTagsSpec.options[0].key)).toBe(true);
+    expect(isOptionLocked(addOption(draft, 'Rival') as typeof draft, 'rival')).toBe(false);
   });
 });

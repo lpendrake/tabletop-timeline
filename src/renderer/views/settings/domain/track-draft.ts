@@ -74,9 +74,26 @@ const DEFAULT_TEMPLATES: Record<ActionKind, string> = {
   remove: '{holder} loses {option} with {observer} — {reason}',
 };
 
+const ACTION_KIND_LABELS: Record<ActionKind, string> = {
+  adjust: 'Adjust',
+  set: 'Set',
+  add: 'Add',
+  remove: 'Remove',
+};
+
+const NEW_BAND_LABEL = 'New band';
+const NEW_RUNG_LABEL = 'New rung';
+const NEW_OPTION_LABEL = 'New option';
+const NEW_ACTION_LABEL = 'New action';
+
 /** The action kinds a track of this kind can have. */
 export function actionKindsFor(trackKind: TrackKind): ActionKind[] {
   return trackKind === 'categorical' ? ['add', 'remove'] : ['adjust', 'set'];
+}
+
+/** The action kinds a track of this kind can have, as selector options. */
+export function actionKindOptions(trackKind: TrackKind): { value: ActionKind; label: string }[] {
+  return actionKindsFor(trackKind).map((value) => ({ value, label: ACTION_KIND_LABELS[value] }));
 }
 
 /** Whether an action's kind can no longer change because it was saved. */
@@ -229,6 +246,11 @@ export function addBand(draft: TrackDraft, label: string, start: string): TrackD
   return { ...draft, bands: [...draft.bands, { key, label, start }] };
 }
 
+/** Adds a band with a placeholder name and no start yet. */
+export function addDefaultBand(draft: TrackDraft): TrackDraft {
+  return addBand(draft, NEW_BAND_LABEL, '');
+}
+
 export function removeBand(draft: TrackDraft, key: string): TrackDraft {
   if (draft.kind !== 'numeric') return draft;
   return { ...draft, bands: draft.bands.filter((b) => b.key !== key) };
@@ -253,6 +275,10 @@ export function addRung(draft: TrackDraft, label: string): TrackDraft {
   return { ...draft, rungs, initial: draft.initial === '' ? key : draft.initial };
 }
 
+export function addDefaultRung(draft: TrackDraft): TrackDraft {
+  return addRung(draft, NEW_RUNG_LABEL);
+}
+
 /** Removing the starting rung makes the first remaining rung the start. */
 export function removeRung(draft: TrackDraft, key: string): TrackDraft {
   if (draft.kind !== 'ordinal') return draft;
@@ -273,7 +299,8 @@ export function moveRung(draft: TrackDraft, from: number, to: number): TrackDraf
 
 // Options
 
-function isOptionLocked(draft: CategoricalDraft, key: string): boolean {
+/** Whether the option is one of a built-in track's seeded options. */
+export function isOptionLocked(draft: CategoricalDraft, key: string): boolean {
   return draft.lockedOptionKeys.includes(key);
 }
 
@@ -281,6 +308,10 @@ export function addOption(draft: TrackDraft, label: string, mutual = false): Tra
   if (draft.kind !== 'categorical') return draft;
   const key = slugKey(label, takenKeys(draft.options, draft.savedKeys.items), 'option');
   return { ...draft, options: [...draft.options, { key, label, mutual }] };
+}
+
+export function addDefaultOption(draft: TrackDraft): TrackDraft {
+  return addOption(draft, NEW_OPTION_LABEL);
 }
 
 export function removeOption(draft: TrackDraft, key: string): TrackDraft {
@@ -323,6 +354,11 @@ export function addAction(draft: TrackDraft, label: string, kind: ActionKind): T
       template: DEFAULT_TEMPLATES[kind],
     },
   ]);
+}
+
+/** Adds an action of the track's first kind. */
+export function addDefaultAction(draft: TrackDraft): TrackDraft {
+  return addAction(draft, NEW_ACTION_LABEL, actionKindsFor(draft.kind)[0]);
 }
 
 export function removeAction(draft: TrackDraft, key: string): TrackDraft {

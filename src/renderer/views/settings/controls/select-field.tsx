@@ -1,26 +1,38 @@
 import './controls.css';
 
-interface Option {
-  value: string;
+interface Option<T extends string> {
+  value: T;
   label: string;
 }
 
-interface Props {
+interface Props<T extends string> {
   id?: string;
-  value: string;
-  options: Option[];
-  onChange: (next: string) => void;
+  value: T;
+  options: Option<T>[];
+  onChange: (next: T) => void;
   disabled?: boolean;
+  ariaInvalid?: boolean;
+  ariaDescribedBy?: string;
 }
 
-export function SelectField({ id, value, options, onChange, disabled }: Props) {
+export function SelectField<T extends string>({
+  id,
+  value,
+  options,
+  onChange,
+  disabled,
+  ariaInvalid,
+  ariaDescribedBy,
+}: Props<T>) {
   return (
     <select
       id={id}
       className="settings-select"
       value={value}
       disabled={disabled}
-      onChange={(e) => onChange(e.target.value)}
+      aria-invalid={ariaInvalid}
+      aria-describedby={ariaDescribedBy}
+      onChange={(e) => onChange(e.target.value as T)}
     >
       {options.map((opt) => (
         <option key={opt.value} value={opt.value}>

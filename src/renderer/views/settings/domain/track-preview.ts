@@ -1,10 +1,45 @@
-import { serialiseTemplate, type Role } from '../../../../shared/relationships';
+import {
+  compileTrack,
+  getSystemTrack,
+  requiredRoles,
+  serialiseTemplate,
+  validateTemplate,
+  type ActionKind,
+  type Role,
+  type TrackKind,
+  type TrackLibrary,
+  type TrackSpec,
+} from '../../../../shared/relationships';
 import type { TrackDraft } from './track-draft';
 import { parseNumber } from './track-draft-validation';
 
 export interface PreviewSample {
   holder: string;
   observer: string;
+}
+
+/** Stand-in note ids for previews when the campaign has no notes to use as examples. */
+export const PLACEHOLDER_SAMPLE: PreviewSample = { holder: '0000', observer: '0001' };
+
+/** What previews call the placeholder notes. */
+const PLACEHOLDER_LABELS: ReadonlyMap<string, string> = new Map([
+  [PLACEHOLDER_SAMPLE.holder, 'Holder'],
+  [PLACEHOLDER_SAMPLE.observer, 'Observer'],
+]);
+
+/**
+ * The sample a preview uses and the labels that name it: the campaign's own sample notes, or the
+ * placeholders called "Holder" and "Observer" when it has none.
+ */
+export function resolvePreviewSample(
+  sample: PreviewSample | null,
+  entityLabels: Map<string, string>,
+): { sample: PreviewSample; labels: Map<string, string> } {
+  if (sample) return { sample, labels: entityLabels };
+  return {
+    sample: PLACEHOLDER_SAMPLE,
+    labels: new Map([...entityLabels, ...PLACEHOLDER_LABELS]),
+  };
 }
 
 export interface TemplatePreview {
@@ -54,4 +89,76 @@ export function previewDirectives(
     filled: serialiseTemplate(draft.id, action.key, action.template, exampleValues(draft, sample)),
     empty: serialiseTemplate(draft.id, action.key, action.template),
   };
+}
+
+/**
+ * A minimal spec for rendering one action's block: it compiles whenever that action's template is
+ * valid, whatever else in the draft is wrong. Null when the template is invalid or the minimal spec
+ * still cannot compile (an ordinal track with no rungs).
+ */
+export function previewTrackSpec(draft: TrackDraft, actionKey: string): TrackSpec | null {
+  const spec = minimalSpec(draft, actionKey);
+  return spec && 'track' in compileTrack(spec) ? spec : null;
+}
+
+function minimalSpec(draft: TrackDraft, actionKey: string): TrackSpec | null {
+  const action = draft.actions.find((a) => a.key === actionKey);
+  if (!action || !validateTemplate(action, draft.kind).ok) return null;
+  const base = { id: draft.id, name: draft.name, actions: [{ ...action }] };
+  if (draft.kind === 'numeric') {
+    return {
+      ...base,
+      kind: 'numeric',
+      min: null,
+      max: null,
+      initial: 0,
+      step: 1,
+      showValue: draft.showValue,
+    };
+  }
+  if (draft.kind === 'ordinal') {
+    const seen = new Set<string>();
+    const rungs = draft.rungs
+      .filter((r) => r.label.trim() !== '' && !seen.has(r.key) && seen.add(r.key))
+      .map((r) => ({ ...r }));
+    return { ...base, kind: 'ordinal', rungs, initial: rungs[0]?.key ?? '' };
+  }
+  return { ...base, kind: 'categorical', options: draft.options.map((o) => ({ ...o })) };
+}
+
+/**
+ * The library with `spec` defined in place of any custom track of the same id. A built-in track
+ * resolves from its system spec plus option additions, so the draft's options beyond the seeded
+ * ones go in as additions instead.
+ */
+export function previewLibrary(library: TrackLibrary, spec: TrackSpec): TrackLibrary {
+  const system = getSystemTrack(spec.id);
+  if (system) {
+    if (system.kind !== 'categorical' || spec.kind !== 'categorical') return library;
+    const seeded = new Set(system.options.map((o) => o.key));
+    const added = spec.options.filter((o) => !seeded.has(o.key));
+    return { ...library, optionAdditions: { ...library.optionAdditions, [spec.id]: added } };
+  }
+  return { ...library, custom: [...library.custom.filter((t) => t.id !== spec.id), spec] };
+}
+
+const EXAMPLE_PROMPTS: Partial<Record<Role, string>> = {
+  amount: 'Steps',
+  value: 'Value',
+  option: 'Option',
+};
+
+/** One line naming the blanks an action of this kind needs on this kind of track, with a prompt example. */
+export function templateHelp(kind: ActionKind, trackKind: TrackKind): string {
+  const roles = requiredRoles(kind, trackKind);
+  const blanks = roles.map((role) => `{${role}}`);
+  const list =
+    blanks.length > 1
+      ? `${blanks.slice(0, -1).join(', ')} and ${blanks[blanks.length - 1]}`
+      : (blanks[0] ?? '');
+  const promptRole = roles.find((role) => EXAMPLE_PROMPTS[role] !== undefined);
+  const prompt = promptRole
+    ? `; add a prompt with {${promptRole}:${EXAMPLE_PROMPTS[promptRole]}}`
+    : '';
+  return `Use ${list}${prompt}`;
 }

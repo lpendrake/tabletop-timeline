@@ -273,6 +273,11 @@
   border-color: var(--theme-accent-gold);
 }
 
+.settings-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .default-holder-row {
   display: flex;
   align-items: center;
