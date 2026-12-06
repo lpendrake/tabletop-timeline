@@ -39,9 +39,14 @@ export function Footer({
       }}
     >
       {/* Burger & View Switcher */}
-      <div
+      <button
+        type="button"
+        aria-label={`Switch view (${viewNames[currentView]})`}
+        aria-expanded={menuOpen}
         onClick={() => setMenuOpen(!menuOpen)}
         style={{
+          border: 'none',
+          font: 'inherit',
           flexShrink: 0,
           display: 'flex',
           alignItems: 'center',
@@ -59,11 +64,13 @@ export function Footer({
           if (!menuOpen) e.currentTarget.style.backgroundColor = 'transparent';
         }}
       >
-        <div style={{ fontSize: '18px' }}>☰</div>
-        <div style={{ fontWeight: 600, fontSize: '14px', minWidth: '80px' }}>
+        <span aria-hidden="true" style={{ fontSize: '18px' }}>
+          ☰
+        </span>
+        <span style={{ fontWeight: 600, fontSize: '14px', minWidth: '80px', textAlign: 'left' }}>
           {viewNames[currentView]}
-        </div>
-      </div>
+        </span>
+      </button>
 
       {/* View Selection Menu */}
       {menuOpen && (

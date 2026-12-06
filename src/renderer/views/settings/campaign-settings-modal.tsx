@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { SETTINGS_SECTIONS } from './domain/settings-sections';
 import { DUMMY_TEMPLATES } from './domain/dummy-templates';
 import { SettingRow } from './controls/setting-row';
@@ -13,6 +13,10 @@ import { FooterPortal } from '../../components/footer-portal';
 import { FooterButton } from '../../components/footer-button';
 import { ThemeSection } from './theme-section';
 import { GeneralSection } from './general-section';
+import { RelationshipTracksSection } from './relationship-tracks-section';
+import { confirmDiscard } from './track-settings-actions';
+import { useConfirm } from '../../shared/confirm-dialog/confirm-provider';
+import { isConfirmDialogOpen } from '../../shared/confirm-dialog/confirm-dialog-presence';
 import type { Campaign } from '../../../types/global';
 import './campaign-settings-modal.css';
 
@@ -26,11 +30,26 @@ export interface CampaignSettingsModalProps {
 
 export function CampaignSettingsModal({
   campaignName,
-  onClose,
+  onClose: close,
   campaigns,
   activeCampaign,
   rootDir,
 }: CampaignSettingsModalProps) {
+  const { confirm } = useConfirm();
+  const trackDirtyRef = useRef(false);
+  const handleTrackDirtyChange = useCallback((dirty: boolean) => {
+    trackDirtyRef.current = dirty;
+  }, []);
+  // Every way of closing goes through here, so unsaved track changes are never lost silently.
+  const onClose = useCallback(() => {
+    if (!trackDirtyRef.current) {
+      close();
+      return;
+    }
+    void confirmDiscard(confirm, true).then((discard) => {
+      if (discard) close();
+    });
+  }, [confirm, close]);
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [activeSection, setActiveSection] = useState<string>(SETTINGS_SECTIONS[0].id);
@@ -57,6 +76,8 @@ export function CampaignSettingsModal({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        // A confirm dialog shown over settings handles its own Escape.
+        if (isConfirmDialogOpen()) return;
         e.stopPropagation();
         onClose();
       }
@@ -97,7 +118,7 @@ export function CampaignSettingsModal({
           if (e.target === e.currentTarget) onClose();
         }}
       >
-        <div className="campaign-settings-modal">
+        <div className="campaign-settings-modal" data-testid="campaign-settings-modal">
           {/* Header */}
           <div className="campaign-settings-header">
             <div className="campaign-settings-header__titles">
@@ -259,6 +280,21 @@ export function CampaignSettingsModal({
                       </div>
                     );
                   }}
+                />
+              </section>
+
+              {/* Relationship tracks section */}
+              <section
+                id="relationship-tracks"
+                className="campaign-settings-section"
+                ref={(el) => {
+                  sectionRefs.current['relationship-tracks'] = el;
+                }}
+              >
+                <h3 className="campaign-settings-section__title">Relationship tracks</h3>
+                <RelationshipTracksSection
+                  campaignPath={activeCampaign.path}
+                  onDirtyChange={handleTrackDirtyChange}
                 />
               </section>
 

@@ -89,6 +89,7 @@ function Host({ campaignPath }: { campaignPath: string }) {
   latest = useRelationships({
     campaignPath,
     library: EMPTY_TRACK_LIBRARY,
+    disabledTrackIds: [],
     entityLabelMap: labels,
     getEntityIndex,
   });

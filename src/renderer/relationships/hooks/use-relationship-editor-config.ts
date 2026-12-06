@@ -6,7 +6,7 @@ import type { EntityIndexEntry } from '../../../types/global';
 import type { ExternalUndatedSet } from '../../../shared/relationships';
 import { relationshipsData } from '../data';
 import { createLedgerSnapshot } from '../editor/ledger-snapshot';
-import { useRelationshipLibraryContext } from '../library-context';
+import { useDisabledTracksContext, useRelationshipLibraryContext } from '../library-context';
 import { notesToPickerOptions } from '../domain/entity-picker-options';
 import { externalSetConflictEntries } from '../domain/external-set-conflicts';
 import { notePath, findEntityIdByNotePath } from '../../notes/domain/link-resolution';
@@ -67,6 +67,7 @@ export function useRelationshipEditorConfig(
   opts: UseRelationshipEditorConfigOptions,
 ): UseRelationshipEditorConfigResult {
   const library = useRelationshipLibraryContext();
+  const disabledTrackIds = useDisabledTracksContext();
 
   const [defaultHolderId, setDefaultHolderId] = useState<string | null>(null);
 
@@ -180,10 +181,10 @@ export function useRelationshipEditorConfig(
   const contextMenu = useMemo(
     () => ({
       extraItems: composeExtraItems(opts.extraMenuItems, (ctx: EditorMenuContext) =>
-        buildRelationshipMenuItems(ctx, { library, place: opts.place }),
+        buildRelationshipMenuItems(ctx, { library, disabledTrackIds, place: opts.place }),
       ),
     }),
-    [library, opts.place, opts.extraMenuItems],
+    [library, disabledTrackIds, opts.place, opts.extraMenuItems],
   );
 
   return { liveExtensions, contextMenu };

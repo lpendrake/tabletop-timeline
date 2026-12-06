@@ -7,9 +7,20 @@ interface Props {
   placeholder?: string;
   type?: 'text' | 'number';
   disabled?: boolean;
+  ariaInvalid?: boolean;
+  ariaDescribedBy?: string;
 }
 
-export function TextField({ id, value, onChange, placeholder, type = 'text', disabled }: Props) {
+export function TextField({
+  id,
+  value,
+  onChange,
+  placeholder,
+  type = 'text',
+  disabled,
+  ariaInvalid,
+  ariaDescribedBy,
+}: Props) {
   return (
     <input
       id={id}
@@ -18,6 +29,8 @@ export function TextField({ id, value, onChange, placeholder, type = 'text', dis
       value={value}
       placeholder={placeholder}
       disabled={disabled}
+      aria-invalid={ariaInvalid}
+      aria-describedby={ariaDescribedBy}
       onChange={(e) => onChange(e.target.value)}
     />
   );

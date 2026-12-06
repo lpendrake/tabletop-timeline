@@ -64,6 +64,7 @@ export type { HistoryEntry, ViewGroup, ViewRow } from '../domain';
 export interface UseRelationshipsOptions {
   campaignPath: string;
   library: TrackLibrary;
+  disabledTrackIds: readonly string[];
   entityLabelMap: Map<string, string>;
   getEntityIndex: () => EntityIndexEntry[];
 }
@@ -127,7 +128,7 @@ function createViewOrderQueue(campaignPath: string) {
 }
 
 export function useRelationships(options: UseRelationshipsOptions): RelationshipsViewState {
-  const { campaignPath, library, entityLabelMap, getEntityIndex } = options;
+  const { campaignPath, library, disabledTrackIds, entityLabelMap, getEntityIndex } = options;
 
   const [ledgers, setLedgers] = useState<Ledger[]>([]);
   const [problems, setProblems] = useState<InvalidDirectiveEntry[]>([]);
@@ -222,8 +223,8 @@ export function useRelationships(options: UseRelationshipsOptions): Relationship
   const titleByPath = useMemo(() => new Map(Object.entries(titles)), [titles]);
 
   const tabs = useMemo(
-    () => buildTabs({ library, ledgers, invalid: problems }),
-    [library, ledgers, problems],
+    () => buildTabs({ library, disabledTrackIds, ledgers, invalid: problems }),
+    [library, disabledTrackIds, ledgers, problems],
   );
   const savedTab = tabChoice ?? loadSelectedTab(campaignPath);
   const activeTrackId = resolveActiveTab(tabs, savedTab);

@@ -26,7 +26,7 @@ import { buildRelationshipIndex } from '../relationships-index.js';
 import { getRelationshipsStore } from '../relationships-store.js';
 import type { RelationshipFileInput } from '../relationships-store.js';
 
-const EMPTY_LIBRARY = { custom: [], optionAdditions: {} };
+const EMPTY_LIBRARY = { custom: [], optionAdditions: {}, deleted: [] };
 
 const NOTE_DIRECTIVE =
   "{{rp01.set Rep set: {holder:[[c3d4]]}'s rep with {observer:[[a1b2]]} is {value:5} — {reason:attacked}}}";

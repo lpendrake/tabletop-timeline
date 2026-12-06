@@ -34,6 +34,7 @@ Shared building blocks every tab layout reuses, instead of re-implementing:
 - `components/tab-notices.tsx` — empty-state and nothing-matches notice, track problems list
 - `hooks/use-row-drag.ts` (`useRowReorder`) — drag-and-drop reorder for a row or group
 - `hooks/use-plot-tooltip.ts` — tooltip positioning for plot mouseovers
+- `hooks/use-disabled-tracks.ts` — ids of tracks the open campaign turned off (reloads per campaign); called once in `app.tsx` and shared via `RelationshipDisabledTracksProvider` in `library-context.tsx`
 - `src/renderer/shared/tooltip-position.ts` — tooltip placement
 
 The view is full-bleed: `.rel-view` has no padding, and the top bar's tabs, the toolbar, rows and notices keep `--rel-inner-pad` (set on `.rel-view`) from the window edge. Tab bodies own the space below the last row, so track problems add none of their own.

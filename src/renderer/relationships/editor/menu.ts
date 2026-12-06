@@ -16,7 +16,7 @@ import {
 
 export interface BuildRelationshipMenuItemsOptions {
   library: TrackLibrary;
-  /** Track ids to omit. There is no UI for disabling tracks yet — defaults to none. */
+  /** Ids of tracks this campaign has turned off; omitted from the menu. Defaults to none. */
   disabledTrackIds?: readonly string[];
   /** Whether this host is a note (undated) or an event. Defaults to `'event'`
    * (the permissive context) — see `allowedActions`/AGENTS.md: a note may

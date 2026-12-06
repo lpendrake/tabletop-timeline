@@ -35,10 +35,17 @@ export type {
   OrdinalTrack,
   TagTrack,
   SpecError,
+  SpecErrorCode,
   SpecValidationResult,
   NumericBandRange,
 } from './resolve.js';
-export { validateTrackSpec, compileTrack, resolveTrackSpec, numericBandRanges } from './resolve.js';
+export {
+  validateTrackSpec,
+  validateTrackForSave,
+  compileTrack,
+  resolveTrackSpec,
+  numericBandRanges,
+} from './resolve.js';
 
 // Current value
 export type { Step, CurrentValueResult, CurrentValueOptions } from './current-value.js';
@@ -65,8 +72,20 @@ export {
 } from './system/index.js';
 
 // Registry
-export type { TrackLibrary } from './registry.js';
-export { resolveTrack, listTracks, withOptionAdditions, EMPTY_TRACK_LIBRARY } from './registry.js';
+export type { TrackLibrary, DeletedTrack } from './registry.js';
+export {
+  resolveTrack,
+  listTracks,
+  withOptionAdditions,
+  deletedTrack,
+  deletedTrackNameIn,
+  takenTrackIds,
+  EMPTY_TRACK_LIBRARY,
+} from './registry.js';
+
+// Library edits (the settings editor's only write path)
+export type { LibraryEditResult } from './library-edit.js';
+export { slugKey, saveTrackInLibrary, deleteTrackFromLibrary, cloneTrack } from './library-edit.js';
 
 // Directives (parsing, serialisation, semantic resolution, readable sentences)
 export type {

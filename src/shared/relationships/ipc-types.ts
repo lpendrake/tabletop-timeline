@@ -20,4 +20,4 @@ export interface InvalidDirectiveEntry {
 
 export type AddOptionResult =
   | { ok: true; option: OptionSpec; library: TrackLibrary }
-  | { ok: false; reason: 'unknown-track' | 'not-categorical' };
+  | { ok: false; reason: 'unknown-track' | 'not-categorical' | 'empty-label' };

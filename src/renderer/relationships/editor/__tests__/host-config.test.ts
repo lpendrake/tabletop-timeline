@@ -19,7 +19,7 @@ import {
   type TrackLibrary,
 } from '../../../../shared/relationships';
 
-const LIBRARY: TrackLibrary = { custom: [], optionAdditions: {} };
+const LIBRARY: TrackLibrary = { custom: [], optionAdditions: {}, deleted: [] };
 
 describe('makeHeldTagsResolver', () => {
   const trackId = relationshipTagsSpec.id;

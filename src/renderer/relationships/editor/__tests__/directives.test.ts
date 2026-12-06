@@ -84,7 +84,7 @@ const directiveSlots = new WeakMap<
 
 function makeView(doc: string, options: Options = {}): EditorView {
   const { place, onOpenNote } = options.config ?? { place: 'event' };
-  const library = { custom: [], optionAdditions: {} };
+  const library = { custom: [], optionAdditions: {}, deleted: [] };
   const compartment = new Compartment();
   const settings: RelationshipEditorSettings = {
     library,
@@ -273,6 +273,28 @@ describe('rendering', () => {
     expect(raw?.title).toMatch(/rp99/);
   });
 
+  it('a deleted-track directive renders as a raw block with a red border and the deleted message', () => {
+    const library = {
+      custom: [],
+      optionAdditions: {},
+      deleted: [
+        {
+          id: 'rp99',
+          name: 'House Rep',
+          kind: 'numeric' as const,
+          keys: [],
+          actionKeys: ['change'],
+        },
+      ],
+    };
+    const view = makeView(UNKNOWN_TRACK);
+    changeSettings(view, { library });
+    const raw = view.dom.querySelector<HTMLElement>('.cm-directive-raw');
+    expect(raw?.textContent).toContain('{{rp99.change');
+    expect(raw?.title).toBe('Relationship track House Rep (rp99) was deleted');
+    expect(raw?.className).toContain('cm-directive-error');
+  });
+
   it('marks a bad value with its problem, leaving the rest readable', () => {
     const view = makeView(UNKNOWN_OPTION);
     const bad = view.dom.querySelector<HTMLElement>('.cm-directive-value-error');
@@ -326,6 +348,7 @@ describe('rendering', () => {
       library: {
         custom: [{ ...pf2eReputationSpec, id: 'rp99', name: 'House Rep' }],
         optionAdditions: {},
+        deleted: [],
       },
     });
     expect(view.dom.querySelector('.cm-directive-raw')).toBeNull();

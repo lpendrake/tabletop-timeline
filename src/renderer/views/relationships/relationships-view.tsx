@@ -9,7 +9,10 @@ import { Toolbar } from '../../relationships/components/toolbar';
 import { TopBar } from '../../relationships/components/top-bar';
 import { useColumnWidths } from '../../relationships/hooks/use-column-widths';
 import { useRelationships } from '../../relationships/hooks/use-relationships';
-import { useRelationshipLibraryContext } from '../../relationships/library-context';
+import {
+  useDisabledTracksContext,
+  useRelationshipLibraryContext,
+} from '../../relationships/library-context';
 import type { EntityIndexEntry } from '../../../types/global';
 import '../../relationships/components/relationships.css';
 import '../../relationships/components/top-bar.css';
@@ -32,7 +35,14 @@ export function RelationshipsView({
   onOpenEvent,
 }: RelationshipsViewProps) {
   const library = useRelationshipLibraryContext();
-  const state = useRelationships({ campaignPath, library, entityLabelMap, getEntityIndex });
+  const disabledTrackIds = useDisabledTracksContext();
+  const state = useRelationships({
+    campaignPath,
+    library,
+    disabledTrackIds,
+    entityLabelMap,
+    getEntityIndex,
+  });
   const columnWidths = useColumnWidths(campaignPath);
   const { activeTrack } = state;
 
