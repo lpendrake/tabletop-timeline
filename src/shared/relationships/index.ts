@@ -35,6 +35,7 @@ export type {
   OrdinalTrack,
   TagTrack,
   SpecError,
+  SpecErrorCode,
   SpecValidationResult,
   NumericBandRange,
 } from './resolve.js';
