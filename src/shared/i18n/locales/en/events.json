@@ -1,6 +1,5 @@
 {
   "editor": {
-    "loading": "Loading…",
     "loadFailed": "Failed to load event.",
     "eventColour": "Event Colour",
     "eventColourAriaLabel": "Event colour",
@@ -61,7 +60,6 @@
     "inGameEnd": "In-game end",
     "isoHint": "(Golarian ISO)",
     "color": "Color",
-    "saving": "Saving…",
     "invalidStart": "Invalid in-game start date.",
     "invalidEnd": "Invalid in-game end date.",
     "overlap": "In-game time overlaps another session on the same real-world day.",

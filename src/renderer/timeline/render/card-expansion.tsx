@@ -156,7 +156,7 @@ export function CardExpansion({
         </div>
       ) : (
         <div className="exp-body">
-          <span className="exp-loading">{t('timeline:card.loading')}</span>
+          <span className="exp-loading">{t('common:loading')}</span>
         </div>
       )}
       {dirs.map((dir) => (

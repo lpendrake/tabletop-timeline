@@ -332,7 +332,7 @@ function makeWikiLinkContextMenuHandler(config: WikiLinksConfig): Extension {
       if (config.onOpen) {
         items.push({
           kind: 'action',
-          label: t('editor:wikiLinks.goTo'),
+          label: t('common:goTo'),
           onSelect: () => config.onOpen!(link.id),
         });
       }

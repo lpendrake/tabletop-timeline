@@ -66,16 +66,13 @@ export function NoteContextMenu({
 
   items.push({
     kind: 'action',
-    label: t('notes:contextMenu.rename'),
+    label: t('common:rename'),
     onSelect: () => onRename(target.folder, path ?? ''),
   });
 
   items.push({
     kind: 'action',
-    label:
-      target.kind === 'topfolder'
-        ? t('notes:contextMenu.deleteFolder')
-        : t('notes:contextMenu.delete'),
+    label: target.kind === 'topfolder' ? t('notes:contextMenu.deleteFolder') : t('common:delete'),
     onSelect: () => onDelete(target.folder, path, target.kind),
     variant: 'danger',
   });
@@ -85,22 +82,22 @@ export function NoteContextMenu({
       { kind: 'separator' },
       {
         kind: 'action',
-        label: t('notes:contextMenu.editTagLabel'),
+        label: t('common:editTagLabel'),
         onSelect: () => onEditTagLabel?.(target.folder, target.path),
       },
       {
         kind: 'action',
-        label: t('notes:contextMenu.editLinkLabel'),
+        label: t('common:editLinkLabel'),
         onSelect: () => onEditLinkLabel?.(target.folder, target.path),
       },
       {
         kind: 'action',
-        label: t('notes:contextMenu.openInFileExplorer'),
+        label: t('common:openInFileExplorer'),
         onSelect: () => onOpenInExplorer(target.folder, target.path),
       },
       {
         kind: 'action',
-        label: t('notes:contextMenu.copyLink'),
+        label: t('common:copyLink'),
         onSelect: () => onCopyLink(target),
       },
     );

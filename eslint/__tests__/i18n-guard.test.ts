@@ -195,10 +195,10 @@ describe('i18n lint guard', () => {
     }
   });
 
-  it('Lint guard reports warnings, not errors, while strings are being extracted', () => {
+  it('Lint guard reports errors, so hard-coded text fails the lint', () => {
     const [result] = linter.verify('const a = <p>Hello there</p>;', config, {
       filename: 'src/renderer/example.tsx',
     });
-    expect(result.severity).toBe(1);
+    expect(result.severity).toBe(2);
   });
 });

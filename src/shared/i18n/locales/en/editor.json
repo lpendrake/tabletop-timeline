@@ -43,8 +43,7 @@
     "editLocalLinkLabel": "Edit Local Link Label",
     "overrideLinkLabel": "Override link label",
     "copyLink": "Copy link",
-    "copyLinkLabel": "Copy link label",
-    "goTo": "Go to"
+    "copyLinkLabel": "Copy link label"
   },
   "linkTooltip": {
     "clickToOpen": "Click to open",

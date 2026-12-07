@@ -536,7 +536,7 @@ export function EventEditorModal({
         <div className="event-editor-modal" data-testid="event-editor-modal">
           {/* Loading / load-error */}
           {loadState === 'loading' && (
-            <div className="event-editor-loading">{t('events:editor.loading')}</div>
+            <div className="event-editor-loading">{t('common:loading')}</div>
           )}
           {loadState === 'load-error' && (
             <div className="event-editor-loading event-editor-loading--error">

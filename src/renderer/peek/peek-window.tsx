@@ -255,7 +255,7 @@ export const PeekWindow = forwardRef<PeekWindowHandle, PeekWindowProps>(function
       </div>
       <div className="peek-body">
         {loadState.status === 'loading' && (
-          <span className="peek-loading">{t('notes:peek.loading')}</span>
+          <span className="peek-loading">{t('common:loading')}</span>
         )}
         {loadState.status === 'error' && (
           <span className="peek-error">{t('notes:peek.error', { detail: loadState.message })}</span>

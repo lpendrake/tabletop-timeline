@@ -41,14 +41,14 @@ export function EventContextMenu({
     { kind: 'separator' },
     {
       kind: 'action',
-      label: t('timeline:contextMenu.editTagLabel'),
+      label: t('common:editTagLabel'),
       onSelect: () => {
         if (item.id) onEditTagLabel(item.id);
       },
     },
     {
       kind: 'action',
-      label: t('timeline:contextMenu.editLinkLabel'),
+      label: t('common:editLinkLabel'),
       onSelect: () => {
         if (item.id) onEditLinkLabel(item.id);
       },
@@ -56,10 +56,10 @@ export function EventContextMenu({
     { kind: 'separator' },
     {
       kind: 'action',
-      label: t('timeline:contextMenu.openInExplorer'),
+      label: t('common:openInFileExplorer'),
       onSelect: () => onOpenInExplorer(item),
     },
-    { kind: 'action', label: t('timeline:contextMenu.copyLink'), onSelect: () => onCopyLink(item) },
+    { kind: 'action', label: t('common:copyLink'), onSelect: () => onCopyLink(item) },
   ];
 
   return <ContextMenu items={items} x={x} y={y} onClose={onClose} />;

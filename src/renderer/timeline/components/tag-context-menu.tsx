@@ -53,12 +53,12 @@ export function buildTagContextMenuItems(
     });
     items.push({
       kind: 'action',
-      label: t('timeline:contextMenu.goTo'),
+      label: t('common:goTo'),
       onSelect: () => handlers.onGoTo(entityId),
     });
     items.push({
       kind: 'action',
-      label: t('timeline:contextMenu.copyLink'),
+      label: t('common:copyLink'),
       onSelect: () => handlers.onCopyLink(entityId),
     });
   }

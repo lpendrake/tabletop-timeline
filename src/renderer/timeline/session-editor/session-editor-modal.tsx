@@ -216,7 +216,7 @@ export function SessionEditorModal({
               onClick={() => void handleSave()}
               disabled={saving}
             >
-              {saving ? t('events:sessionEditor.saving') : t('common:save')}
+              {saving ? t('common:saving') : t('common:save')}
             </button>
           </div>
         </div>

@@ -62,13 +62,7 @@
   "contextMenu": {
     "newNote": "New Note",
     "newFolder": "New Folder",
-    "rename": "Rename",
-    "deleteFolder": "Delete Folder",
-    "delete": "Delete",
-    "editTagLabel": "Edit Tag Label",
-    "editLinkLabel": "Edit Link Label",
-    "openInFileExplorer": "Open in file explorer",
-    "copyLink": "Copy Link"
+    "deleteFolder": "Delete Folder"
   },
   "newNote": {
     "heading": "New Note",
@@ -83,10 +77,10 @@
     "createFailed": "Failed to create note"
   },
   "editorMenu": {
-    "newNote": "New note…"
+    "newNote": "New note…",
+    "keywords": "create, note, link"
   },
   "peek": {
-    "loading": "Loading…",
     "error": "Error: {{detail}}"
   }
 }

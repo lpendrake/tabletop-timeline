@@ -11,5 +11,12 @@
   "remove": "Remove",
   "dismiss": "Dismiss",
   "create": "Create",
-  "noMatches": "No matches"
+  "noMatches": "No matches",
+  "copyLink": "Copy Link",
+  "editTagLabel": "Edit Tag Label",
+  "editLinkLabel": "Edit Link Label",
+  "openInFileExplorer": "Open in file explorer",
+  "goTo": "Go to",
+  "loading": "Loading…",
+  "saving": "Saving…"
 }

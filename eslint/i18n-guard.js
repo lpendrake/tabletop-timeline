@@ -87,11 +87,11 @@ const unguardedFiles = [
   'src/renderer/i18n/**',
 ];
 
-/** Hard-coded text is reported as a warning in guarded files and switched off in unguarded ones. */
+/** Hard-coded text is reported as an error in guarded files and switched off in unguarded ones. */
 export const i18nGuardConfigs = [
   {
     files: guardedFiles,
-    rules: { 'no-restricted-syntax': ['warn', ...restrictedSyntax] },
+    rules: { 'no-restricted-syntax': ['error', ...restrictedSyntax] },
   },
   {
     files: unguardedFiles,

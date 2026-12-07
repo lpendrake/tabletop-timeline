@@ -53,8 +53,7 @@ export function LabelOverrideEditor({ entityId, target, onClose }: Props) {
 
   if (!loaded) return null;
 
-  const title =
-    target === 'tagLabel' ? t('ui:labelEditor.editTagLabel') : t('ui:labelEditor.editLinkLabel');
+  const title = target === 'tagLabel' ? t('common:editTagLabel') : t('common:editLinkLabel');
   const seededValue =
     (target === 'tagLabel' ? entry?.tagLabelOverride : entry?.linkLabelOverride) ?? '';
   const placeholder = entry?.title ?? '';

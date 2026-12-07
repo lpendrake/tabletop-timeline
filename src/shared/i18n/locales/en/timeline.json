@@ -20,14 +20,9 @@
     "now": "Now"
   },
   "contextMenu": {
-    "editTagLabel": "Edit Tag Label",
-    "editLinkLabel": "Edit Link Label",
-    "openInExplorer": "Open in file explorer",
-    "copyLink": "Copy Link",
     "overrideTagLabel": "Override tag label",
     "globally": "Globally",
     "resetGlobalOverride": "Reset global override",
-    "goTo": "Go to",
     "removeTag": "Remove Tag",
     "filterByTag": "Filter By Tag"
   },
@@ -66,8 +61,7 @@
   },
   "card": {
     "removeTag": "Remove tag {{tag}}",
-    "loadFailed": "Failed to load event.",
-    "loading": "Loading…"
+    "loadFailed": "Failed to load event."
   },
   "sessions": {
     "dateRange": "{{start}} – {{end}}",

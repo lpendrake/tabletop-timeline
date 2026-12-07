@@ -7,6 +7,7 @@ import type {
 } from '../shared/markdown-editor';
 import { notesData } from './data';
 import { t } from '../../shared/i18n';
+import { splitKeywords } from '../shared/context-menu';
 import { NOTE_DRAG_MIME, type FileKind } from './types';
 import { openFromWikiLink, closeFromWikiLink } from '../peek/stack';
 import { runNewNoteFromEditor } from './new-note-from-editor';
@@ -96,7 +97,7 @@ export function makeNewNoteMenuConfig(opts: MakeNewNoteMenuConfigOptions): {
       {
         kind: 'action',
         label: t('notes:editorMenu.newNote'),
-        keywords: ['create', 'note', 'link'],
+        keywords: splitKeywords(t('notes:editorMenu.keywords')),
         onSelect: () => {
           void runNewNoteFromEditor(ctx, {
             campaignPath,

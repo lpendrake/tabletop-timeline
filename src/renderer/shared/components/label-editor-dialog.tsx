@@ -99,7 +99,7 @@ export function LabelEditorDialog({
               onClick={handleSave}
               disabled={saving}
             >
-              {saving ? t('ui:labelEditor.saving') : t('common:save')}
+              {saving ? t('common:saving') : t('common:save')}
             </button>
           </div>
         </div>

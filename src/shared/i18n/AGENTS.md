@@ -1,6 +1,6 @@
 # `src/shared/i18n/` — Translations
 
-All user-facing text lives in message files here. No React, no IO. The lint guard (`eslint/i18n-guard.js`) warns about hard-coded text; read this file before adding or changing any text.
+All user-facing text lives in message files here. No React, no IO. The lint guard (`eslint/i18n-guard.js`) fails the lint on hard-coded text; read this file before adding or changing any text.
 
 ## Where messages live
 
@@ -70,6 +70,12 @@ Every disable uses one of these reasons, so they can be audited with grep:
 In JSX use the comment form: `{/* eslint-disable-next-line no-restricted-syntax -- product name */}`.
 
 The guard is already off for the game-data files above, tests, and the i18n folders.
+
+## Language changes and markup
+
+The language only changes on the campaign manager screen, when no campaign is open, so text cached in `useMemo` or computed in main and sent over IPC is safe while a campaign is open.
+
+Text that holds markup uses `<Trans>` with `components`, and user or game-data text goes in as a component child, never through `values` (see `src/renderer/relationships/components/tab-notices.tsx`).
 
 ## Testing
 
