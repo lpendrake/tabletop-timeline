@@ -76,6 +76,7 @@ The guard is already off for the game-data files above, tests, and the i18n fold
 Test helpers live in `__tests__` folders:
 
 - `src/shared/i18n/__tests__/pseudo-locale.ts`: `installPseudoLocale()` wraps every English message as `⟦message⟧` and switches to it, returning a restore function. Restore in `afterEach`.
+- `src/shared/i18n/__tests__/pseudo-locale.ts`: `installTestLocale(code, { namespace: messages })` adds a second locale (to `LOCALES` and the message store) so a switch away from English can be seen, returning a restore function that removes it and switches back to English. Restore in `afterEach`.
 - `src/renderer/i18n/__tests__/untranslated-text.ts`: `untranslatedText(document.body, { allow, skip })` lists text and `title`, `aria-label`, `aria-description`, `placeholder` and `alt` values not wrapped by the pseudo-locale. Pass `document.body` so portals are included; use `skip` for user documents such as `.cm-content`.
 
 The guard is a safety net, not a to-do list: it misses single words in maps, arrays and return values. Read every file in your area, and give components a pseudo-locale test with `untranslatedText`.

@@ -31,6 +31,8 @@ set before `app` is ready.
   builds would ask for the keychain password after every update. If the app ever uses
   `safeStorage` or cookies, remove this switch and sign the builds instead.
 
+The UI language is stored in `config.json` under `language`; `readLanguage()` is applied first in `whenReady`.
+
 ## Entity Index
 
 The entity index is an in-memory (on the renderer side) + on-disk (in frontmatter) registry of
@@ -138,6 +140,8 @@ Renderer side (`src/renderer/app.tsx`):
 | `getEntityIndex()` | `entity:getAll` |
 | `updateEntityLabelOverride(id, target, value)` | `entity:updateLabelOverride` |
 | `onEntityDelta(callback)` | `entity:indexDelta` (event, returns unsubscribe) |
+| `getLanguage()` | `settings:getLanguage` |
+| `setLanguage(lng)` | `settings:setLanguage` |
 
 The renderer-side port is `src/renderer/shared/entity-index.ts` — use it instead of calling
 `window.fsApi` directly from renderer code.

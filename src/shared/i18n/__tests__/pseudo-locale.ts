@@ -1,5 +1,5 @@
-import { i18n, DEFAULT_LOCALE } from '../index';
-import { NAMESPACES, resources } from '../resources';
+import { i18n, DEFAULT_LOCALE, LOCALES, type Locale } from '../index.js';
+import { NAMESPACES, resources } from '../resources.js';
 
 export const PSEUDO = 'en-x-pseudo';
 
@@ -20,6 +20,25 @@ export async function installPseudoLocale(): Promise<() => Promise<void>> {
   }
   await i18n.changeLanguage(PSEUDO);
   return async () => {
+    await i18n.changeLanguage(DEFAULT_LOCALE);
+  };
+}
+
+/**
+ * Registers a second locale with the given messages per namespace, e.g. `{ common: { cancel: 'Abbrechen' } }`,
+ * so a change away from English can be seen. Returns a restore function; call it in `afterEach`.
+ */
+export function installTestLocale(
+  code: string,
+  bundles: Record<string, Messages>,
+): () => Promise<void> {
+  LOCALES.push(code as Locale);
+  for (const [ns, messages] of Object.entries(bundles)) {
+    i18n.addResourceBundle(code, ns, messages);
+  }
+  return async () => {
+    LOCALES.splice(LOCALES.indexOf(code as Locale), 1);
+    delete i18n.store.data[code];
     await i18n.changeLanguage(DEFAULT_LOCALE);
   };
 }
