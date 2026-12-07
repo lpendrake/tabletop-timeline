@@ -5,6 +5,23 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import tseslint from 'typescript-eslint';
 import { defineConfig } from 'eslint/config';
 import prettier from 'eslint-plugin-prettier/recommended';
+import {
+  i18nGuardConfigs,
+  i18nextImportPattern,
+  reactI18nextImportPattern,
+} from './eslint/i18n-guard.js';
+
+const grayMatterImportPattern = {
+  group: ['gray-matter', 'gray-matter/**'],
+  message:
+    'Import parseMatter/stringifyMatter from src/shared/matter.ts — it allows only YAML/JSON front matter.',
+};
+
+// Flat config replaces a rule's options per matching object, so each object below lists every
+// pattern that applies to its files.
+function restrictedImports(...patterns) {
+  return { '@typescript-eslint/no-restricted-imports': ['error', { patterns }] };
+}
 
 export default defineConfig(
   { ignores: ['dist', 'release', 'node_modules', 'e2e/scratch/**'] },
@@ -43,27 +60,25 @@ export default defineConfig(
   },
   {
     files: ['**/*.{ts,tsx,cts}'],
-    rules: {
-      '@typescript-eslint/no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['gray-matter', 'gray-matter/**'],
-              message:
-                'Import parseMatter/stringifyMatter from src/shared/matter.ts — it allows only YAML/JSON front matter.',
-            },
-          ],
-        },
-      ],
-    },
+    rules: restrictedImports(
+      grayMatterImportPattern,
+      i18nextImportPattern,
+      reactI18nextImportPattern,
+    ),
   },
   {
     files: ['src/shared/matter.ts'],
-    rules: {
-      '@typescript-eslint/no-restricted-imports': 'off',
-    },
+    rules: restrictedImports(i18nextImportPattern, reactI18nextImportPattern),
   },
+  {
+    files: ['src/shared/i18n/**/*.{ts,tsx}'],
+    rules: restrictedImports(grayMatterImportPattern, reactI18nextImportPattern),
+  },
+  {
+    files: ['src/renderer/i18n/**/*.{ts,tsx}'],
+    rules: restrictedImports(grayMatterImportPattern, i18nextImportPattern),
+  },
+  ...i18nGuardConfigs,
   {
     files: ['src/renderer/shared/markdown-editor/**/*.{ts,tsx}', 'src/renderer/peek/**/*.{ts,tsx}'],
     rules: {
