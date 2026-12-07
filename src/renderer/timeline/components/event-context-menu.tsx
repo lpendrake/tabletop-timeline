@@ -1,4 +1,5 @@
 import type { EventListItem } from '../data/types';
+import { useTranslation } from '../../i18n';
 import { ContextMenu } from '../../shared/context-menu';
 import type { ContextMenuItem } from '../../shared/context-menu';
 import '../../shared/context-menu/context-menu.css';
@@ -28,25 +29,26 @@ export function EventContextMenu({
   onOpenInExplorer,
   onCopyLink,
 }: Props) {
+  const { t } = useTranslation();
   const items: ContextMenuItem[] = [
-    { kind: 'action', label: 'Edit', onSelect: () => onEdit(item.filename) },
+    { kind: 'action', label: t('common:edit'), onSelect: () => onEdit(item.filename) },
     {
       kind: 'action',
-      label: 'Delete',
+      label: t('common:delete'),
       onSelect: () => onDelete(item),
       variant: 'danger',
     },
     { kind: 'separator' },
     {
       kind: 'action',
-      label: 'Edit Tag Label',
+      label: t('timeline:contextMenu.editTagLabel'),
       onSelect: () => {
         if (item.id) onEditTagLabel(item.id);
       },
     },
     {
       kind: 'action',
-      label: 'Edit Link Label',
+      label: t('timeline:contextMenu.editLinkLabel'),
       onSelect: () => {
         if (item.id) onEditLinkLabel(item.id);
       },
@@ -54,10 +56,10 @@ export function EventContextMenu({
     { kind: 'separator' },
     {
       kind: 'action',
-      label: 'Open in file explorer',
+      label: t('timeline:contextMenu.openInExplorer'),
       onSelect: () => onOpenInExplorer(item),
     },
-    { kind: 'action', label: 'Copy Link', onSelect: () => onCopyLink(item) },
+    { kind: 'action', label: t('timeline:contextMenu.copyLink'), onSelect: () => onCopyLink(item) },
   ];
 
   return <ContextMenu items={items} x={x} y={y} onClose={onClose} />;

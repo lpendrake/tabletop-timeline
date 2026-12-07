@@ -1,4 +1,5 @@
 import type { ReactElement, MouseEvent } from 'react';
+import { useTranslation } from '../../i18n';
 import './now-marker.css';
 import type { ViewState, ViewportSize } from '../math/zoom';
 import { secondsToX } from '../math/zoom';
@@ -57,6 +58,7 @@ export function NowMarker({
   inGameNowSeconds,
   onContextMenu,
 }: NowMarkerProps): ReactElement | null {
+  const { t } = useTranslation();
   const layout = computeNowMarkerLayout(view, size, inGameNowSeconds);
   if (layout === null) return null;
 
@@ -66,7 +68,7 @@ export function NowMarker({
         className="now-marker-labels"
         style={{ top: layout.labelTop }}
         onContextMenu={onContextMenu}
-        title={onContextMenu ? 'Right-click to advance time' : undefined}
+        title={onContextMenu ? t('timeline:nowMarker.advanceHint') : undefined}
       >
         <div className="now-marker-date">{layout.dayMonth}</div>
         <div className="now-marker-year">{layout.year}</div>

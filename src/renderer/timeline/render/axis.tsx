@@ -1,9 +1,10 @@
 import type { ReactElement } from 'react';
+import { useTranslation } from '../../i18n';
 import './axis.css';
 import type { ViewState, ViewportSize } from '../math/zoom';
 import { xToSeconds, secondsToX } from '../math/zoom';
 import { CalendarProvider } from '../calendar/provider';
-import { formatAxisHour, formatAxisDayTick } from '../calendar/format';
+import { formatAxisHour, formatAxisDayTick, splitWeekdayTick } from '../calendar/format';
 import type { WeekdayColors } from '../../theme';
 import { weekdayColor } from './cards';
 
@@ -78,6 +79,18 @@ export function naturalTier(withinDay: number, tiers: readonly TimeTier[]): Time
   return null;
 }
 
+/** The day tick label with its weekday abbreviation coloured, wherever the language places it. */
+function weekdayTickLabel(label: string, abbrev: string, color: string): ReactElement {
+  const { before, weekday, after } = splitWeekdayTick(label, abbrev);
+  return (
+    <>
+      {before}
+      {weekday !== '' && <span style={{ color }}>{weekday}</span>}
+      {after}
+    </>
+  );
+}
+
 interface AxisProps {
   view: ViewState;
   size: ViewportSize;
@@ -85,6 +98,8 @@ interface AxisProps {
 }
 
 export function Axis({ view, size, weekdays }: AxisProps): ReactElement | null {
+  // Re-render when the language changes: tick labels are formatted from messages.
+  const { t } = useTranslation();
   if (size.width === 0 || size.height === 0) return null;
 
   const cal = CalendarProvider.get();
@@ -121,20 +136,9 @@ export function Axis({ view, size, weekdays }: AxisProps): ReactElement | null {
             (() => {
               const label = formatAxisDayTick(date, 'full');
               const idx = cal.weekdayIndex(date);
-              if (idx !== null) {
-                const color = weekdayColor(date, weekdays);
-                // Split "Wea 4" into abbrev and day number parts for coloring
-                const spaceIdx = label.indexOf(' ');
-                if (spaceIdx > -1) {
-                  return (
-                    <>
-                      <span style={{ color }}>{label.slice(0, spaceIdx)}</span>
-                      {label.slice(spaceIdx)}
-                    </>
-                  );
-                }
-              }
-              return <>{label}</>;
+              return idx !== null
+                ? weekdayTickLabel(label, cal.weekdayAbbrev(idx), weekdayColor(date, weekdays))
+                : label;
             })()
           )}
         </div>
@@ -152,23 +156,9 @@ export function Axis({ view, size, weekdays }: AxisProps): ReactElement | null {
       const label = formatAxisDayTick(date, 'full');
       const idx = cal.weekdayIndex(date);
       const content =
-        idx !== null ? (
-          (() => {
-            const color = weekdayColor(date, weekdays);
-            const spaceIdx = label.indexOf(' ');
-            if (spaceIdx > -1) {
-              return (
-                <>
-                  <span style={{ color }}>{label.slice(0, spaceIdx)}</span>
-                  {label.slice(spaceIdx)}
-                </>
-              );
-            }
-            return <>{label}</>;
-          })()
-        ) : (
-          <>{label}</>
-        );
+        idx !== null
+          ? weekdayTickLabel(label, cal.weekdayAbbrev(idx), weekdayColor(date, weekdays))
+          : label;
 
       pinnedDay = (
         // +17px: clears the axis-tick-mark height (21px) minus the tick offset (-4px)
@@ -248,7 +238,7 @@ export function Axis({ view, size, weekdays }: AxisProps): ReactElement | null {
         >
           <div className="axis-month-name">{cal.monthName(md.month)}</div>
           <div className="axis-month-year">
-            {md.year} {era.suffix}
+            {t('dates:inGame.yearEra', { year: md.year, era: era.suffix })}
           </div>
         </div>,
       );
@@ -259,32 +249,32 @@ export function Axis({ view, size, weekdays }: AxisProps): ReactElement | null {
 
   // ---- Intraday time dividers ----
   const allTiers = buildTimeTiers(secondsPerDay);
-  const activeTiers = allTiers.filter((t) => pixelsPerDay >= t.markMinPPD);
+  const activeTiers = allTiers.filter((tier) => pixelsPerDay >= tier.markMinPPD);
   const timeTicks: ReactElement[] = [];
 
   if (activeTiers.length > 0) {
     const stepSecs = activeTiers[activeTiers.length - 1].stepSecs;
     const firstTick = Math.ceil(startSec / stepSecs) * stepSecs;
 
-    for (let t = firstTick; t <= endSec; t += stepSecs) {
+    for (let sec = firstTick; sec <= endSec; sec += stepSecs) {
       // Positive modulo — in-game seconds are always positive, but guard anyway.
-      const withinDay = ((t % secondsPerDay) + secondsPerDay) % secondsPerDay;
+      const withinDay = ((sec % secondsPerDay) + secondsPerDay) % secondsPerDay;
       if (withinDay === 0) continue; // midnight → owned by day-boundary tick
 
       const tier = naturalTier(withinDay, activeTiers);
       if (!tier) continue;
 
-      const x = secondsToX(t, view, size);
+      const x = secondsToX(sec, view, size);
       if (x < -5 || x > size.width + 5) continue;
 
       let label: string | null = null;
       if (pixelsPerDay >= tier.labelMinPPD) {
-        label = formatAxisHour(cal.fromEpochSeconds(t), true);
+        label = formatAxisHour(cal.fromEpochSeconds(sec), true);
       }
 
       timeTicks.push(
         <div
-          key={t}
+          key={sec}
           className={`axis-time-tick axis-time-${tier.id}`}
           style={{ left: x, top: axisY }}
         >

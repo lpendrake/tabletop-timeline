@@ -2,6 +2,7 @@
 
 Pure, IO-free, framework-free TypeScript module shared by the main process and the renderer.
 No React, no Electron, no file IO. Functions here must remain side-effect-free.
+The engine holds no display text: wording and ordinals for showing dates live in the renderer's formatter (`src/renderer/timeline/calendar/format.ts`) and the message files (`src/shared/i18n/locales`).
 
 ## Model
 

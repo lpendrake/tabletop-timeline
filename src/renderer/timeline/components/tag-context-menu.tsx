@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n';
 import { parseEntityTag, isValidCustomTag } from '../../../shared/entity-tags';
 import { ContextMenu } from '../../shared/context-menu';
 import type { ContextMenuItem } from '../../shared/context-menu';
@@ -36,24 +37,28 @@ export function buildTagContextMenuItems(
   if (entityId) {
     items.push({
       kind: 'submenu',
-      label: 'Override tag label',
+      label: t('timeline:contextMenu.overrideTagLabel'),
       items: [
         {
           kind: 'action',
-          label: 'Globally',
+          label: t('timeline:contextMenu.globally'),
           onSelect: () => handlers.onEditTagLabel(entityId),
         },
         {
           kind: 'action',
-          label: 'Reset global override',
+          label: t('timeline:contextMenu.resetGlobalOverride'),
           onSelect: () => handlers.onResetTagLabel(entityId),
         },
       ],
     });
-    items.push({ kind: 'action', label: 'Go to', onSelect: () => handlers.onGoTo(entityId) });
     items.push({
       kind: 'action',
-      label: 'Copy Link',
+      label: t('timeline:contextMenu.goTo'),
+      onSelect: () => handlers.onGoTo(entityId),
+    });
+    items.push({
+      kind: 'action',
+      label: t('timeline:contextMenu.copyLink'),
       onSelect: () => handlers.onCopyLink(entityId),
     });
   }
@@ -61,7 +66,7 @@ export function buildTagContextMenuItems(
   if (isValidCustomTag(tag)) {
     items.push({
       kind: 'action',
-      label: 'Remove Tag',
+      label: t('timeline:contextMenu.removeTag'),
       onSelect: () => handlers.onRemoveTag(filename, tag),
     });
   }
@@ -69,7 +74,7 @@ export function buildTagContextMenuItems(
   if (items.length > 0) items.push({ kind: 'separator' });
   items.push({
     kind: 'action',
-    label: 'Filter By Tag',
+    label: t('timeline:contextMenu.filterByTag'),
     onSelect: () => handlers.onFilterByTag(tag),
   });
 

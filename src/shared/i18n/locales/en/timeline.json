@@ -1,1 +1,79 @@
-{}
+{
+  "view": {
+    "rescheduleConflict": "\"{{filename}}\" was modified on disk — reschedule reverted.",
+    "rescheduleFailed": "Reschedule failed. Please try again.",
+    "advanceTimeFailed": "Failed to advance time. Please try again.",
+    "deleteSessionTitle": "Delete session",
+    "deleteSessionMessage": "Delete this session? This cannot be undone.",
+    "deleteSessionWithIdMessage": "Delete this session ({{id}})? This cannot be undone.",
+    "deleteConflictMessage": "“{{title}}” changed on disk since the events list was loaded. Delete the current version anyway?",
+    "deleteAnyway": "Delete anyway",
+    "filterEventsTitle": "Filter events",
+    "filter": "Filter",
+    "filterWithCount": "Filter ({{count}})",
+    "manageSessionsTitle": "Manage sessions",
+    "session": "Session",
+    "sessionClose": "Session X",
+    "newEventTitle": "Create a new event",
+    "newEvent": "+ Event",
+    "jumpToNowTitle": "Jump to in-game now",
+    "now": "Now"
+  },
+  "contextMenu": {
+    "editTagLabel": "Edit Tag Label",
+    "editLinkLabel": "Edit Link Label",
+    "openInExplorer": "Open in file explorer",
+    "copyLink": "Copy Link",
+    "overrideTagLabel": "Override tag label",
+    "globally": "Globally",
+    "resetGlobalOverride": "Reset global override",
+    "goTo": "Go to",
+    "removeTag": "Remove Tag",
+    "filterByTag": "Filter By Tag"
+  },
+  "canvasMenu": {
+    "extendBy": "Extend by",
+    "createSession": "Create session",
+    "createEvent": "Create event",
+    "setNow": "Set now"
+  },
+  "duration": {
+    "hour_one": "{{count}} hour",
+    "hour_other": "{{count}} hours",
+    "halfDay": "Half a day",
+    "day_one": "{{count}} day",
+    "day_other": "{{count}} days",
+    "week_one": "{{count}} week",
+    "week_other": "{{count}} weeks",
+    "month_one": "{{count}} month",
+    "month_other": "{{count}} months"
+  },
+  "advanceTime": {
+    "title": "Advance Time",
+    "plusMinutes_one": "+{{count}} min",
+    "plusMinutes_other": "+{{count}} min",
+    "plusHours_one": "+{{count}} hour",
+    "plusHours_other": "+{{count}} hours",
+    "plusDays_one": "+{{count}} day",
+    "plusDays_other": "+{{count}} days",
+    "plusWeeks_one": "+{{count}} week",
+    "plusWeeks_other": "+{{count}} weeks",
+    "setDirectly": "Set directly",
+    "inputPlaceholder": "+5h, +2d or 4726-05-04T09:30"
+  },
+  "nowMarker": {
+    "advanceHint": "Right-click to advance time"
+  },
+  "card": {
+    "removeTag": "Remove tag {{tag}}",
+    "loadFailed": "Failed to load event.",
+    "loading": "Loading…"
+  },
+  "sessions": {
+    "dateRange": "{{start}} – {{end}}",
+    "instant": "{{date}} (instant)"
+  },
+  "quickAdd": {
+    "setNow": "set now"
+  }
+}

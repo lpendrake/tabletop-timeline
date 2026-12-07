@@ -72,6 +72,7 @@ import { buildEntityLink } from '../../shared/entity-link';
 import { copyToClipboard } from '../../shared/clipboard';
 import { entityIndex } from '../../shared/entity-index';
 import { LabelOverrideEditor } from '../../shared/components/label-override-editor';
+import { useTranslation } from '../../i18n';
 import { useConfirm } from '../../shared/confirm-dialog/confirm-provider';
 import { useRelationshipLibraryContext } from '../../relationships/library-context';
 import '../../timeline/session-editor/session-mode.css';
@@ -106,6 +107,7 @@ export function TimelineView({
   entityTagLabelMap,
 }: TimelineViewProps) {
   const weekdays = ThemeProvider.get().timeline.days;
+  const { t } = useTranslation();
   const { confirm } = useConfirm();
   const relationshipLibrary = useRelationshipLibraryContext();
   const [viewState, setViewState] = useState<ViewState>({
@@ -330,15 +332,15 @@ export function TimelineView({
           err instanceof FilenameConflictError
             ? err.message
             : err instanceof ConflictError
-              ? `"${filename}" was modified on disk — reschedule reverted.`
-              : 'Reschedule failed. Please try again.';
+              ? t('timeline:view.rescheduleConflict', { filename })
+              : t('timeline:view.rescheduleFailed');
         setTimelineError(msg);
         setTimeout(() => setTimelineError(null), 4000);
         // Rethrow so the reschedule module immediately reverts the card's DOM position.
         throw err;
       }
     },
-    [campaignPath, refreshEvents],
+    [campaignPath, refreshEvents, t],
   );
 
   const handleRemoveTag = useCallback(
@@ -525,12 +527,12 @@ export function TimelineView({
         setLoadedData((d) => ({ ...d, gameState: next }));
       } catch (err) {
         console.error('[handleAdvanceTimeSave] failed', err);
-        setTimelineError('Failed to advance time. Please try again.');
+        setTimelineError(t('timeline:view.advanceTimeFailed'));
         setTimeout(() => setTimelineError(null), 4000);
         throw err;
       }
     },
-    [campaignPath],
+    [campaignPath, t],
   );
 
   const handleJumpToNow = useCallback(() => {
@@ -662,15 +664,17 @@ export function TimelineView({
     async (sessionId: string) => {
       const session = sessionsRef.current.find((s) => s.id === sessionId);
       const ok = await confirm({
-        title: 'Delete session',
-        message: `Delete this session${session ? ` (${session.id})` : ''}? This cannot be undone.`,
-        confirmLabel: 'Delete',
+        title: t('timeline:view.deleteSessionTitle'),
+        message: session
+          ? t('timeline:view.deleteSessionWithIdMessage', { id: session.id })
+          : t('timeline:view.deleteSessionMessage'),
+        confirmLabel: t('common:delete'),
         danger: true,
       });
       if (!ok) return;
       await handleSessionDelete(sessionId);
     },
-    [confirm, handleSessionDelete],
+    [confirm, handleSessionDelete, t],
   );
 
   const handleCreateSessionAtPoint = useCallback(
@@ -853,22 +857,22 @@ export function TimelineView({
                   lineHeight: 1.5,
                 }}
               >
-                &ldquo;{editor.cardDeleteConflict.title || editor.cardDeleteConflict.filename}
-                &rdquo; changed on disk since the events list was loaded. Delete the current version
-                anyway?
+                {t('timeline:view.deleteConflictMessage', {
+                  title: editor.cardDeleteConflict.title || editor.cardDeleteConflict.filename,
+                })}
               </p>
               <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
                 <button
                   className="event-editor-btn"
                   onClick={() => void editor.resolveCardDeleteConflict('cancel')}
                 >
-                  Cancel
+                  {t('common:cancel')}
                 </button>
                 <button
                   className="event-editor-btn event-editor-btn--danger"
                   onClick={() => void editor.resolveCardDeleteConflict('overwrite')}
                 >
-                  Delete anyway
+                  {t('timeline:view.deleteAnyway')}
                 </button>
               </div>
             </div>
@@ -1016,9 +1020,11 @@ export function TimelineView({
             <FooterButton
               variant={filterPanelOpen ? 'active' : 'default'}
               onClick={() => setFilterPanelOpen((open) => !open)}
-              title="Filter events"
+              title={t('timeline:view.filterEventsTitle')}
             >
-              {activeCount > 0 ? `Filter (${activeCount})` : 'Filter'}
+              {activeCount > 0
+                ? t('timeline:view.filterWithCount', { count: activeCount })
+                : t('timeline:view.filter')}
             </FooterButton>
           </FooterPortal>
           <FooterPortal slot="left">
@@ -1028,9 +1034,9 @@ export function TimelineView({
                 if (!sessionMode.active) collapse();
                 sessionMode.toggle();
               }}
-              title="Manage sessions"
+              title={t('timeline:view.manageSessionsTitle')}
             >
-              {sessionMode.active ? 'Session X' : 'Session'}
+              {sessionMode.active ? t('timeline:view.sessionClose') : t('timeline:view.session')}
             </FooterButton>
           </FooterPortal>
           <FooterPortal slot="center">
@@ -1042,14 +1048,14 @@ export function TimelineView({
                   cal.format(cal.fromEpochSeconds(viewRef.current.centerSeconds)),
                 );
               }}
-              title="Create a new event"
+              title={t('timeline:view.newEventTitle')}
             >
-              + Event
+              {t('timeline:view.newEvent')}
             </FooterButton>
           </FooterPortal>
           <FooterPortal slot="right">
-            <FooterButton onClick={handleJumpToNow} title="Jump to in-game now">
-              Now
+            <FooterButton onClick={handleJumpToNow} title={t('timeline:view.jumpToNowTitle')}>
+              {t('timeline:view.now')}
             </FooterButton>
           </FooterPortal>
         </>

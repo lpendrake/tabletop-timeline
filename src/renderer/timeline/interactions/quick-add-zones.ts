@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n';
 import { CalendarProvider } from '../calendar/provider';
 import { formatAxisDay, formatAxisHour, formatNowMarker } from '../calendar/format';
 import {
@@ -32,6 +33,13 @@ export interface QuickAddZonesController {
   keyboardHide(): void;
 }
 
+function divWithClass(className: string, text = ''): HTMLDivElement {
+  const el = document.createElement('div');
+  el.className = className;
+  el.textContent = text;
+  return el;
+}
+
 export function createQuickAddZones(
   container: HTMLElement,
   deps: QuickAddZonesDeps,
@@ -41,19 +49,20 @@ export function createQuickAddZones(
 
   const quickAdd = document.createElement('div');
   quickAdd.className = 'quick-add';
-  quickAdd.innerHTML = `<div class="quick-add-circle">+</div><div class="quick-add-label"></div>`;
+  quickAdd.append(divWithClass('quick-add-circle', '+'), divWithClass('quick-add-label'));
   quickAdd.style.display = 'none';
   container.appendChild(quickAdd);
 
   const shiftPreview = document.createElement('div');
   shiftPreview.className = 'shift-now-preview';
-  shiftPreview.innerHTML = `
-    <div class="shift-now-labels">
-      <div class="shift-now-hint">set now</div>
-      <div class="shift-now-date"></div>
-      <div class="shift-now-year"></div>
-      <div class="shift-now-time"></div>
-    </div>`;
+  const shiftLabels = divWithClass('shift-now-labels');
+  shiftLabels.append(
+    divWithClass('shift-now-hint', t('timeline:quickAdd.setNow')),
+    divWithClass('shift-now-date'),
+    divWithClass('shift-now-year'),
+    divWithClass('shift-now-time'),
+  );
+  shiftPreview.append(shiftLabels);
   shiftPreview.style.display = 'none';
   container.appendChild(shiftPreview);
 

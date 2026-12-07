@@ -6,6 +6,7 @@ import {
   formatCardFace,
   formatAxisDay,
   formatAxisDayTick,
+  splitWeekdayTick,
   formatAxisHour,
   formatFloatingDay,
   formatFloatingMonth,
@@ -13,6 +14,8 @@ import {
   formatDayMonthYear,
 } from '../format';
 import { CalendarProvider } from '../provider';
+import { i18n, DEFAULT_LOCALE } from '../../../../shared/i18n';
+import { installPseudoLocale } from '../../../../shared/i18n/__tests__/pseudo-locale';
 import {
   createCalendar,
   gregorianSpec,
@@ -522,5 +525,104 @@ describe('formatDayMonthYear', () => {
     };
     expect(formatDayMonthYear(d)).toBe('Starfall 100');
     expect(formatDayMonthYear(d, { shortMonth: true })).toBe('Sta 100');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// In-game dates read in the locale's word order with its ordinals
+// ---------------------------------------------------------------------------
+
+describe("In-game dates read in the locale's word order with its ordinals", () => {
+  let restore: (() => Promise<void>) | undefined;
+  afterEach(async () => {
+    await restore?.();
+    restore = undefined;
+  });
+
+  const wealday: CalendarDate = {
+    kind: 'month',
+    year: 4726,
+    month: 5,
+    day: 4,
+    hour: 0,
+    minute: 0,
+    second: 0,
+  };
+
+  it('reads "4th of Desnus" in English', () => {
+    expect(formatNowMarker(wealday)[0]).toBe('4th of Desnus');
+  });
+
+  it.each([
+    [1, '1st'],
+    [2, '2nd'],
+    [3, '3rd'],
+    [4, '4th'],
+    [11, '11th'],
+    [12, '12th'],
+    [13, '13th'],
+    [21, '21st'],
+    [22, '22nd'],
+    [23, '23rd'],
+    [101, '101st'],
+    [111, '111th'],
+  ])('writes day %i as %s', (day, expected) => {
+    expect(formatNowMarker({ ...wealday, day })[0]).toBe(`${expected} of Desnus`);
+  });
+
+  it('wraps the whole phrase, ordinal included, under the pseudo-locale', async () => {
+    restore = await installPseudoLocale();
+    expect(formatNowMarker(wealday)[0]).toBe('⟦⟦4th⟧ of Desnus⟧');
+    expect(formatExpanded(wealday)).toBe('⟦Wealday, ⟦4th⟧ of Desnus, 4726 AR⟧');
+    expect(formatCardFace(wealday)).toBe('⟦4726, Desnus, ⟦4th⟧ (Wea)⟧');
+  });
+});
+
+describe('splitWeekdayTick', () => {
+  it('splits the English "{{weekday}} {{day}}" label into nothing before, the weekday, and the day after', () => {
+    const date: CalendarDate = {
+      kind: 'month',
+      year: 4726,
+      month: 5,
+      day: 4,
+      hour: 0,
+      minute: 0,
+      second: 0,
+    };
+    const label = formatAxisDayTick(date, 'full');
+    expect(splitWeekdayTick(label, 'Wea')).toEqual({ before: '', weekday: 'Wea', after: ' 4' });
+  });
+
+  it('finds the weekday after the day when the language reorders the message', async () => {
+    i18n.addResourceBundle(
+      'en-x-reordered',
+      'dates',
+      { inGame: { weekdayDay: '{{day}} {{weekday}}' } },
+      true,
+      true,
+    );
+    await i18n.changeLanguage('en-x-reordered');
+    try {
+      const date: CalendarDate = {
+        kind: 'month',
+        year: 4726,
+        month: 5,
+        day: 4,
+        hour: 0,
+        minute: 0,
+        second: 0,
+      };
+      const label = formatAxisDayTick(date, 'full');
+      expect(label).toBe('4 Wea');
+      expect(splitWeekdayTick(label, 'Wea')).toEqual({ before: '4 ', weekday: 'Wea', after: '' });
+    } finally {
+      await i18n.changeLanguage(DEFAULT_LOCALE);
+      i18n.removeResourceBundle('en-x-reordered', 'dates');
+    }
+  });
+
+  it('has no coloured part when the abbreviation is empty or absent', () => {
+    expect(splitWeekdayTick('4', '')).toEqual({ before: '4', weekday: '', after: '' });
+    expect(splitWeekdayTick('4', 'Wea')).toEqual({ before: '4', weekday: '', after: '' });
   });
 });

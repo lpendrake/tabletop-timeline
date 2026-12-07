@@ -48,7 +48,6 @@ export interface Calendar {
   weekdayAbbrev(i: number): string;
   intercalaryName(i: number): string;
   eraFor(year: number): EraSpec;
-  ordinal(n: number): string;
 
   // validation / parse / format
   validate(d: CalendarDate): void;
@@ -451,21 +450,6 @@ export function createCalendar(spec: CalendarSpec): Calendar {
   }
 
   // ---------------------------------------------------------------------------
-  // ordinal
-  // ---------------------------------------------------------------------------
-
-  function ordinalImpl(n: number): string {
-    const abs = Math.abs(n);
-    const mod100 = abs % 100;
-    const mod10 = abs % 10;
-    if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
-    if (mod10 === 1) return `${n}st`;
-    if (mod10 === 2) return `${n}nd`;
-    if (mod10 === 3) return `${n}rd`;
-    return `${n}th`;
-  }
-
-  // ---------------------------------------------------------------------------
   // validate
   // ---------------------------------------------------------------------------
 
@@ -596,7 +580,6 @@ export function createCalendar(spec: CalendarSpec): Calendar {
       return spec.intercalary[i].name;
     },
     eraFor: eraForImpl,
-    ordinal: ordinalImpl,
 
     validate: validateImpl,
     tryParse: tryParseImpl,
