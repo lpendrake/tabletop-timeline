@@ -34,6 +34,7 @@ const WHEEL_TO_TOP_PX = -2_000;
 let handle: AppHandle;
 const pageErrors: string[] = [];
 
+const notesView = (): Locator => handle.page.getByTestId('notes-view');
 const sidebar = (): Locator => handle.page.getByRole('complementary');
 const sidebarTree = (): Locator => handle.page.getByTestId('notes-sidebar-tree');
 const filterBox = (): Locator => sidebar().getByPlaceholder('filter notes…');
@@ -44,13 +45,17 @@ const openTabs = (): Locator => handle.page.getByTestId('notes-tab');
 const tab = (name: string): Locator => openTabs().filter({ hasText: name });
 
 /**
- * Opens the notes view and waits for it to finish opening its open note. The view remounts on
- * every visit and loads that note asynchronously; its editor takes focus once it has, so the next
- * step's keystrokes would otherwise go into the note.
+ * Opens the notes view and waits for it to finish opening its open note. Coming from another
+ * view, the notes view mounts afresh and loads that note asynchronously; its editor takes focus
+ * once it has, so the next step's keystrokes would otherwise go into the note. Already on the
+ * notes view, nothing remounts and focus stays where it is.
  */
 async function goToNotes(): Promise<void> {
+  const mountsAfresh = (await notesView().count()) === 0;
   await handle.goToView('notes');
-  if ((await openTabs().count()) > 0) await expect(noteEditor(handle)).toBeFocused();
+  if (mountsAfresh && (await openTabs().count()) > 0) {
+    await expect(noteEditor(handle)).toBeFocused();
+  }
 }
 
 /** Scrolls the note tree to the top with the mouse wheel. */
