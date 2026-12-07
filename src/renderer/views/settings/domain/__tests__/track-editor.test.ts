@@ -452,10 +452,10 @@ describe('track preview', () => {
   it('the preview fills every blank in template order and the empty preview leaves every blank empty', () => {
     const preview = previewDirectives(draftOf(pf2eReputationSpec), 'change', sample);
     expect(preview.filled).toBe(
-      '{{rp01.change Rep change: {amount:1} {observer:[[cd34]]} rep for {holder:[[ab12]]} — {reason:example reason}}}',
+      '{{rp01.change {amount:1} rep for {holder:[[ab12]]} with {observer:[[cd34]]} — {reason:example reason}}}',
     );
     expect(preview.empty).toBe(
-      '{{rp01.change Rep change: {amount:} {observer:} rep for {holder:} — {reason:}}}',
+      '{{rp01.change {amount:} rep for {holder:} with {observer:} — {reason:}}}',
     );
     expect(previewDirectives(draftOf(attitudeSpec), 'set', sample).filled).toContain(
       `{value:${attitudeSpec.rungs[0].key}}`,

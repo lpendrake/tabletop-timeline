@@ -341,9 +341,7 @@ describe('malformed blocks produce positioned errors and never throw', () => {
 describe('serialiseTemplate for empty, partly filled and filled roles', () => {
   it('pf2e reputation change: empty', () => {
     const out = serialiseTemplate('rp01', 'change', pf2eReputation.action('change')!.template);
-    expect(out).toBe(
-      '{{rp01.change Rep change: {amount:} {observer:} rep for {holder:} — {reason:}}}',
-    );
+    expect(out).toBe('{{rp01.change {amount:} rep for {holder:} with {observer:} — {reason:}}}');
     const { directives, errors } = parseDirectives(out);
     expect(errors).toEqual([]);
     expect(directives).toHaveLength(1);
@@ -355,7 +353,7 @@ describe('serialiseTemplate for empty, partly filled and filled roles', () => {
       holder: '[[c3d4]]',
     });
     expect(out).toBe(
-      '{{rp01.change Rep change: {amount:-2} {observer:} rep for {holder:[[c3d4]]} — {reason:}}}',
+      '{{rp01.change {amount:-2} rep for {holder:[[c3d4]]} with {observer:} — {reason:}}}',
     );
   });
 
@@ -367,7 +365,7 @@ describe('serialiseTemplate for empty, partly filled and filled roles', () => {
       reason: 'audit',
     });
     expect(out).toBe(
-      "{{rp01.set Rep set: {holder:[[c3d4]]}'s rep with {observer:[[a1b2]]} is {value:5} — {reason:audit}}}",
+      "{{rp01.set {holder:[[c3d4]]}'s rep with {observer:[[a1b2]]} is {value:5} — {reason:audit}}}",
     );
   });
 
@@ -379,7 +377,7 @@ describe('serialiseTemplate for empty, partly filled and filled roles', () => {
       reason: 'helped',
     });
     expect(out).toBe(
-      '{{at01.shift Attitude shift: {holder:[[c3d4]]} moves {amount:1} with {observer:[[a1b2]]} — {reason:helped}}}',
+      '{{at01.shift {holder:[[c3d4]]} moves {amount:1} with {observer:[[a1b2]]} — {reason:helped}}}',
     );
   });
 
@@ -391,7 +389,7 @@ describe('serialiseTemplate for empty, partly filled and filled roles', () => {
       reason: '',
     });
     expect(out).toBe(
-      '{{at01.set Attitude: {observer:[[a1b2]]} is {value:friendly} toward {holder:[[c3d4]]} — {reason:}}}',
+      '{{at01.set {observer:[[a1b2]]} is {value:friendly} toward {holder:[[c3d4]]} — {reason:}}}',
     );
   });
 
@@ -403,7 +401,7 @@ describe('serialiseTemplate for empty, partly filled and filled roles', () => {
       reason: 'signed the deal',
     });
     expect(gains).toBe(
-      '{{tg01.gains Give {holder:[[e5f6]]} relationship: {option:business-partner} → {observer:[[b7c8]]} — {reason:signed the deal}}}',
+      '{{tg01.gains {holder:[[e5f6]]} {option:business-partner} → {observer:[[b7c8]]} — {reason:signed the deal}}}',
     );
 
     const loses = serialiseTemplate('tg01', 'loses', relationshipTags.action('loses')!.template, {
@@ -412,7 +410,7 @@ describe('serialiseTemplate for empty, partly filled and filled roles', () => {
       observer: '[[b7c8]]',
     });
     expect(loses).toBe(
-      "{{tg01.loses Remove {holder:[[e5f6]]}'s relationship: {option:business-partner} → {observer:[[b7c8]]} — {reason:}}}",
+      '{{tg01.loses {holder:[[e5f6]]} {option:business-partner} → {observer:[[b7c8]]} — {reason:}}}',
     );
   });
 });

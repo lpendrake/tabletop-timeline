@@ -9,9 +9,8 @@ A directive (`{{trackId.action ...}}`, parsed and interpreted by `src/shared/rel
 **A typed query is real document text, on purpose.** While choosing a note, `{holder:spi}` is what's in the buffer, and autosave can write it to disk. It shows as a problem until a note is picked. Don't "fix" this with draft state — that's the design this replaced.
 
 ```
-{{rp01.change Rep change: {amount:-2} {observer:[[a1b2]]} rep for {holder:} — {reason:}}}
-└ envelope ──┘└ wording ─┘└ delim ┘│  │                        …      └ empty value (a point)
-                                   value
+{{rp01.change {amount:-2} rep for {holder:[[a1b2]]} with {observer:} — {reason:}}}
+└ envelope ──┘└delim ┘   └wording┘└delim ┘└value ┘ └with┘└ delim  ┘└ empty value (a point)
 ```
 
 | Range                                | Shown as                                 | Primitive                                                                   | Caret / typing                                                  |

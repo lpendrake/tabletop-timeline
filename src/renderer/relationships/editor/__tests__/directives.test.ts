@@ -224,6 +224,10 @@ const DAY = 86400;
 const PARTY = 'c3d4';
 const SPIRE = 'e5f6';
 const TIGERS = 'a1b2';
+/** Holder filled, so Tab-ing back through it does not pick the pinned default holder. */
+const HOLDER_ONLY_CHANGE = serialiseTemplate('rp01', 'change', CHANGE_TEMPLATE, {
+  holder: `[[${PARTY}]]`,
+});
 
 const usageOf = (entries: Array<[string, number | null]>) => async () =>
   new Map<string, number | null>(entries);
@@ -233,7 +237,7 @@ describe('rendering', () => {
     const view = makeView(FULL_CHANGE);
     const shown = text(view);
     expect(shown).toContain('PF2E Reputation · Change');
-    expect(shown).toContain('Rep change:');
+    expect(shown).toContain('rep for');
     expect(shown).toContain('-2');
     expect(shown).toContain('White Tigers');
     expect(shown).toContain('The Party');
@@ -254,7 +258,7 @@ describe('rendering', () => {
     const prompts = [...view.dom.querySelectorAll('.cm-directive-placeholder-attention')].map(
       (e) => e.textContent,
     );
-    expect(prompts).toEqual(['Reputation change', 'choose observer', 'choose holder']);
+    expect(prompts).toEqual(['Reputation change', 'choose holder', 'choose observer']);
     expect(view.dom.querySelector('.cm-directive-unfinished')).not.toBeNull();
     expect(view.dom.querySelector('.cm-directive-chip-unfinished')).not.toBeNull();
   });
@@ -388,7 +392,7 @@ describe('editing is typing into the document', () => {
     const view = makeView(FULL_CHANGE);
     for (const pos of [
       3,
-      FULL_CHANGE.indexOf('Rep change') + 2,
+      FULL_CHANGE.indexOf('rep for') + 2,
       FULL_CHANGE.indexOf('{holder:') + 2,
     ]) {
       caretAt(view, pos);
@@ -520,7 +524,7 @@ describe('review round 2', () => {
 
   it('Tab into a blank selects its whole value, so typing replaces it', () => {
     const view = makeView(FULL_CHANGE);
-    caretAt(view, valueEnd(view, 'holder'));
+    caretAt(view, valueEnd(view, 'observer'));
     press(view, 'Tab');
     const sel = view.state.selection.main;
     expect([sel.from, sel.to]).toEqual([valueStart(view, 'reason'), valueEnd(view, 'reason')]);
@@ -561,11 +565,11 @@ describe('moving between blanks', () => {
     const view = makeView(`${FULL_CHANGE} tail`);
     caretAt(view, valueEnd(view, 'amount'));
     press(view, 'Tab');
-    expect(head(view)).toBe(valueEnd(view, 'observer'));
-    press(view, 'Tab');
     expect(head(view)).toBe(valueEnd(view, 'holder'));
-    press(view, 'Tab', { shiftKey: true });
+    press(view, 'Tab');
     expect(head(view)).toBe(valueEnd(view, 'observer'));
+    press(view, 'Tab', { shiftKey: true });
+    expect(head(view)).toBe(valueEnd(view, 'holder'));
     press(view, 'Tab');
     press(view, 'Tab');
     expect(head(view)).toBe(valueEnd(view, 'reason'));
@@ -595,7 +599,7 @@ describe('moving between blanks', () => {
     const view = makeView(FULL_CHANGE);
     caretAt(view, valueEnd(view, 'amount'));
     cursorCharRight(view);
-    expect(head(view)).toBe(valueStart(view, 'observer'));
+    expect(head(view)).toBe(valueStart(view, 'holder'));
     cursorCharLeft(view);
     expect(head(view)).toBe(valueEnd(view, 'amount'));
   });
@@ -634,12 +638,12 @@ describe('choices', () => {
 
   it('picking a note writes its link and moves on to the next blank', async () => {
     const view = makeView(EMPTY_CHANGE);
-    tabInto(view, 'observer');
+    tabInto(view, 'holder');
     await openList(view);
     await settle();
     expect(acceptCompletion(view)).toBe(true);
-    expect(doc(view)).toContain('{observer:[[e5f6]]}');
-    expect(head(view)).toBe(valueEnd(view, 'holder'));
+    expect(doc(view)).toContain('{holder:[[e5f6]]}');
+    expect(head(view)).toBe(valueEnd(view, 'observer'));
     // The next blank's list reopens by itself.
     expect(await openList(view)).toContain('The Party');
   });
@@ -776,7 +780,7 @@ describe('choices', () => {
   });
 
   it('observer blank never pins the default holder', async () => {
-    const view = makeView(EMPTY_CHANGE, { choices: { defaultHolderId: () => PARTY } });
+    const view = makeView(HOLDER_ONLY_CHANGE, { choices: { defaultHolderId: () => PARTY } });
     tabInto(view, 'observer');
     expect((await openRows(view)).map((r) => r.label)).toEqual([
       'Spire Watch',
@@ -858,14 +862,14 @@ describe('choices', () => {
     });
 
     it('Tab leaves an empty observer blank and moves on', async () => {
-      const view = makeView(EMPTY_CHANGE, { choices: pinnedChoices() });
+      const view = makeView(HOLDER_ONLY_CHANGE, { choices: pinnedChoices() });
       tabInto(view, 'observer');
       await openList(view);
       press(view, 'Escape');
       press(view, 'Tab');
       await settle();
-      expect(doc(view)).toBe(EMPTY_CHANGE);
-      expect(head(view)).toBe(valueStart(view, 'holder'));
+      expect(doc(view)).toBe(HOLDER_ONLY_CHANGE);
+      expect(head(view)).toBe(valueStart(view, 'reason'));
     });
 
     it('Tab leaves an empty holder blank with no default holder and moves on', async () => {
@@ -895,7 +899,7 @@ describe('choices', () => {
       press(view, 'Tab', { shiftKey: true });
       await settle();
       expect(doc(view)).toBe(EMPTY_CHANGE);
-      expect(head(view)).toBe(valueStart(view, 'observer'));
+      expect(head(view)).toBe(valueStart(view, 'amount'));
     });
   });
 
@@ -952,7 +956,7 @@ describe('choices', () => {
   it('trackUsage is called once per document and directive and re-queried after an edit', async () => {
     const trackUsage = vi.fn(async () => new Map<string, number | null>());
     const view = makeView(EMPTY_CHANGE, { choices: { trackUsage } });
-    tabInto(view, 'observer');
+    tabInto(view, 'holder');
     await openList(view);
     press(view, 'Tab');
     await openList(view);
@@ -960,7 +964,7 @@ describe('choices', () => {
     expect(trackUsage).toHaveBeenCalledWith({ trackId: 'rp01', anchor: 0, doc: EMPTY_CHANGE });
 
     view.dispatch({ changes: { from: 0, insert: ' ' } });
-    tabInto(view, 'observer');
+    tabInto(view, 'holder');
     await vi.waitFor(() => expect(trackUsage).toHaveBeenCalledTimes(2));
     expect(trackUsage).toHaveBeenLastCalledWith({
       trackId: 'rp01',
@@ -991,7 +995,7 @@ describe('choices', () => {
     expect(await openList(view)).toEqual(['Spire Watch']);
     press(view, 'Tab');
     await vi.waitFor(() => expect(doc(view)).toContain('{holder:[[e5f6]]}'));
-    expect(head(view)).toBe(valueEnd(view, 'reason'));
+    expect(head(view)).toBe(valueEnd(view, 'observer'));
   });
 
   it('Tab straight after typing, before any list has opened, still takes the top match', async () => {
@@ -1082,7 +1086,7 @@ describe('choices', () => {
     caretAt(view, valueStart(view, 'observer'));
     type(view, 'zzz');
     expect(press(view, 'Tab')).toBe(true);
-    expect(head(view)).toBe(valueEnd(view, 'holder'));
+    expect(head(view)).toBe(valueEnd(view, 'reason'));
     expect(doc(view)).toContain('{observer:zzz}');
   });
 

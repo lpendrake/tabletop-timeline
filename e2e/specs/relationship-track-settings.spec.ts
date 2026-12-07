@@ -209,15 +209,15 @@ test('PF2E Reputation has no Delete; its clone opens unsaved, and its reordered 
   await closeSettings();
   expect(fileText(FIRST_CONTRACT)).toBe(before);
 
-  // A Change with the original template: amount, observer, holder, reason.
+  // A Change with the original template: amount, holder, observer, reason.
   await openFirstContract();
   await insertCloneChange();
-  for (const value of ['5', 'Silver', 'Party', CLONE_REASON]) {
+  for (const value of ['5', 'Party', 'Silver', CLONE_REASON]) {
     await handle.page.keyboard.type(value);
     await handle.page.keyboard.press('Tab');
   }
   await closeFirstContract();
-  const cloneDirective = `{{${copyId}.change Rep change: {amount:5} {observer:[[sg01]]} rep for {holder:[[pa01]]} — {reason:${CLONE_REASON}}}}`;
+  const cloneDirective = `{{${copyId}.change {amount:5} rep for {holder:[[pa01]]} with {observer:[[sg01]]} — {reason:${CLONE_REASON}}}}`;
   const withClone = contentLines(`${before}\n${cloneDirective}`);
   expect(contentLines(fileText(FIRST_CONTRACT))).toEqual(withClone);
 
@@ -245,10 +245,8 @@ test('PF2E Reputation has no Delete; its clone opens unsaved, and its reordered 
   // The first blank asked for is the holder: its list offers the campaign's notes.
   await expect(handle.page.getByRole('option', { name: /The Party/ })).toBeVisible();
   await handle.page.keyboard.press('Escape');
-  // The directives already in the event keep their own wording.
-  await expect(
-    eventEditor().getByText('Rep change: 5 Silver Guild rep for The Party'),
-  ).toBeVisible();
+  // The directive written above shows the new wording; the Favour one keeps its own.
+  await expect(eventEditor().getByText('5 rep for The Party with Silver Guild')).toBeVisible();
   await expect(
     eventEditor().getByText('Favour change: +3 Silver Guild favour for The Party'),
   ).toBeVisible();
