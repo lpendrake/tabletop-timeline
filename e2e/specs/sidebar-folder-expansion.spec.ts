@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { launchApp, type AppHandle } from '../launch.js';
+import { noteEditor } from '../notes.js';
 
 const TOLERANCE = 1;
 const FIXTURE = 'reputation';
@@ -27,6 +28,8 @@ const SHORT_WINDOW = { width: 1000, height: 200 };
 // The sidebar writes the open folders to settings.json after this long (OPEN_FOLDERS_SAVE_DELAY_MS
 // in src/renderer/notes/open-folders-settings.ts); e2e cannot import src.
 const SAVE_WAIT_MS = 5_000;
+// More than the note tree's full scroll height, so one wheel turn reaches the top.
+const WHEEL_TO_TOP_PX = -2_000;
 
 let handle: AppHandle;
 const pageErrors: string[] = [];
@@ -37,8 +40,25 @@ const filterBox = (): Locator => sidebar().getByPlaceholder('filter notes…');
 const folderRow = (name: string): Locator =>
   sidebar().getByRole('button', { name: new RegExp(`^[▸▾] ${name}/`) });
 const fileRow = (name: string): Locator => sidebar().getByRole('button', { name, exact: true });
-const tab = (name: string): Locator =>
-  handle.page.getByTestId('notes-tab').filter({ hasText: name });
+const openTabs = (): Locator => handle.page.getByTestId('notes-tab');
+const tab = (name: string): Locator => openTabs().filter({ hasText: name });
+
+/**
+ * Opens the notes view and waits for it to finish opening its open note. The view remounts on
+ * every visit and loads that note asynchronously; its editor takes focus once it has, so the next
+ * step's keystrokes would otherwise go into the note.
+ */
+async function goToNotes(): Promise<void> {
+  await handle.goToView('notes');
+  if ((await openTabs().count()) > 0) await expect(noteEditor(handle)).toBeFocused();
+}
+
+/** Scrolls the note tree to the top with the mouse wheel. */
+async function scrollTreeToTop(): Promise<void> {
+  await sidebarTree().hover();
+  await handle.page.mouse.wheel(0, WHEEL_TO_TOP_PX);
+  await expect.poll(async () => (await handle.measure(sidebarTree()))[0].scroll.scrollTop).toBe(0);
+}
 
 /**
  * Gets a folder into the wanted state. The sidebar restores and reveals open folders
@@ -79,7 +99,7 @@ test.afterAll(async () => {
 });
 
 test.beforeEach(async () => {
-  await handle.goToView('notes');
+  await goToNotes();
   await filterBox().fill('');
 });
 
@@ -189,12 +209,19 @@ test("folder rows don't toggle while filtering", async () => {
 });
 
 test('opening a match keeps its folders expanded after the filter is cleared', async () => {
+  // Clicks in earlier tests can leave the short tree scrolled; the shot starts from the top.
+  await scrollTreeToTop();
   await collapseNestedAndTop();
 
   await filterBox().fill(LANTERN_QUERY);
   await fileRow(LANTERN_FILE).click();
+  // The note loads asynchronously and its editor takes focus once it has. Clear the filter after
+  // that, or the editor can take focus partway through and receive the clearing keystroke.
+  await expect(noteEditor(handle)).toBeFocused();
   await filterBox().fill('');
 
+  await expect(filterBox()).toHaveValue('');
+  await expect(filterBox()).toBeFocused();
   await expect(fileRow(LANTERN_FILE)).toBeVisible();
   await expect(fileRow(LANTERN_FILE)).toHaveAttribute('aria-current', 'page');
   await handle.shot('match-opened-filter-cleared');
@@ -210,7 +237,7 @@ test('returning to the notes view reveals and highlights the open file', async (
   await expect(fileRow(LANTERN_FILE)).toHaveCount(0);
 
   await handle.goToView('timeline');
-  await handle.goToView('notes');
+  await goToNotes();
 
   const row = fileRow(LANTERN_FILE);
   await expect(row).toBeVisible();
@@ -230,7 +257,7 @@ test('folders the user opened are remembered across view switches', async () => 
   await setFolderOpen(folderRow(NPCS), fileRow(NPC_FILE), true);
 
   await handle.goToView('timeline');
-  await handle.goToView('notes');
+  await goToNotes();
 
   await expect(fileRow(NPC_FILE)).toBeVisible();
   await handle.shot('folders-remembered');
@@ -277,7 +304,7 @@ test("renaming a folder's only note outside the app keeps the folder open", asyn
     await handle.shot('renamed-only-note-folder-stays-open');
 
     await handle.goToView('timeline');
-    await handle.goToView('notes');
+    await goToNotes();
 
     await expect(openGuilds).toBeVisible();
     await expect(fileRow(RENAMED_FILE)).toBeVisible();
@@ -303,7 +330,7 @@ test('a folder deleted outside the app is forgotten at the next mount without er
   await expect(folderRow(GUILDS)).toHaveCount(0);
 
   await handle.goToView('timeline');
-  await handle.goToView('notes');
+  await goToNotes();
 
   await expect
     .poll(settingsOpenFolders, { timeout: SAVE_WAIT_MS })
