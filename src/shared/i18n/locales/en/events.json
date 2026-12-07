@@ -1,1 +1,102 @@
-{}
+{
+  "editor": {
+    "loading": "Loading…",
+    "loadFailed": "Failed to load event.",
+    "eventColour": "Event Colour",
+    "eventColourAriaLabel": "Event colour",
+    "tags": "Tags",
+    "addTagsPlaceholder": "add tags…",
+    "addTagsAriaLabel": "Add tags (comma-separated, Enter to confirm)",
+    "reservedTagPrefix": "Tags starting with 'id:' or 'sesh:' are reserved",
+    "removeTagAriaLabel": "Remove tag {{tag}}",
+    "eventDate": "Event Date",
+    "dateAriaLabel": "Date (Golarian ISO)",
+    "tagLabel": "Tag Label",
+    "linkLabel": "Link Label",
+    "titlePlaceholder": "event title",
+    "weekdayDefault": "weekday default",
+    "conflictMessage": "This file changed on disk since you opened it. Overwrite the on-disk version anyway, or cancel to keep the editor open?",
+    "overwrite": "Overwrite",
+    "moveToTrashTitle": "Move event to trash",
+    "moveToTrashMessage": "Move \"{{name}}\" to trash?\n\nRecoverable via Settings → Trash.",
+    "moveToTrash": "Move to Trash"
+  },
+  "colourSelect": {
+    "selectLabel": "Select colour",
+    "options": "Color options"
+  },
+  "colours": {
+    "default": "Default (weekday)",
+    "crimson": "Crimson",
+    "amber": "Amber",
+    "gold": "Gold",
+    "forest": "Forest",
+    "teal": "Teal",
+    "blue": "Blue",
+    "indigo": "Indigo",
+    "violet": "Violet",
+    "rose": "Rose",
+    "slate": "Slate",
+    "custom": "Custom…"
+  },
+  "newEvent": {
+    "title": "New Event",
+    "titleField": "Title",
+    "createTitle": "Create and return to timeline (Enter)",
+    "createAndOpenTitle": "Create and open in editor (Ctrl+Enter)",
+    "createAndOpen": "Create & Open"
+  },
+  "validation": {
+    "titleRequired": "Title is required.",
+    "dateRequired": "Date is required.",
+    "dateInvalid": "Date is not valid for this calendar: \"{{date}}\"",
+    "duplicateEvent": "An event titled \"{{title}}\" already exists at that time — pick a different title."
+  },
+  "sessionEditor": {
+    "newSession": "New Session",
+    "editSession": "Edit Session",
+    "realStart": "Real-world start",
+    "realEnd": "Real-world end",
+    "inGameStart": "In-game start",
+    "inGameEnd": "In-game end",
+    "isoHint": "(Golarian ISO)",
+    "color": "Color",
+    "saving": "Saving…",
+    "invalidStart": "Invalid in-game start date.",
+    "invalidEnd": "Invalid in-game end date.",
+    "overlap": "In-game time overlaps another session on the same real-world day.",
+    "exitHint": "⎋ esc to exit session management"
+  },
+  "filter": {
+    "disable": "Disable",
+    "enable": "Enable",
+    "unpin": "Unpin",
+    "pin": "Pin (persist across sessions)",
+    "addFilter": "+ Add filter",
+    "tagFilter": "Tag filter",
+    "dateRange": "Date range",
+    "from": "From",
+    "to": "To",
+    "done": "Done",
+    "searchTags": "Search tags…",
+    "field": {
+      "in-game": "In-game",
+      "session": "Session",
+      "creation": "Created"
+    },
+    "summary": {
+      "noTags": "(no tags selected)",
+      "tags_one": "Tags: {{list}}",
+      "tags_other": "Tags: {{list}}",
+      "tagSeparator": " OR ",
+      "any": "{{field}}: (any)",
+      "range": "{{field}}: {{from}} → {{to}}",
+      "from": "{{field}}: ≥ {{from}}",
+      "to": "{{field}}: ≤ {{to}}"
+    }
+  },
+  "errors": {
+    "conflict": "Conflict: file was modified since last read",
+    "filenameTaken": "Filename \"{{filename}}\" is already in use — the date + first H1 combination must be unique."
+  }
+}

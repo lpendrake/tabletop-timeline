@@ -42,6 +42,7 @@ import { useRelationshipEditorConfig } from '../../relationships/hooks/use-relat
 import { eventRelationshipDefaultReason } from './relationship-default-reason';
 import { bufferEpochSeconds } from './domain/buffer-epoch-seconds';
 import { CalendarProvider } from '../calendar/provider';
+import { useTranslation } from '../../i18n';
 import './EventEditorModal.css';
 
 function TagChipList({
@@ -59,6 +60,7 @@ function TagChipList({
   onRemoveCustomTag: (tag: string) => void;
   onTagContextMenu: (raw: string, x: number, y: number) => void;
 }) {
+  const { t } = useTranslation();
   const chips = buildTagChips(tagsText, body, entityTagLabelMap, systemTags);
   if (chips.length === 0) return null;
   return (
@@ -79,7 +81,7 @@ function TagChipList({
               type="button"
               className="event-editor-tag-chip-remove"
               onClick={() => onRemoveCustomTag(raw)}
-              aria-label={`Remove tag ${raw}`}
+              aria-label={t('events:editor.removeTagAriaLabel', { tag: raw })}
             >
               ×
             </button>
@@ -121,6 +123,7 @@ export function EventEditorModal({
   onOpenById,
   onFilterByTag,
 }: EventEditorModalProps) {
+  const { t } = useTranslation();
   const { confirm } = useConfirm();
   const [loadState, setLoadState] = useState<LoadState>('loading');
   const [buffer, setBuffer] = useState<EditorBuffer>(emptyBuffer());
@@ -458,14 +461,14 @@ export function EventEditorModal({
   const handleDeleteClick = useCallback(async () => {
     const displayName = buffer.title || mode.filename;
     const ok = await confirm({
-      title: 'Move event to trash',
-      message: `Move "${displayName}" to trash?\n\nRecoverable via Settings → Trash.`,
-      confirmLabel: 'Move to Trash',
+      title: t('events:editor.moveToTrashTitle'),
+      message: t('events:editor.moveToTrashMessage', { name: displayName }),
+      confirmLabel: t('events:editor.moveToTrash'),
       danger: true,
     });
     if (!ok) return;
     void doDelete();
-  }, [mode, buffer.title, doDelete, confirm]);
+  }, [mode, buffer.title, doDelete, confirm, t]);
 
   const colorSelectValue = customMode ? '__custom__' : getColorPresetValue(buffer.color);
   const isCustomColor = colorSelectValue === '__custom__';
@@ -498,7 +501,7 @@ export function EventEditorModal({
 
   // Placeholder for the override fields: the live effective title (body H1,
   // falling back to the title field), so it tracks the H1 as the user types.
-  const titlePlaceholder = effectiveTitle(buffer) || 'event title';
+  const titlePlaceholder = effectiveTitle(buffer) || t('events:editor.titlePlaceholder');
   const isBusy = saveState === 'saving' || saveState === 'saved';
 
   const footerSlot = (
@@ -509,7 +512,7 @@ export function EventEditorModal({
         onClick={() => void handleDeleteClick()}
         disabled={isBusy || loadState !== 'ready'}
       >
-        Delete
+        {t('common:delete')}
       </button>
       <button
         type="button"
@@ -517,7 +520,7 @@ export function EventEditorModal({
         onClick={requestClose}
         disabled={saveState === 'saving'}
       >
-        Close
+        {t('common:close')}
       </button>
     </div>
   );
@@ -532,10 +535,12 @@ export function EventEditorModal({
       >
         <div className="event-editor-modal" data-testid="event-editor-modal">
           {/* Loading / load-error */}
-          {loadState === 'loading' && <div className="event-editor-loading">Loading…</div>}
+          {loadState === 'loading' && (
+            <div className="event-editor-loading">{t('events:editor.loading')}</div>
+          )}
           {loadState === 'load-error' && (
             <div className="event-editor-loading event-editor-loading--error">
-              Failed to load event.
+              {t('events:editor.loadFailed')}
             </div>
           )}
 
@@ -571,7 +576,9 @@ export function EventEditorModal({
                 {/* Row 1: colour + tag input + tag chips */}
                 <div className="event-editor-row event-editor-row--controls">
                   <div className="event-editor-control-field">
-                    <span className="event-editor-field-label">Event Colour</span>
+                    <span className="event-editor-field-label">
+                      {t('events:editor.eventColour')}
+                    </span>
                     <div className="event-editor-color-row event-editor-color-row--inline">
                       <ColorSelect
                         presets={ThemeProvider.get().timeline.eventColorPresets}
@@ -579,7 +586,7 @@ export function EventEditorModal({
                         weekdayColor={weekdayColorForEvent}
                         customColor={isCustomColor ? buffer.color : undefined}
                         onChange={handleColorChange}
-                        ariaLabel="Event colour"
+                        ariaLabel={t('events:editor.eventColourAriaLabel')}
                       />
                       {isCustomColor && (
                         <input
@@ -597,25 +604,27 @@ export function EventEditorModal({
                         style={{
                           background: buffer.color || weekdayColorForEvent || 'transparent',
                         }}
-                        title={buffer.color || weekdayColorForEvent || 'weekday default'}
+                        title={
+                          buffer.color || weekdayColorForEvent || t('events:editor.weekdayDefault')
+                        }
                       />
                     </div>
                   </div>
                   <div className="event-editor-label-field event-editor-label-field--tags">
-                    <span className="event-editor-field-label">Tags</span>
+                    <span className="event-editor-field-label">{t('events:editor.tags')}</span>
                     <input
                       type="text"
                       className="event-editor-input event-editor-tag-input"
                       value={tagInput}
                       onChange={(e) => setTagInput(e.target.value)}
                       onKeyDown={handleTagInputKeyDown}
-                      placeholder="add tags…"
+                      placeholder={t('events:editor.addTagsPlaceholder')}
                       autoComplete="off"
-                      aria-label="Add tags (comma-separated, Enter to confirm)"
+                      aria-label={t('events:editor.addTagsAriaLabel')}
                     />
                     {hasReservedTagPrefix(tagInput) && (
                       <span className="event-editor-field-warning">
-                        {"Tags starting with 'id:' or 'sesh:' are reserved"}
+                        {t('events:editor.reservedTagPrefix')}
                       </span>
                     )}
                   </div>
@@ -632,20 +641,21 @@ export function EventEditorModal({
                 {/* Row 2: date + Tag Label + Link Label */}
                 <div className="event-editor-row event-editor-row--meta">
                   <label className="event-editor-label-field event-editor-label-field--date">
-                    <span className="event-editor-field-label">Event Date</span>
+                    <span className="event-editor-field-label">{t('events:editor.eventDate')}</span>
                     <input
                       type="text"
                       className="event-editor-input event-editor-date-input"
                       value={buffer.date}
                       onChange={(e) => updateBuffer({ date: e.target.value })}
                       onBlur={flushSave}
+                      // eslint-disable-next-line no-restricted-syntax -- not text
                       placeholder="4726-05-04T09:30"
                       autoComplete="off"
-                      aria-label="Date (Golarian ISO)"
+                      aria-label={t('events:editor.dateAriaLabel')}
                     />
                   </label>
                   <label className="event-editor-label-field">
-                    <span className="event-editor-field-label">Tag Label</span>
+                    <span className="event-editor-field-label">{t('events:editor.tagLabel')}</span>
                     <input
                       type="text"
                       className="event-editor-input"
@@ -657,7 +667,7 @@ export function EventEditorModal({
                     />
                   </label>
                   <label className="event-editor-label-field">
-                    <span className="event-editor-field-label">Link Label</span>
+                    <span className="event-editor-field-label">{t('events:editor.linkLabel')}</span>
                     <input
                       type="text"
                       className="event-editor-input"
@@ -677,24 +687,21 @@ export function EventEditorModal({
           {conflictPending && (
             <div className="event-editor-conflict-overlay">
               <div className="event-editor-conflict-panel">
-                <p className="event-editor-conflict-msg">
-                  This file changed on disk since you opened it. Overwrite the on-disk version
-                  anyway, or cancel to keep the editor open?
-                </p>
+                <p className="event-editor-conflict-msg">{t('events:editor.conflictMessage')}</p>
                 <div className="event-editor-conflict-btns">
                   <button
                     type="button"
                     className="event-editor-btn"
                     onClick={() => setConflictPending(null)}
                   >
-                    Cancel
+                    {t('common:cancel')}
                   </button>
                   <button
                     type="button"
                     className="event-editor-btn event-editor-btn--danger"
                     onClick={() => void handleOverwrite()}
                   >
-                    Overwrite
+                    {t('events:editor.overwrite')}
                   </button>
                 </div>
               </div>

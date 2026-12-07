@@ -5,6 +5,8 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import { NewEventModal } from '../new-event-modal';
+import { installPseudoLocale } from '../../../../shared/i18n/__tests__/pseudo-locale';
+import { untranslatedText } from '../../../i18n/__tests__/untranslated-text';
 
 let container: HTMLDivElement;
 let root: Root;
@@ -301,5 +303,28 @@ describe('NewEventModal', () => {
     const errorEl = container.querySelector('.new-event-modal__error');
     expect(errorEl).not.toBeNull();
     expect(errorEl?.textContent).toBe('Something went wrong');
+  });
+});
+
+describe('Every visible string in the event editor, new-event modal, session editor and filter chips is translated', () => {
+  it('the new-event modal', async () => {
+    setup();
+    const restore = await installPseudoLocale();
+    try {
+      act(() =>
+        root.render(
+          <NewEventModal
+            error="⟦An error⟧"
+            onCreate={vi.fn()}
+            onCreateAndOpen={vi.fn()}
+            onCancel={vi.fn()}
+          />,
+        ),
+      );
+      expect(untranslatedText(document.body)).toEqual([]);
+    } finally {
+      await restore();
+      teardown();
+    }
   });
 });

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { installPseudoLocale } from '../../../../shared/i18n/__tests__/pseudo-locale';
 import {
   clampCreationEnd,
   clampWholeDragDelta,
@@ -243,6 +244,21 @@ describe('createSessionMode', () => {
     const chip = container.querySelector('.session-exit-chip') as HTMLElement;
     expect(chip.style.display).not.toBe('none');
     ctrl.destroy();
+  });
+
+  it('the exit chip text is translated when session mode is entered', async () => {
+    const restore = await installPseudoLocale();
+    try {
+      const container = makeContainer();
+      const ctrl = createSessionMode(container, makeDeps());
+      ctrl.enter();
+      expect(container.querySelector('.session-exit-chip')!.textContent).toBe(
+        '⟦⎋ esc to exit session management⟧',
+      );
+      ctrl.destroy();
+    } finally {
+      await restore();
+    }
   });
 
   it('exit makes it inactive', () => {

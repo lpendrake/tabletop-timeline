@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import type { Session } from '../data/types';
 import { ThemeProvider } from '../../theme';
+import { useTranslation } from '../../i18n';
 import { useConfirm } from '../../shared/confirm-dialog/confirm-provider';
 import {
   type SessionEditorMode,
@@ -34,6 +35,7 @@ export function SessionEditorModal({
   const existingSession =
     mode.kind === 'edit' ? (sessions.find((s) => s.id === mode.sessionId) ?? null) : null;
 
+  const { t } = useTranslation();
   const { confirm } = useConfirm();
 
   const [buffer, setBuffer] = useState<SessionBuffer>(() =>
@@ -81,9 +83,9 @@ export function SessionEditorModal({
   const handleDelete = useCallback(async () => {
     if (!existingSession) return;
     const ok = await confirm({
-      title: 'Delete session',
-      message: `Delete this session (${existingSession.id})? This cannot be undone.`,
-      confirmLabel: 'Delete',
+      title: t('timeline:view.deleteSessionTitle'),
+      message: t('timeline:view.deleteSessionWithIdMessage', { id: existingSession.id }),
+      confirmLabel: t('common:delete'),
       danger: true,
     });
     if (!ok) return;
@@ -94,7 +96,7 @@ export function SessionEditorModal({
       setError(err instanceof Error ? err.message : String(err));
       setSaving(false);
     }
-  }, [existingSession, onDelete, confirm]);
+  }, [existingSession, onDelete, confirm, t]);
 
   return (
     <div
@@ -108,16 +110,23 @@ export function SessionEditorModal({
         style={{ '--modal-color': buffer.color } as CSSProperties}
       >
         <div className="session-editor-header-bar" />
-        <button type="button" className="session-editor-close" aria-label="Close" onClick={onClose}>
+        <button
+          type="button"
+          className="session-editor-close"
+          aria-label={t('common:close')}
+          onClick={onClose}
+        >
           ×
         </button>
 
         <div className="session-editor-content">
-          <h2 className="session-editor-title">{isNew ? 'New Session' : 'Edit Session'}</h2>
+          <h2 className="session-editor-title">
+            {isNew ? t('events:sessionEditor.newSession') : t('events:sessionEditor.editSession')}
+          </h2>
 
           <div className="session-editor-fields">
             <div className="session-editor-field">
-              <label className="session-editor-label">Real-world start</label>
+              <label className="session-editor-label">{t('events:sessionEditor.realStart')}</label>
               <input
                 type="datetime-local"
                 className="session-editor-input"
@@ -127,7 +136,7 @@ export function SessionEditorModal({
             </div>
 
             <div className="session-editor-field">
-              <label className="session-editor-label">Real-world end</label>
+              <label className="session-editor-label">{t('events:sessionEditor.realEnd')}</label>
               <input
                 type="datetime-local"
                 className="session-editor-input"
@@ -138,14 +147,15 @@ export function SessionEditorModal({
 
             <div className="session-editor-field">
               <label className="session-editor-label">
-                In-game start
-                <span className="session-editor-hint">(Golarian ISO)</span>
+                {t('events:sessionEditor.inGameStart')}
+                <span className="session-editor-hint">{t('events:sessionEditor.isoHint')}</span>
               </label>
               <input
                 type="text"
                 className="session-editor-input"
                 value={buffer.inGameStart}
                 onChange={(e) => updateBuffer({ inGameStart: e.target.value })}
+                // eslint-disable-next-line no-restricted-syntax -- not text
                 placeholder="4726-05-04T13:30"
                 autoComplete="off"
               />
@@ -153,14 +163,15 @@ export function SessionEditorModal({
 
             <div className="session-editor-field">
               <label className="session-editor-label">
-                In-game end
-                <span className="session-editor-hint">(Golarian ISO)</span>
+                {t('events:sessionEditor.inGameEnd')}
+                <span className="session-editor-hint">{t('events:sessionEditor.isoHint')}</span>
               </label>
               <input
                 type="text"
                 className="session-editor-input"
                 value={buffer.inGameEnd}
                 onChange={(e) => updateBuffer({ inGameEnd: e.target.value })}
+                // eslint-disable-next-line no-restricted-syntax -- not text
                 placeholder="4726-05-04T18:00"
                 autoComplete="off"
               />
@@ -168,7 +179,7 @@ export function SessionEditorModal({
           </div>
 
           <div className="session-editor-color-row">
-            <span className="session-editor-label">Color</span>
+            <span className="session-editor-label">{t('events:sessionEditor.color')}</span>
             <div className="session-editor-swatches">
               {ThemeProvider.get().timeline.sessions.map((color) => (
                 <button
@@ -193,11 +204,11 @@ export function SessionEditorModal({
                 onClick={() => void handleDelete()}
                 disabled={saving}
               >
-                Delete
+                {t('common:delete')}
               </button>
             )}
             <button type="button" className="event-editor-btn" onClick={onClose} disabled={saving}>
-              Cancel
+              {t('common:cancel')}
             </button>
             <button
               type="button"
@@ -205,7 +216,7 @@ export function SessionEditorModal({
               onClick={() => void handleSave()}
               disabled={saving}
             >
-              {saving ? 'Saving…' : 'Save'}
+              {saving ? t('events:sessionEditor.saving') : t('common:save')}
             </button>
           </div>
         </div>

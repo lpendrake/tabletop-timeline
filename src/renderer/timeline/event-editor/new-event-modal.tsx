@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from '../../i18n';
 import './new-event-modal.css';
 
 export interface NewEventModalProps {
@@ -16,6 +17,7 @@ export function NewEventModal({
   onCreateAndOpen,
   onCancel,
 }: NewEventModalProps) {
+  const { t } = useTranslation();
   const [title, setTitle] = useState(initialTitle ?? '');
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -57,10 +59,10 @@ export function NewEventModal({
       }}
     >
       <div className="new-event-modal">
-        <h2 className="new-event-modal__title">New Event</h2>
+        <h2 className="new-event-modal__title">{t('events:newEvent.title')}</h2>
 
         <label className="new-event-modal__label">
-          Title
+          {t('events:newEvent.titleField')}
           <input
             ref={inputRef}
             className="new-event-modal__input"
@@ -82,25 +84,25 @@ export function NewEventModal({
 
         <div className="new-event-modal__actions">
           <button type="button" className="event-editor-btn" onClick={onCancel}>
-            Cancel
+            {t('common:cancel')}
           </button>
           <button
             type="button"
             className="event-editor-btn event-editor-btn--primary"
             onClick={handleCreate}
             disabled={!canCreate}
-            title="Create and return to timeline (Enter)"
+            title={t('events:newEvent.createTitle')}
           >
-            Create
+            {t('common:create')}
           </button>
           <button
             type="button"
             className="event-editor-btn"
             onClick={handleCreateAndOpen}
             disabled={!canCreate}
-            title="Create and open in editor (Ctrl+Enter)"
+            title={t('events:newEvent.createAndOpenTitle')}
           >
-            Create &amp; Open
+            {t('events:newEvent.createAndOpen')}
           </button>
         </div>
       </div>

@@ -41,15 +41,13 @@ vi.mock('../../../timeline/data/ports', async (importOriginal) => {
 
 // Fixture data (event title, session id), the session pill's `sesh:` label (written to event files, so
 // English), the weekday abbreviations and month names of the calendar (game data; the weekday is a coloured
-// span inside a translated tick label), and the session editor's exit chip (translated with that editor).
+// span inside a translated tick label).
 const ALLOW = [
   'Ambush',
   's1',
   'Jan 15', // the session pill shows the `sesh:` tag text, which is written to disk and stays English
   /^(Moo|Toi|Wea|Oat|Fir|Sta|Sun)$/,
   /^(Abadius|Calistril|Pharast|Gozran|Desnus|Sarenith|Erastus|Arodus|Rova|Lamashan|Neth|Kuthona)$/,
-  // Owned by timeline/session-editor/session-mode.ts, to be translated by a later task: remove this entry then.
-  '⎋ esc to exit session management',
 ];
 const SKIP = ['.cm-content'];
 
