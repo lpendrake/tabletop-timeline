@@ -3,6 +3,7 @@ import { getCampaignPath } from './campaign-state.js';
 import { windowManager } from './windowManager.js';
 import { getRelationshipsStore } from './relationships-store.js';
 import {
+  EMPTY_RELATIONSHIP_DEFAULTS,
   EMPTY_TRACK_LIBRARY,
   type TrackLibrary,
   type TrackSpec,
@@ -16,9 +17,10 @@ import {
   saveTrack,
 } from './settings/relationship-tracks.js';
 import {
-  getDefaultReputationHolder,
   getDisabledTracks,
-  setDefaultReputationHolder,
+  getRelationshipDefaults,
+  isRelationshipDefaultKey,
+  setRelationshipDefault,
   setTrackEnabled,
 } from './settings/relationship-settings.js';
 import { countCampaignsUsingTrack } from './track-usage-scan.js';
@@ -107,16 +109,19 @@ export function registerRelationshipsIpcHandlers() {
     return getRelationshipsStore().directivesIn(paths);
   });
 
-  ipcMain.handle('relationships:getDefaultHolder', () => {
+  ipcMain.handle('relationships:getDefaults', () => {
     const campaignPath = getCampaignPath();
-    if (!campaignPath) return null;
-    return getDefaultReputationHolder(campaignPath);
+    return campaignPath ? getRelationshipDefaults(campaignPath) : EMPTY_RELATIONSHIP_DEFAULTS;
   });
 
-  ipcMain.handle('relationships:setDefaultHolder', (_event, id: string | null) => {
+  ipcMain.handle('relationships:setDefault', (_event, key: unknown, value: unknown) => {
     const campaignPath = getCampaignPath();
     if (!campaignPath) return;
-    setDefaultReputationHolder(campaignPath, id);
-    windowManager.getMainWindow()?.webContents.send('relationships:defaultHolderChanged', id);
+    if (!isRelationshipDefaultKey(key)) return;
+    if (value !== null && typeof value !== 'string') return;
+    setRelationshipDefault(campaignPath, key, value);
+    windowManager
+      .getMainWindow()
+      ?.webContents.send('relationships:defaultsChanged', getRelationshipDefaults(campaignPath));
   });
 }

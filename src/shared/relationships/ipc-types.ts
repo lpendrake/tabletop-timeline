@@ -21,3 +21,22 @@ export interface InvalidDirectiveEntry {
 export type AddOptionResult =
   | { ok: true; option: OptionSpec; library: TrackLibrary }
   | { ok: false; reason: 'unknown-track' | 'not-categorical' | 'empty-label' };
+
+/**
+ * This campaign's defaults for new directives: the holder and observer note
+ * ids, and the free text a new directive's amount/value blank starts with.
+ * Null when unset.
+ */
+export interface RelationshipDefaults {
+  holder: string | null;
+  observer: string | null;
+  value: string | null;
+}
+
+export type RelationshipDefaultKey = keyof RelationshipDefaults;
+
+export const EMPTY_RELATIONSHIP_DEFAULTS: RelationshipDefaults = {
+  holder: null,
+  observer: null,
+  value: null,
+};

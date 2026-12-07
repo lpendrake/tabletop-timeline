@@ -17,8 +17,8 @@ const state = vi.hoisted(() => ({
 
 vi.mock('../../data', () => ({
   relationshipsData: {
-    getDefaultHolder: () => Promise.resolve(null),
-    onDefaultHolderChanged: () => () => {},
+    getDefaults: () => Promise.resolve({ holder: null, observer: null, value: null }),
+    onDefaultsChanged: () => () => {},
     onChanged: () => () => {},
     getAllLedgers: () => Promise.resolve([]),
     getUndatedSets: () => Promise.resolve([]),

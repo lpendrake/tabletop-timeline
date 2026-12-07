@@ -100,6 +100,7 @@ export type {
   InterpretContext,
   ReadablePart,
   ReadableContext,
+  TrackValueValidation,
   ValueValidation,
   ValueValidationCode,
 } from './directives/index.js';
@@ -121,11 +122,18 @@ export {
   promptFor,
   NOTE_DEFAULT_REASON,
   validateRoleValue,
+  validateTrackValue,
   STRICT_DECIMAL_RE,
 } from './directives/index.js';
 
 // IPC contract types (shared shape between main and renderer)
-export type { InvalidDirectiveEntry, AddOptionResult } from './ipc-types.js';
+export type {
+  InvalidDirectiveEntry,
+  AddOptionResult,
+  RelationshipDefaults,
+  RelationshipDefaultKey,
+} from './ipc-types.js';
+export { EMPTY_RELATIONSHIP_DEFAULTS } from './ipc-types.js';
 
 // Per-file delta derivation (shared by the store and the renderer's Remove picker)
 export type {

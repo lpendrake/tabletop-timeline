@@ -5,6 +5,8 @@ import type {
   LibraryEditResult,
   Ledger,
   ParsedDirective,
+  RelationshipDefaultKey,
+  RelationshipDefaults,
   TrackLibrary,
   TrackSpec,
 } from '../../shared/relationships';
@@ -69,12 +71,13 @@ export const relationshipsData = {
     return window.fsApi.getRelationshipDirectives(paths);
   },
 
-  async getDefaultHolder(): Promise<string | null> {
-    return window.fsApi.getDefaultReputationHolder();
+  async getDefaults(): Promise<RelationshipDefaults> {
+    return window.fsApi.getRelationshipDefaults();
   },
 
-  async setDefaultHolder(id: string | null): Promise<void> {
-    await window.fsApi.setDefaultReputationHolder(id);
+  /** Sets one of this campaign's defaults for new directives; null clears it. */
+  async setDefault(key: RelationshipDefaultKey, value: string | null): Promise<void> {
+    await window.fsApi.setRelationshipDefault(key, value);
   },
 
   onChanged(callback: (data: { paths: string[] }) => void): () => void {
@@ -89,7 +92,7 @@ export const relationshipsData = {
     return window.fsApi.onDisabledRelationshipTracksChanged(callback);
   },
 
-  onDefaultHolderChanged(callback: (id: string | null) => void): () => void {
-    return window.fsApi.onRelationshipDefaultHolderChanged(callback);
+  onDefaultsChanged(callback: (defaults: RelationshipDefaults) => void): () => void {
+    return window.fsApi.onRelationshipDefaultsChanged(callback);
   },
 };

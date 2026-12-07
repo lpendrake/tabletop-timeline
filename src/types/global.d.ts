@@ -20,6 +20,8 @@ import type {
   LibraryEditResult,
   Ledger,
   ParsedDirective,
+  RelationshipDefaultKey,
+  RelationshipDefaults,
   TrackLibrary,
   TrackSpec,
 } from '../shared/relationships';
@@ -170,11 +172,13 @@ declare global {
       getRelationshipDirectives: (
         paths: string[],
       ) => Promise<Array<{ path: string; title?: string; directives: ParsedDirective[] }>>;
-      getDefaultReputationHolder: () => Promise<string | null>;
-      setDefaultReputationHolder: (id: string | null) => Promise<void>;
+      getRelationshipDefaults: () => Promise<RelationshipDefaults>;
+      setRelationshipDefault: (key: RelationshipDefaultKey, value: string | null) => Promise<void>;
       onRelationshipsChanged: (callback: (data: { paths: string[] }) => void) => () => void;
       onRelationshipLibraryChanged: (callback: () => void) => () => void;
-      onRelationshipDefaultHolderChanged: (callback: (id: string | null) => void) => () => void;
+      onRelationshipDefaultsChanged: (
+        callback: (defaults: RelationshipDefaults) => void,
+      ) => () => void;
     };
   }
 }

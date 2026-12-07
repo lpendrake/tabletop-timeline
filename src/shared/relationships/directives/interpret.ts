@@ -9,7 +9,7 @@ import { DeltaOp } from '../model.js';
 import { requiredRoles } from '../templates.js';
 import { ResolvedAction, ResolvedTrack } from '../resolve.js';
 import { ParsedDirective, missingRoles, noteIdOf, noteRoleValue, roleValue } from './parse.js';
-import { validateRoleValue } from './validate-value.js';
+import { validateRoleValue, validateTrackValue } from './validate-value.js';
 
 export type DirectiveProblemCode =
   | 'unknown-track'
@@ -186,25 +186,12 @@ export function interpretDirective(
   } else if (action.kind === 'set' && filled('value')) {
     // Categorical has no Set action (enforced by requiredRoles/templates), so
     // this branch is only ever reached for numeric/ordinal.
-    if (track.kind === 'ordinal') {
-      const raw = roleValue(d, 'value') ?? '';
-      if (track.rungIndex(raw) < 0) {
-        problems.push({
-          role: 'value',
-          code: 'unknown-rung',
-          message: `Unknown rung "${raw}" for ${track.name}`,
-        });
-      } else {
-        op = { op: 'set', value: raw };
-      }
+    const raw = roleValue(d, 'value') ?? '';
+    const result = validateTrackValue('value', raw, track);
+    if (!result.ok) {
+      problems.push({ role: 'value', code: result.code, message: result.message });
     } else {
-      const raw = roleValue(d, 'value') ?? '';
-      const result = validateRoleValue('value', raw, track);
-      if (!result.ok) {
-        problems.push({ role: 'value', code: result.code, message: result.message });
-      } else {
-        op = { op: 'set', value: result.value };
-      }
+      op = { op: 'set', value: result.value };
     }
   } else if (
     track.kind === 'categorical' &&

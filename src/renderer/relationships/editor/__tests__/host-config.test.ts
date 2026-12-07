@@ -1,9 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const setDefaultHolder = vi.fn().mockResolvedValue(undefined);
 vi.mock('../../data', () => ({
   relationshipsData: {
-    setDefaultHolder: (...args: unknown[]) => setDefaultHolder(...args),
+    setDefault: vi.fn().mockResolvedValue(undefined),
     addOption: vi.fn(),
   },
 }));

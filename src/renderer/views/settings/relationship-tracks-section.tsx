@@ -1,6 +1,7 @@
 import { SelectField } from './controls/select-field';
 import { Toggle } from './controls/toggle';
 import { TrackEditor } from './components/track-editor/track-editor';
+import { RelationshipDefaultsGroup } from './relationship-defaults-group';
 import { editActionLabel, kindLabel, TRACK_KIND_OPTIONS } from './domain/track-settings';
 import { useTrackSettings } from './use-track-settings';
 import './relationship-tracks-section.css';
@@ -39,6 +40,7 @@ export function RelationshipTracksSection({ campaignPath, onDirtyChange }: Props
 
   return (
     <div className="track-settings">
+      <RelationshipDefaultsGroup entityIndex={tracks.entityIndex} defaults={tracks.defaults} />
       <p className="track-settings__intro">
         Track definitions are shared by every campaign in this workspace. Turning a track off only
         hides it from this campaign&apos;s editor menu; its existing directives still show and

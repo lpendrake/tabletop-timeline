@@ -11,6 +11,7 @@ import { notesToPickerOptions } from '../domain/entity-picker-options';
 import { externalSetConflictEntries } from '../domain/external-set-conflicts';
 import { notePath, findEntityIdByNotePath } from '../../notes/domain/link-resolution';
 import { buildRelationshipMenuItems } from '../editor/menu';
+import { useRelationshipDefaults } from './use-relationship-defaults';
 import { relationshipEditorExtensions } from '../editor/extensions';
 import type { DirectivePlace } from '../editor/config';
 import {
@@ -58,7 +59,7 @@ export interface UseRelationshipEditorConfigResult {
  * Builds both the directive `liveExtensions` and the composed
  * `contextMenu` (host extras + Relationships submenu) for a `MarkdownEditor`
  * host (the notes editor or the event editor): loads the track library from
- * context, keeps a ledger snapshot and the default holder fresh, and wires
+ * context, keeps a ledger snapshot and the directive defaults fresh, and wires
  * the data/callbacks a directive's blanks need. All the actual logic lives in
  * `editor/host-config.ts`, `editor/menu.ts`, `domain/held-options.ts` and
  * `domain/track-usage.ts` — this hook only wires refs and effects.
@@ -69,30 +70,13 @@ export function useRelationshipEditorConfig(
   const library = useRelationshipLibraryContext();
   const disabledTrackIds = useDisabledTracksContext();
 
-  const [defaultHolderId, setDefaultHolderId] = useState<string | null>(null);
+  const defaults = useRelationshipDefaults();
 
   // The initializer has no side effects, and the effect subscribes on every
   // mount, so StrictMode's mount/unmount/mount cycle leaves one live listener.
   const [ledgerSnapshot] = useState(createLedgerSnapshot);
 
   useEffect(() => ledgerSnapshot.listen(), [ledgerSnapshot]);
-
-  useEffect(() => {
-    let active = true;
-    void relationshipsData.getDefaultHolder().then((next) => {
-      if (active) setDefaultHolderId(next);
-    });
-    // The default holder can change without any file changing (the "Make X
-    // the default?" prompt writes it directly) — reload on that
-    // event so the next holder list leads with the right default.
-    const unsubscribeDefaultHolder = relationshipsData.onDefaultHolderChanged((next) => {
-      if (active) setDefaultHolderId(next);
-    });
-    return () => {
-      active = false;
-      unsubscribeDefaultHolder();
-    };
-  }, []);
 
   // Every undated Set declared in another saved note, for the cross-file
   // conflict check — note editors only (events never conflict). Refreshed
@@ -120,6 +104,9 @@ export function useRelationshipEditorConfig(
   entityIndexRef.current = opts.entityIndex;
   const optsRef = useRef(opts);
   optsRef.current = opts;
+
+  /** The campaign's notes as picker options, read from the latest index on each call. */
+  const noteOptions = () => notesToPickerOptions(entityIndexRef.current);
 
   const currentNoteId = (): string | null => {
     const active = optsRef.current.activeNote?.();
@@ -161,8 +148,8 @@ export function useRelationshipEditorConfig(
         defaultReason: opts.defaultReason,
         onOpenNote: (id) => optsRef.current.onOpenNote?.(id),
         place: opts.place,
-        noteOptions: () => notesToPickerOptions(entityIndexRef.current),
-        defaultHolderId: () => defaultHolderId,
+        noteOptions,
+        defaultHolderId: () => defaults.holder,
         currentNoteId,
         heldTags,
         trackUsage,
@@ -173,7 +160,7 @@ export function useRelationshipEditorConfig(
     library,
     opts.defaultReason,
     opts.place,
-    defaultHolderId,
+    defaults.holder,
     externalSetConflicts,
     ledgerSnapshot,
   ]);
@@ -181,10 +168,16 @@ export function useRelationshipEditorConfig(
   const contextMenu = useMemo(
     () => ({
       extraItems: composeExtraItems(opts.extraMenuItems, (ctx: EditorMenuContext) =>
-        buildRelationshipMenuItems(ctx, { library, disabledTrackIds, place: opts.place }),
+        buildRelationshipMenuItems(ctx, {
+          library,
+          disabledTrackIds,
+          place: opts.place,
+          defaults,
+          noteOptions,
+        }),
       ),
     }),
-    [library, disabledTrackIds, opts.place, opts.extraMenuItems],
+    [library, disabledTrackIds, opts.place, opts.extraMenuItems, defaults],
   );
 
   return { liveExtensions, contextMenu };

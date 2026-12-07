@@ -36,8 +36,8 @@ vi.mock('../../data', () => ({
     getAllLedgers: () => Promise.resolve(state.ledgers),
     getInvalid: () => Promise.resolve(state.invalid),
     getTitles: () => Promise.resolve(state.titles),
-    getDefaultHolder: () => Promise.resolve(null),
-    onDefaultHolderChanged: () => () => {},
+    getDefaults: () => Promise.resolve({ holder: null, observer: null, value: null }),
+    onDefaultsChanged: () => () => {},
     onChanged: (cb: (data: { paths: string[] }) => void) => {
       state.onChangedCb = cb;
       return () => {

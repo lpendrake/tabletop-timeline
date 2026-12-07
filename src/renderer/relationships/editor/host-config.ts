@@ -127,7 +127,7 @@ export function buildRelationshipEditorConfig(
       noteOptions: deps.noteOptions,
       defaultHolderId: deps.defaultHolderId,
       currentNoteId: deps.currentNoteId,
-      setDefaultHolder: (id) => relationshipsData.setDefaultHolder(id),
+      setDefaultHolder: (id) => relationshipsData.setDefault('holder', id),
       createOption: async (trackId, label, mutual) => {
         const result = await relationshipsData.addOption(trackId, { label, mutual });
         return result.ok ? { key: result.option.key } : null;

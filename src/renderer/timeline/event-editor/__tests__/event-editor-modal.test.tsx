@@ -89,12 +89,12 @@ vi.mock('../../../relationships/data', () => ({
   relationshipsData: {
     getTracks: () => Promise.resolve({ custom: [], optionAdditions: {}, deleted: [] }),
     getAllLedgers: () => Promise.resolve([]),
-    getDefaultHolder: () => Promise.resolve(null),
-    setDefaultHolder: vi.fn().mockResolvedValue(undefined),
+    getDefaults: () => Promise.resolve({ holder: null, observer: null, value: null }),
+    setDefault: vi.fn().mockResolvedValue(undefined),
     addOption: vi.fn().mockResolvedValue({ ok: false, reason: 'unknown-track' }),
     onChanged: () => () => {},
     onLibraryChanged: () => () => {},
-    onDefaultHolderChanged: () => () => {},
+    onDefaultsChanged: () => () => {},
   },
 }));
 

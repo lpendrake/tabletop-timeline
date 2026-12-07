@@ -22,7 +22,7 @@ vi.mock('../campaign-state.js', () => ({ getCampaignPath: () => state.campaignPa
 
 import { registerRelationshipsIpcHandlers } from '../relationships-ipc-handlers.js';
 import { getRelationshipsStore } from '../relationships-store.js';
-import { getDisabledTracks } from '../settings/relationship-settings.js';
+import { getDisabledTracks, getRelationshipDefaults } from '../settings/relationship-settings.js';
 import { readTrackLibrary } from '../settings/relationship-tracks.js';
 import {
   attitudeSpec,
@@ -151,5 +151,31 @@ describe('relationship track IPC handlers', () => {
     const settings = JSON.parse(fs.readFileSync(path.join(a, 'settings.json'), 'utf-8'));
     expect(settings).toEqual({ calendar: 'glrn' });
     expect(send).toHaveBeenLastCalledWith('relationships:disabledTracksChanged', []);
+  });
+});
+
+describe('relationship defaults IPC handlers', () => {
+  it('stores one default and announces all three', () => {
+    const campaignPath = makeTmpDir();
+    state.campaignPath = campaignPath;
+    const expected = { holder: null, observer: 'sg01', value: null };
+
+    call('relationships:setDefault', 'observer', 'sg01');
+
+    expect(getRelationshipDefaults(campaignPath)).toEqual(expected);
+    expect(send).toHaveBeenCalledWith('relationships:defaultsChanged', expected);
+  });
+
+  it('ignores an unknown key or a value that is neither text nor null', () => {
+    const campaignPath = makeTmpDir();
+    state.campaignPath = campaignPath;
+
+    call('relationships:setDefault', 'calendar', 'glrn');
+    call('relationships:setDefault', 'toString', 'x');
+    call('relationships:setDefault', 'value', 1);
+    call('relationships:setDefault', 'holder', { id: 'a1b2' });
+
+    expect(fs.existsSync(path.join(campaignPath, 'settings.json'))).toBe(false);
+    expect(send).not.toHaveBeenCalled();
   });
 });

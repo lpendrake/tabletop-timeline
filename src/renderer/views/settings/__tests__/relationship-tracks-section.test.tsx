@@ -9,6 +9,7 @@ import { fireEvent, within } from '@testing-library/react';
 import {
   EMPTY_TRACK_LIBRARY,
   type LibraryEditResult,
+  type RelationshipDefaults,
   type TrackLibrary,
   type TrackSpec,
 } from '../../../../shared/relationships';
@@ -17,6 +18,7 @@ import {
   RelationshipLibraryProvider,
 } from '../../../relationships/library-context';
 import { relationshipsData } from '../../../relationships/data';
+import { notesData } from '../../../notes/data';
 import { RelationshipTracksSection } from '../relationship-tracks-section';
 import { newDraft } from '../domain/track-draft';
 
@@ -26,7 +28,9 @@ vi.mock('../../../relationships/data', () => ({
     deleteTrack: vi.fn(),
     countCampaignsUsingTrack: vi.fn(),
     setTrackEnabled: vi.fn(),
-    getDefaultHolder: vi.fn(),
+    getDefaults: vi.fn(),
+    setDefault: vi.fn(),
+    onDefaultsChanged: vi.fn(),
   },
 }));
 vi.mock('../../../notes/data', () => ({
@@ -92,7 +96,18 @@ const dialog = () => within(document.querySelector('[role="dialog"]') as HTMLEle
 
 beforeEach(() => {
   vi.clearAllMocks();
-  data.getDefaultHolder.mockResolvedValue(null);
+  let defaults: RelationshipDefaults = { holder: null, observer: null, value: null };
+  let announce: (next: RelationshipDefaults) => void = () => {};
+  data.getDefaults.mockImplementation(async () => defaults);
+  data.onDefaultsChanged.mockImplementation((cb) => {
+    announce = cb;
+    return () => {};
+  });
+  // Main stores the default and announces all three, as `relationships:setDefault` does.
+  data.setDefault.mockImplementation(async (key, value) => {
+    defaults = { ...defaults, [key]: value };
+    announce(defaults);
+  });
   data.countCampaignsUsingTrack.mockResolvedValue(0);
   data.setTrackEnabled.mockResolvedValue(undefined);
   data.saveTrack.mockImplementation(async (spec) => stored(spec));
@@ -115,6 +130,66 @@ async function rename(ui: ReturnType<typeof within>, name: string) {
 }
 
 describe('RelationshipTracksSection', () => {
+  it('sets the defaults for new directives above the track list: holder, observer and value', async () => {
+    vi.mocked(notesData.getEntityIndex).mockResolvedValueOnce([
+      { id: 'pa01', path: 'notes/party/the-party.md', title: 'The Party', type: 'note' },
+      { id: 'sg01', path: 'notes/factions/silver-guild.md', title: 'Silver Guild', type: 'note' },
+    ] as never);
+    const ui = await mount();
+    const group = within(ui.getByRole('region', { name: 'Defaults for new directives' }));
+    expect(
+      group.getByText('New directives start with these filled in. You can still change them.'),
+    ).toBeTruthy();
+    // The group sits above the list, outside every track row.
+    const list = container.querySelector('ul')!;
+    const region = ui.getByRole('region', { name: 'Defaults for new directives' });
+    expect(region.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(region.closest('li')).toBeNull();
+    expect(group.getAllByText('None')).toHaveLength(2);
+
+    for (const [label, query, id] of [
+      ['holder', 'Party', 'pa01'],
+      ['observer', 'Silver', 'sg01'],
+    ]) {
+      await click(group.getByRole('button', { name: `Choose default ${label}` }));
+      await act(async () => {
+        fireEvent.change(container.querySelector('.searchable-picker-input')!, {
+          target: { value: query },
+        });
+      });
+      await act(async () => {
+        fireEvent.mouseDown(container.querySelector('.searchable-picker-row')!);
+      });
+      expect(data.setDefault).toHaveBeenCalledWith(label, id);
+    }
+    expect(group.getByText('The Party')).toBeTruthy();
+    expect(group.getByText('Silver Guild')).toBeTruthy();
+
+    // The value saves on blur or Enter, not per keystroke.
+    const value = group.getByLabelText('Value') as HTMLInputElement;
+    await act(async () => {
+      fireEvent.change(value, { target: { value: '1' } });
+    });
+    expect(data.setDefault).not.toHaveBeenCalledWith('value', expect.anything());
+    await act(async () => {
+      fireEvent.blur(value);
+    });
+    expect(data.setDefault).toHaveBeenLastCalledWith('value', '1');
+    await act(async () => {
+      fireEvent.change(value, { target: { value: '2' } });
+    });
+    await act(async () => {
+      fireEvent.keyDown(value, { key: 'Enter' });
+    });
+    expect(data.setDefault).toHaveBeenLastCalledWith('value', '2');
+    expect(value.value).toBe('2');
+
+    await click(group.getByRole('button', { name: 'Clear default observer' }));
+    expect(data.setDefault).toHaveBeenLastCalledWith('observer', null);
+    expect(group.queryByText('Silver Guild')).toBeNull();
+    expect(group.getByText('The Party')).toBeTruthy();
+  });
+
   it('every track is listed with name, kind, built-in marker and an enabled toggle, on by default', async () => {
     const ui = await mount();
     for (const [name, kind] of [

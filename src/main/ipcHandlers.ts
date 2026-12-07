@@ -30,7 +30,7 @@ import { readRootDir } from './settings/root-dir.js';
 import { getSettings, saveSettings } from './settings/app-config.js';
 import { listCampaignDirs } from './campaign-list.js';
 import { registerRelationshipsIpcHandlers } from './relationships-ipc-handlers.js';
-import { setDefaultReputationHolder } from './settings/relationship-settings.js';
+import { setRelationshipDefault } from './settings/relationship-settings.js';
 
 export function registerIpcHandlers() {
   // Directory Selection
@@ -187,7 +187,7 @@ ${description}
         const partyId = generateShortId();
         const partyContent = `---\nid: ${partyId}\ntitle: The Party\n---\n# The Party\n\n## Members\n\n- Member 1\n- Member 2\n- Member 3\n- Member 4\n`;
         writeNewFile(path.join(campaignPath, 'notes', 'party', 'the-party.md'), partyContent);
-        setDefaultReputationHolder(campaignPath, partyId);
+        setRelationshipDefault(campaignPath, 'holder', partyId);
 
         // Stamp the new campaign with the latest known migration version so it
         // skips all existing migrations the first time it is opened.

@@ -31,6 +31,15 @@ const HOLDER_FIRST_TEMPLATE =
 const CLONE_REASON = 'brokered the grain deal';
 // Issue #263: what a directive of a deleted track shows as its problem.
 const DELETED_TRACK_TITLE = 'Relationship track Favour (cn01) was deleted';
+// Issue #263: the settings group holding the defaults new directives start with.
+const DEFAULTS_GROUP = 'Defaults for new directives';
+// The reason the defaults test types after walking past the pre-filled blanks.
+const DEFAULTS_REASON = 'settled the harbour dues';
+// e2e/fixtures/track-library/alpha/notes: Mara Venn (mv01) as holder, Silver Guild (sg01) as
+// observer. PF2E Reputation's Change asks for amount, holder, observer, then reason.
+const DEFAULTS_DIRECTIVE = `{{rp01.change {amount:1} rep for {holder:[[mv01]]} with {observer:[[sg01]]} — {reason:${DEFAULTS_REASON}}}}`;
+// e2e/fixtures/track-library/alpha/settings.json
+const ALPHA_SETTINGS = path.join('alpha', 'settings.json');
 
 let handle: AppHandle;
 
@@ -239,8 +248,9 @@ test('PF2E Reputation has no Delete; its clone opens unsaved, and its reordered 
 
   await openFirstContract();
   await insertCloneChange();
+  // The holder blank starts with alpha's default holder, The Party (settings.json).
   await expect(
-    eventEditor().getByText(/rep change: choose holder rep with choose observer/i),
+    eventEditor().getByText(/rep change: the party rep with choose observer/i),
   ).toBeVisible();
   // The first blank asked for is the holder: its list offers the campaign's notes.
   await expect(handle.page.getByRole('option', { name: /The Party/ })).toBeVisible();
@@ -347,4 +357,57 @@ test('the ? beside Relationship tracks explains each track kind; Escape closes o
   await expect(help).toHaveCount(0);
   await expect(modal()).toBeVisible();
   await closeSettings();
+});
+
+/** Picks a note for one of the defaults' note rows. */
+async function chooseDefaultNote(
+  role: 'holder' | 'observer',
+  query: string,
+  name: string,
+): Promise<void> {
+  const group = modal().getByRole('region', { name: DEFAULTS_GROUP });
+  await group.getByRole('button', { name: `Choose default ${role}` }).click();
+  await group.getByLabel(`Default ${role}`).fill(query);
+  await group.getByRole('option', { name: new RegExp(name) }).click();
+  await expect(group.getByText(name, { exact: true })).toBeVisible();
+}
+
+test('defaults for holder, observer and value pre-fill a directive inserted from the / menu, and the walk still stops on each', async () => {
+  await openSettings();
+  const group = modal().getByRole('region', { name: DEFAULTS_GROUP });
+  await group.scrollIntoViewIfNeeded();
+  await chooseDefaultNote('holder', 'mara', 'Mara Venn');
+  await chooseDefaultNote('observer', 'silver', 'Silver Guild');
+  // The value saves on Enter (or when the field loses focus).
+  await group.getByLabel('Value').fill('1');
+  await group.getByLabel('Value').press('Enter');
+  await expect
+    .poll(() => JSON.parse(fileText(ALPHA_SETTINGS)))
+    .toMatchObject({
+      defaultReputationHolder: 'mv01',
+      defaultReputationObserver: 'sg01',
+      defaultReputationValue: '1',
+    });
+  await handle.shot('relationship-defaults');
+  await closeSettings();
+
+  await openFirstContract();
+  await eventEditor().click();
+  await handle.page.keyboard.press('ControlOrMeta+End');
+  await handle.page.keyboard.type('/');
+  await handle.page.getByRole('menu').getByText('Relationships').click();
+  await handle.page.getByRole('menu').getByText('PF2E Reputation', { exact: true }).last().click();
+  await handle.page.getByRole('menu').getByText('Change', { exact: true }).last().click();
+  await expect(eventEditor().getByText('1 rep for Mara Venn with Silver Guild')).toBeVisible();
+  // The walk stops on amount, holder and observer before the reason. Tab keeps the amount;
+  // Enter, with each note blank's list open, keeps its default rather than the list's top row.
+  await handle.page.keyboard.press('Tab');
+  for (const name of ['Mara Venn', 'Silver Guild']) {
+    await expect(handle.page.getByRole('option', { name: new RegExp(name) })).toBeVisible();
+    await handle.page.keyboard.press('Enter');
+  }
+  await handle.page.keyboard.type(DEFAULTS_REASON);
+  await expect(eventEditor().getByText('1 rep for Mara Venn with Silver Guild')).toBeVisible();
+  await closeFirstContract();
+  expect(fileText(FIRST_CONTRACT)).toContain(DEFAULTS_DIRECTIVE);
 });

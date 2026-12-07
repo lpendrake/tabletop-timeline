@@ -6,9 +6,11 @@ import { history } from '@codemirror/commands';
 import { filterMenu, pickAutoTarget } from '../../../shared/context-menu';
 import type { EditorMenuContext } from '../../../shared/markdown-editor';
 import { buildRelationshipMenuItems } from '../menu';
-import type { TrackLibrary } from '../../../../shared/relationships';
+import { EMPTY_RELATIONSHIP_DEFAULTS, type TrackLibrary } from '../../../../shared/relationships';
 
 const LIBRARY: TrackLibrary = { custom: [], optionAdditions: {}, deleted: [] };
+/** No defaults set and no notes: every new directive starts empty. */
+const NO_DEFAULTS = { defaults: EMPTY_RELATIONSHIP_DEFAULTS, noteOptions: () => [] };
 
 function makeContext(doc = ''): { ctx: EditorMenuContext; container: HTMLDivElement } {
   const state = EditorState.create({ doc, extensions: [history()] });
@@ -37,7 +39,7 @@ describe('buildRelationshipMenuItems', () => {
     views.push(ctx.view);
     container.remove();
 
-    const items = buildRelationshipMenuItems(ctx, { library: LIBRARY });
+    const items = buildRelationshipMenuItems(ctx, { library: LIBRARY, ...NO_DEFAULTS });
     expect(items).toHaveLength(1);
     const root = items[0];
     if (root.kind !== 'submenu') throw new Error('expected submenu');
@@ -53,6 +55,7 @@ describe('buildRelationshipMenuItems', () => {
 
     const withDisabled = buildRelationshipMenuItems(ctx, {
       library: LIBRARY,
+      ...NO_DEFAULTS,
       disabledTrackIds: ['rp01'],
     });
     const disabledRoot = withDisabled[0];
@@ -66,7 +69,11 @@ describe('buildRelationshipMenuItems', () => {
     views.push(ctx.view);
     container.remove();
 
-    const items = buildRelationshipMenuItems(ctx, { library: LIBRARY, place: 'note' });
+    const items = buildRelationshipMenuItems(ctx, {
+      library: LIBRARY,
+      place: 'note',
+      ...NO_DEFAULTS,
+    });
     const root = items[0];
     if (root.kind !== 'submenu') throw new Error('expected submenu');
 
@@ -84,7 +91,7 @@ describe('buildRelationshipMenuItems', () => {
     views.push(ctx.view);
     container.remove();
 
-    const items = buildRelationshipMenuItems(ctx, { library: LIBRARY });
+    const items = buildRelationshipMenuItems(ctx, { library: LIBRARY, ...NO_DEFAULTS });
     const result = filterMenu(items, 'rep');
     const target = pickAutoTarget(result.targets);
     expect(target).not.toBeNull();
@@ -100,7 +107,7 @@ describe('buildRelationshipMenuItems', () => {
     ctx.from = from;
     ctx.to = from;
 
-    const items = buildRelationshipMenuItems(ctx, { library: LIBRARY });
+    const items = buildRelationshipMenuItems(ctx, { library: LIBRARY, ...NO_DEFAULTS });
     const root = items[0];
     if (root.kind !== 'submenu') throw new Error('expected submenu');
     const rep = root.items.find((i) => i.kind === 'submenu' && i.label === 'PF2E Reputation');

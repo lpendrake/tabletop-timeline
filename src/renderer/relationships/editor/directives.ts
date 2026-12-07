@@ -62,7 +62,7 @@ import {
   adjacentSlot,
   classifyChange,
   directiveLayout,
-  firstEditSlot,
+  directiveSlots,
   nearestSlot,
   roleHasChoices,
   slotAt,
@@ -812,9 +812,10 @@ const openChoicesOnArrival = ViewPlugin.fromClass(
 );
 
 /**
- * Inserts a freshly filled directive as one undo step with the caret in its
- * first empty blank, whose choices then open. A target inside an existing
- * directive moves to just after it — directives never nest.
+ * Inserts a freshly filled directive as one undo step and starts the fill
+ * walk on its first blank: its whole value selected (a pre-filled default is
+ * kept by Tab/Enter and replaced by typing), its choices then open. A target
+ * inside an existing directive moves to just after it — directives never nest.
  */
 export function insertDirective(view: EditorView, from: number, to: number, text: string): void {
   const host = directivesIn(view.state).find(
@@ -826,16 +827,17 @@ export function insertDirective(view: EditorView, from: number, to: number, text
     text = ` ${text}`;
   }
   const probe = parseDirectives(text).directives[0];
-  const slot = probe ? firstEditSlot(probe) : null;
-  const caret = from + (slot ? slot.to : text.length);
-  view.focus();
+  const slot = probe ? directiveSlots(probe)[0] : undefined;
   view.dispatch({
     changes: { from, to, insert: text },
-    selection: EditorSelection.cursor(caret),
+    selection: slot
+      ? EditorSelection.range(from + slot.from, from + slot.to)
+      : EditorSelection.cursor(from + text.length),
     userEvent: 'input.directive.insert',
     annotations: isolateHistory.of('full'),
     scrollIntoView: true,
   });
+  view.focus();
 }
 
 const directiveTheme = EditorView.theme({

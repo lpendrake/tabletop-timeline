@@ -3,7 +3,7 @@ import type { TrackKind, TrackSpec } from '../../../shared/relationships';
 import { buildEntityLabelMap } from '../../../shared/entity-labels';
 import type { EntityIndexEntry } from '../../../types/global';
 import { notesData } from '../../notes/data';
-import { relationshipsData } from '../../relationships/data';
+import { useRelationshipDefaults } from '../../relationships/hooks/use-relationship-defaults';
 import {
   useDisabledTracksContext,
   useRelationshipLibraryContext,
@@ -32,7 +32,7 @@ interface Options {
   onDirtyChange: (dirty: boolean) => void;
 }
 
-/** Wires the track list to the library, the port and the open editor; the decisions live in `track-settings-actions` and `domain/track-settings`. */
+/** Wires the track list and the directive defaults to the library, the port and the open editor; the decisions live in `track-settings-actions` and `domain/track-settings`. */
 export function useTrackSettings({ campaignPath, onDirtyChange }: Options) {
   const library = useRelationshipLibraryContext();
   const disabledIds = useDisabledTracksContext();
@@ -43,22 +43,22 @@ export function useTrackSettings({ campaignPath, onDirtyChange }: Options) {
   const [dirty, setDirty] = useState(false);
   const [newKind, setNewKind] = useState<TrackKind>('numeric');
   const [entityIndex, setEntityIndex] = useState<EntityIndexEntry[]>([]);
-  const [holderId, setHolderId] = useState<string | null>(null);
+  const defaults = useRelationshipDefaults();
 
   useEffect(() => {
     let cancelled = false;
     notesData.getEntityIndex(campaignPath).then((index) => {
       if (!cancelled) setEntityIndex(index);
     });
-    relationshipsData.getDefaultHolder().then((id) => {
-      if (!cancelled) setHolderId(id);
-    });
     return () => {
       cancelled = true;
     };
   }, [campaignPath]);
 
-  const sample = useMemo(() => pickPreviewSample(entityIndex, holderId), [entityIndex, holderId]);
+  const sample = useMemo(
+    () => pickPreviewSample(entityIndex, defaults.holder),
+    [entityIndex, defaults.holder],
+  );
   const entityLabels = useMemo(() => buildEntityLabelMap(entityIndex), [entityIndex]);
 
   const handleDirtyChange = useCallback(
@@ -107,7 +107,9 @@ export function useTrackSettings({ campaignPath, onDirtyChange }: Options) {
     rows,
     library,
     sample,
+    entityIndex,
     entityLabels,
+    defaults,
     editing,
     ...editorPlacement(editing, rows),
     newKind,

@@ -9,6 +9,8 @@ interface Props {
   disabled?: boolean;
   ariaInvalid?: boolean;
   ariaDescribedBy?: string;
+  /** Called when the field loses focus or Enter is pressed in it, for fields that save then rather than per keystroke. */
+  onCommit?: () => void;
 }
 
 export function TextField({
@@ -20,6 +22,7 @@ export function TextField({
   disabled,
   ariaInvalid,
   ariaDescribedBy,
+  onCommit,
 }: Props) {
   return (
     <input
@@ -32,6 +35,8 @@ export function TextField({
       aria-invalid={ariaInvalid}
       aria-describedby={ariaDescribedBy}
       onChange={(e) => onChange(e.target.value)}
+      onBlur={onCommit}
+      onKeyDown={onCommit && ((e) => e.key === 'Enter' && onCommit())}
     />
   );
 }

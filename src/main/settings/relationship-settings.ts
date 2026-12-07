@@ -1,31 +1,45 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import type {
+  RelationshipDefaultKey,
+  RelationshipDefaults,
+} from '../../shared/relationships/index.js';
 import { readJsonObject, writeJsonObject } from './settings-json.js';
 
-export function getDefaultReputationHolder(campaignPath: string): string | null {
-  try {
-    const file = path.join(campaignPath, 'settings.json');
-    const obj = readJsonObject(file);
-    const value = obj.defaultReputationHolder;
-    return typeof value === 'string' && value.length > 0 ? value : null;
-  } catch {
-    return null;
-  }
+/** Where each relationship default lives in `settings.json`; the holder keeps its original key. */
+const DEFAULT_KEYS: Record<RelationshipDefaultKey, string> = {
+  holder: 'defaultReputationHolder',
+  observer: 'defaultReputationObserver',
+  value: 'defaultReputationValue',
+};
+
+/** Whether an untrusted value (e.g. from IPC) names one of the defaults. */
+export function isRelationshipDefaultKey(key: unknown): key is RelationshipDefaultKey {
+  return typeof key === 'string' && Object.prototype.hasOwnProperty.call(DEFAULT_KEYS, key);
 }
 
-export function setDefaultReputationHolder(campaignPath: string, id: string | null): void {
+/** This campaign's defaults for new directives. A missing, blank or non-string key reads as unset. */
+export function getRelationshipDefaults(campaignPath: string): RelationshipDefaults {
+  const obj = readJsonObject(path.join(campaignPath, 'settings.json'));
+  const read = (key: RelationshipDefaultKey): string | null => {
+    const value = obj[DEFAULT_KEYS[key]];
+    return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
+  };
+  return { holder: read('holder'), observer: read('observer'), value: read('value') };
+}
+
+/** Sets one default, trimmed; null or blank removes its key. Other settings are kept. */
+export function setRelationshipDefault(
+  campaignPath: string,
+  key: RelationshipDefaultKey,
+  value: string | null,
+): void {
   const file = path.join(campaignPath, 'settings.json');
-
-  if (id === null) {
-    if (!fs.existsSync(file)) return;
-    const obj = readJsonObject(file);
-    delete obj.defaultReputationHolder;
-    writeJsonObject(file, obj);
-    return;
-  }
-
+  const trimmed = value?.trim() ?? '';
+  if (trimmed === '' && !fs.existsSync(file)) return;
   const obj = readJsonObject(file);
-  obj.defaultReputationHolder = id;
+  if (trimmed === '') delete obj[DEFAULT_KEYS[key]];
+  else obj[DEFAULT_KEYS[key]] = trimmed;
   writeJsonObject(file, obj);
 }
 

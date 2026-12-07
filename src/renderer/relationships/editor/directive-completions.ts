@@ -382,11 +382,59 @@ async function completeBlank(context: CompletionContext): Promise<CompletionResu
   return { from: slot.from, to: slot.to, options, filter: false };
 }
 
+type LiveSlotHit = NonNullable<ReturnType<typeof liveSlotAt>>;
+
+/** The caret's blank when it has a list, with an empty selection or its whole value selected (as on arriving by Tab). */
+function choiceBlankAt(state: EditorState): LiveSlotHit | null {
+  const sel = state.selection.main;
+  const hit = liveSlotAt(state, sel.head);
+  if (!hit || !roleHasChoices(hit.slot.role, hit.model.track)) return null;
+  const wholeValue = sel.from === hit.slot.from && sel.to === hit.slot.to;
+  return sel.empty || wholeValue ? hit : null;
+}
+
+/** Whether a blank holds a pick (a note, tag or level, e.g. a pre-filled default) with nothing typed over it. */
+function holdsPick(state: EditorState, hit: LiveSlotHit): boolean {
+  return hit.slot.value !== '' && displayFor(state, hit.model, hit.slot).kind !== 'text';
+}
+
+/** Keeps a blank's pick and moves on to the next blank, unless the user moved the list's highlight onto another row: that row is picked instead. */
+function keepPick(view: EditorView): boolean {
+  if (completionStatus(view.state) === 'active' && steered.has(view) && acceptCompletion(view)) {
+    return true;
+  }
+  return moveToAdjacentBlank(view, 1);
+}
+
+/**
+ * Autocompletion's own Enter (its keymap is registered by MD ahead of this
+ * module's) would swap a blank's pick for the list's highlighted row, so on a
+ * blank holding a pick, Enter is handled here first and keeps it, as Tab does.
+ */
+const enterKeepsPick = Prec.highest(
+  EditorView.domEventHandlers({
+    keydown(event, view) {
+      if (
+        event.key !== 'Enter' ||
+        event.shiftKey ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey
+      ) {
+        return false;
+      }
+      const hit = choiceBlankAt(view.state);
+      return hit !== null && holdsPick(view.state, hit) && keepPick(view);
+    },
+  }),
+);
+
 /**
  * Tab or Enter on a typed query (or an empty holder blank with a pinned
  * default holder) picks a real match without waiting on the popup: the highlighted one when the list is open, otherwise the first row
  * the source would show, computed straight from it — so typing "spi" and pressing Tab
- * always fills Spire Watch, however fast it's typed.
+ * always fills Spire Watch, however fast it's typed. On a blank that already
+ * holds a pick, they keep it and move on, even with the list open.
  *
  * Never a "Create …" row unless the user moved the highlight onto it:
  * creating a tag is permanent, so a typo plus Tab must not do it. And when
@@ -395,13 +443,15 @@ async function completeBlank(context: CompletionContext): Promise<CompletionResu
  */
 const acceptTypedQuery: Command = (view) => {
   const { state } = view;
+  const hit = choiceBlankAt(state);
+  if (!hit) return false;
+  if (holdsPick(state, hit)) return keepPick(view);
+  // Typed text arrived at with its whole value selected is left to the keymap.
   const sel = state.selection.main;
-  const hit = sel.empty ? liveSlotAt(state, sel.head) : null;
-  if (!hit || !roleHasChoices(hit.slot.role, hit.model.track)) return false;
+  if (!sel.empty) return false;
   const opts = state.facet(directiveSettings).choices;
   const { query, choices } = baseChoices(state, hit, opts);
-  // An empty holder blank with a default holder pinned first picks it; a
-  // blank already holding a note (empty query) moves on.
+  // An empty holder blank with a default holder pinned first picks it.
   const pinned =
     hit.slot.value === ''
       ? pinnedDefaultHolder({
@@ -411,7 +461,7 @@ const acceptTypedQuery: Command = (view) => {
           options: choices,
         })
       : null;
-  if (!pinned && (hit.slot.value === '' || !query)) return false;
+  if (!pinned && hit.slot.value === '') return false;
 
   if (completionStatus(state) === 'active') {
     const selected = selectedCompletion(state);
@@ -446,6 +496,7 @@ export const directiveCompletions: Extension = [
   Prec.high(completionSources.of(completeBlank)),
   mapTrackedPositions,
   noteSteering,
+  enterKeepsPick,
   // Ahead of the directive keymap's own Tab/Enter (which move between blanks).
   Prec.highest(
     keymap.of([

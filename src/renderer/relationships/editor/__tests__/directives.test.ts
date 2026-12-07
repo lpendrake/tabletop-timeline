@@ -18,6 +18,7 @@ import {
   startCompletion,
 } from '@codemirror/autocomplete';
 import { directiveBorderClass, insertDirective } from '../directives';
+import { buildRelationshipMenuItems } from '../menu';
 import {
   relationshipEditorExtensions,
   relationshipPreviewExtensions,
@@ -1205,6 +1206,109 @@ describe('choices', () => {
     insertDirective(view, 7, 7, EMPTY_CHANGE);
     expect(doc(view)).toBe(`before\n${EMPTY_CHANGE}after`);
     expect(head(view)).toBe(valueStart(view, 'amount'));
+  });
+});
+
+describe('inserting with campaign defaults', () => {
+  const DEFAULTS = { holder: PARTY, observer: TIGERS, value: '1' };
+
+  /** Picks PF2E Reputation › Change from the Relationships menu at the end of the document. */
+  function insertChange(view: EditorView): void {
+    const end = view.state.doc.length;
+    const ctx = { view, from: end, to: end, selectedText: '', replaceRange: () => {} };
+    const [root] = buildRelationshipMenuItems(ctx, {
+      library: { custom: [], optionAdditions: {}, deleted: [] },
+      defaults: DEFAULTS,
+      noteOptions: () => NOTES,
+    });
+    if (root.kind !== 'submenu') throw new Error('expected submenu');
+    const rep = root.items.find((i) => i.kind === 'submenu' && i.label === 'PF2E Reputation');
+    if (rep?.kind !== 'submenu') throw new Error('expected PF2E Reputation');
+    const change = rep.items.find((a) => a.kind === 'action' && a.label === 'Change');
+    if (change?.kind !== 'action') throw new Error('expected Change');
+    change.onSelect();
+    // Inserting focuses the editor; happy-dom then reports selection changes
+    // synchronously, mid-update, which a browser never does. Every other test
+    // here drives an unfocused view.
+    view.contentDOM.blur();
+  }
+
+  const selected = (view: EditorView) => {
+    const sel = view.state.selection.main;
+    return [sel.from, sel.to];
+  };
+  const wholeValue = (view: EditorView, role: string) => [
+    valueStart(view, role),
+    valueEnd(view, role),
+  ];
+
+  it('fills holder, observer and amount, and the walk still stops on each filled blank in order', async () => {
+    const view = makeView('', { choices: { defaultHolderId: () => PARTY } });
+    insertChange(view);
+    const filled = serialiseTemplate('rp01', 'change', CHANGE_TEMPLATE, {
+      amount: '1',
+      holder: `[[${PARTY}]]`,
+      observer: `[[${TIGERS}]]`,
+    });
+    expect(doc(view)).toBe(filled);
+
+    // The walk starts on the first blank, its default selected.
+    expect(selected(view)).toEqual(wholeValue(view, 'amount'));
+    press(view, 'Tab');
+    expect(selected(view)).toEqual(wholeValue(view, 'holder'));
+    // Enter with the list open keeps the default and moves on.
+    expect(await openList(view)).toContain('White Tigers');
+    await settle();
+    keydown(view, 'Enter');
+    expect(selected(view)).toEqual(wholeValue(view, 'observer'));
+    await openList(view);
+    await settle();
+    press(view, 'Tab');
+    expect(head(view)).toBe(valueStart(view, 'reason'));
+    expect(doc(view)).toBe(filled);
+  });
+
+  it('typing over a filled blank replaces its default', async () => {
+    const view = makeView('');
+    insertChange(view);
+    type(view, '5');
+    expect(doc(view)).toContain('{amount:5}');
+    press(view, 'Tab');
+    type(view, 'spi');
+    press(view, 'Tab');
+    await vi.waitFor(() => expect(doc(view)).toContain(`{holder:[[${SPIRE}]]}`));
+  });
+
+  it('a highlight moved onto another note is still picked by Enter', async () => {
+    const view = makeView('');
+    insertChange(view);
+    press(view, 'Tab');
+    await openList(view);
+    await settle();
+    // A–Z: Spire Watch, The Party (the default), White Tigers.
+    keydown(view, 'ArrowDown');
+    keydown(view, 'ArrowDown');
+    keydown(view, 'Enter');
+    expect(doc(view)).toContain(`{holder:[[${TIGERS}]]}`);
+  });
+
+  it("a highlight moved in one blank's list doesn't carry over to another filled blank", async () => {
+    const view = makeView('');
+    insertChange(view);
+    const filled = doc(view);
+    press(view, 'Tab');
+    press(view, 'Tab');
+    expect(selected(view)).toEqual(wholeValue(view, 'observer'));
+    await openList(view);
+    await settle();
+    keydown(view, 'ArrowDown');
+    press(view, 'Tab', { shiftKey: true });
+    expect(selected(view)).toEqual(wholeValue(view, 'holder'));
+    await openList(view);
+    await settle();
+    keydown(view, 'Enter');
+    expect(doc(view)).toBe(filled);
+    expect(selected(view)).toEqual(wholeValue(view, 'observer'));
   });
 });
 

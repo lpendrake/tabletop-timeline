@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import type { RelationshipDefaultKey } from '../shared/relationships/ipc-types.js' with { 'resolution-mode': 'import' };
 
 contextBridge.exposeInMainWorld('fsApi', {
   // Settings & Directory Selection
@@ -179,9 +180,9 @@ contextBridge.exposeInMainWorld('fsApi', {
   getUndatedRelationshipSets: () => ipcRenderer.invoke('relationships:getUndatedSets'),
   getRelationshipDirectives: (paths: string[]) =>
     ipcRenderer.invoke('relationships:getDirectives', paths),
-  getDefaultReputationHolder: () => ipcRenderer.invoke('relationships:getDefaultHolder'),
-  setDefaultReputationHolder: (id: string | null) =>
-    ipcRenderer.invoke('relationships:setDefaultHolder', id),
+  getRelationshipDefaults: () => ipcRenderer.invoke('relationships:getDefaults'),
+  setRelationshipDefault: (key: RelationshipDefaultKey, value: string | null) =>
+    ipcRenderer.invoke('relationships:setDefault', key, value),
   onRelationshipsChanged: (callback: (data: { paths: string[] }) => void) => {
     const listener = (_event: unknown, data: { paths: string[] }) => callback(data);
     ipcRenderer.on('relationships:changed', listener);
@@ -192,9 +193,9 @@ contextBridge.exposeInMainWorld('fsApi', {
     ipcRenderer.on('relationships:libraryChanged', listener);
     return () => ipcRenderer.removeListener('relationships:libraryChanged', listener);
   },
-  onRelationshipDefaultHolderChanged: (callback: (id: string | null) => void) => {
-    const listener = (_event: unknown, id: string | null) => callback(id);
-    ipcRenderer.on('relationships:defaultHolderChanged', listener);
-    return () => ipcRenderer.removeListener('relationships:defaultHolderChanged', listener);
+  onRelationshipDefaultsChanged: (callback: (defaults: unknown) => void) => {
+    const listener = (_event: unknown, defaults: unknown) => callback(defaults);
+    ipcRenderer.on('relationships:defaultsChanged', listener);
+    return () => ipcRenderer.removeListener('relationships:defaultsChanged', listener);
   },
 });

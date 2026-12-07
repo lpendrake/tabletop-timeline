@@ -27,7 +27,7 @@ A campaign is a directory inside a user-chosen root folder. The app scans the ro
       0001-01-15-battle-of-dawn.md
       state.json                  # { in_game_now_seconds, campaign_start_seconds } — epoch-seconds
     sessions.json                 # session records (top-level, optional)
-    settings.json                 # campaign settings: { calendar, version, defaultReputationHolder, ... } (optional)
+    settings.json                 # campaign settings: { calendar, version, defaultReputationHolder, defaultReputationObserver, defaultReputationValue, ... } (optional)
     tags.json                     # tag registry { [tagName]: { color, description } } (optional)
     relationships/                # created on campaign init; holds view-order.json
   relationship-tracks.json        # workspace-wide custom relationship tracks + option additions
@@ -137,12 +137,18 @@ Top-level array of session records:
 Each campaign folder may contain a `settings.json` sidecar:
 
 ```json
-{ "calendar": "glrn", "defaultReputationHolder": "a1b2", "disabledTracks": ["rp01"] }
+{
+  "calendar": "glrn",
+  "defaultReputationHolder": "a1b2",
+  "defaultReputationObserver": "c3d4",
+  "defaultReputationValue": "1",
+  "disabledTracks": ["rp01"]
+}
 ```
 
 The `calendar` key is a 4-character calendar ID referencing the active calendar for the campaign. Defaults to Golarion (`"glrn"`) when absent. Custom calendar specs are stored workspace-wide in a single calendars.json file at the root workspace folder (shared by all campaigns); system calendars (Golarion, Gregorian) are built in.
 
-The `defaultReputationHolder` key is the entity id (usually "The Party") relationship directives default to as `holder` when not otherwise specified. New campaigns create a "The Party" note (`notes/party/the-party.md`) and set it here automatically.
+The `defaultReputationHolder`, `defaultReputationObserver` and `defaultReputationValue` keys are the campaign's defaults for new relationship directives, set in Settings › Relationship tracks › "Defaults for new directives"; each is absent when unset. A directive inserted from the editor menu starts with its `holder` and `observer` blanks filled with those note ids (skipped when the note no longer exists), and its `amount` or `value` blank filled with the value text where it is valid for the track (e.g. `1` fills a numeric amount or value, but not an ordinal Set). The holder is also pinned first in holder blanks. New campaigns create a "The Party" note (`notes/party/the-party.md`) and set it as the default holder automatically.
 
 The `disabledTracks` key is the sorted list of relationship track ids switched off for this campaign; it is absent when every track is on. Entries naming unknown or deleted tracks are ignored.
 

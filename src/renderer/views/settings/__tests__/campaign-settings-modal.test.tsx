@@ -63,8 +63,11 @@ function setupFsApiMocks() {
       getCampaignDefaultView: vi.fn().mockResolvedValue(null),
       setCampaignDefaultView: vi.fn().mockResolvedValue(undefined),
       buildIndex: vi.fn().mockResolvedValue([]),
-      getDefaultReputationHolder: vi.fn().mockResolvedValue(null),
-      setDefaultReputationHolder: vi.fn().mockResolvedValue(undefined),
+      getRelationshipDefaults: vi
+        .fn()
+        .mockResolvedValue({ holder: null, observer: null, value: null }),
+      setRelationshipDefault: vi.fn().mockResolvedValue(undefined),
+      onRelationshipDefaultsChanged: vi.fn().mockReturnValue(() => {}),
       getRelationshipTracks: vi
         .fn()
         .mockResolvedValue({ custom: [], optionAdditions: {}, deleted: [] }),
@@ -354,8 +357,11 @@ describe('CampaignSettingsModal', () => {
         getCampaignDefaultView: vi.fn().mockResolvedValue(null),
         setCampaignDefaultView: vi.fn().mockResolvedValue(undefined),
         buildIndex: vi.fn().mockResolvedValue([]),
-        getDefaultReputationHolder: vi.fn().mockResolvedValue(null),
-        setDefaultReputationHolder: vi.fn().mockResolvedValue(undefined),
+        getRelationshipDefaults: vi
+          .fn()
+          .mockResolvedValue({ holder: null, observer: null, value: null }),
+        setRelationshipDefault: vi.fn().mockResolvedValue(undefined),
+        onRelationshipDefaultsChanged: vi.fn().mockReturnValue(() => {}),
         getRelationshipTracks: vi
           .fn()
           .mockResolvedValue({ custom: [], optionAdditions: {}, deleted: [] }),

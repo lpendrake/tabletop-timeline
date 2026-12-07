@@ -4,6 +4,21 @@
   gap: 12px;
 }
 
+.track-settings__defaults {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--theme-border);
+}
+
+.track-settings__defaults-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--theme-text-primary);
+}
+
 .track-settings__intro {
   margin: 0;
   font-size: 13px;

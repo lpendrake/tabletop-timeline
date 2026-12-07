@@ -11,6 +11,7 @@ import { timelinePort } from '../../timeline/data/ports';
 import { CalendarProvider } from '../../timeline/calendar/provider';
 import { deriveInGameNowSeconds } from '../../shared/in-game-now';
 import { relationshipsData } from '../data';
+import { useRelationshipDefaults } from './use-relationship-defaults';
 import { viewOrderData } from '../view-order-data';
 import { createSaveQueue } from '../../shared/save-queue';
 import {
@@ -133,7 +134,7 @@ export function useRelationships(options: UseRelationshipsOptions): Relationship
   const [ledgers, setLedgers] = useState<Ledger[]>([]);
   const [problems, setProblems] = useState<InvalidDirectiveEntry[]>([]);
   const [titles, setTitles] = useState<Record<string, string>>({});
-  const [defaultHolder, setDefaultHolder] = useState<string | null>(null);
+  const defaultHolder = useRelationshipDefaults().holder;
   const [loaded, setLoaded] = useState(false);
   const [now, setNow] = useState<number>(Infinity);
   const [viewOrder, setViewOrder] = useState<ViewOrder>(defaultViewOrder());
@@ -163,18 +164,6 @@ export function useRelationships(options: UseRelationshipsOptions): Relationship
     void reload();
     return relationshipsData.onChanged(() => void reload());
   }, [reload]);
-
-  useEffect(() => {
-    let active = true;
-    void relationshipsData.getDefaultHolder().then((id) => {
-      if (active) setDefaultHolder(id);
-    });
-    const unsubscribe = relationshipsData.onDefaultHolderChanged(setDefaultHolder);
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  }, []);
 
   useEffect(() => {
     let active = true;

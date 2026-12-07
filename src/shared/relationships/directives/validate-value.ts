@@ -53,3 +53,25 @@ export function validateRoleValue(
   }
   return { ok: true, value: n };
 }
+
+export type TrackValueValidation =
+  | { ok: true; value: number | string }
+  | { ok: false; code: ValueValidationCode | 'unknown-rung'; message: string };
+
+/**
+ * Whether raw text is a valid `amount` or `value` for this track: an ordinal
+ * Set takes a rung key (the value is the key); everything else is a number
+ * checked by `validateRoleValue`.
+ */
+export function validateTrackValue(
+  role: 'amount' | 'value',
+  raw: string,
+  track: ResolvedTrack,
+): TrackValueValidation {
+  if (role === 'value' && track.kind === 'ordinal') {
+    return track.rungIndex(raw) >= 0
+      ? { ok: true, value: raw }
+      : { ok: false, code: 'unknown-rung', message: `Unknown rung "${raw}" for ${track.name}` };
+  }
+  return validateRoleValue(role, raw, track);
+}

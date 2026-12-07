@@ -6,13 +6,13 @@ import { createRoot, type Root } from 'react-dom/client';
 import { act, StrictMode, type ReactNode } from 'react';
 import { renderHook } from '@testing-library/react';
 import { EditorState, type Extension } from '@codemirror/state';
-import { relationshipTagsSpec } from '../../../../shared/relationships';
+import { relationshipTagsSpec, type RelationshipDefaults } from '../../../../shared/relationships';
 import { directiveSettings } from '../../editor/config';
 import type { ExternalSetConflictEntry } from '../../domain/external-set-conflicts';
 
 const state = vi.hoisted(() => ({
-  defaultHolderId: null as string | null,
-  onDefaultHolderChangedCb: null as ((id: string | null) => void) | null,
+  defaults: { holder: null, observer: null, value: null } as RelationshipDefaults,
+  onDefaultsChangedCb: null as ((defaults: RelationshipDefaults) => void) | null,
   onChangedCbs: [] as Array<() => void>,
   ledgerFetches: 0,
   undatedFetches: 0,
@@ -21,11 +21,11 @@ const state = vi.hoisted(() => ({
 
 vi.mock('../../data', () => ({
   relationshipsData: {
-    getDefaultHolder: () => Promise.resolve(state.defaultHolderId),
-    onDefaultHolderChanged: (cb: (id: string | null) => void) => {
-      state.onDefaultHolderChangedCb = cb;
+    getDefaults: () => Promise.resolve(state.defaults),
+    onDefaultsChanged: (cb: (defaults: RelationshipDefaults) => void) => {
+      state.onDefaultsChangedCb = cb;
       return () => {
-        state.onDefaultHolderChangedCb = null;
+        state.onDefaultsChangedCb = null;
       };
     },
     onChanged: (cb: () => void) => {
@@ -76,8 +76,8 @@ async function flush() {
 }
 
 beforeEach(() => {
-  state.defaultHolderId = null;
-  state.onDefaultHolderChangedCb = null;
+  state.defaults = { holder: null, observer: null, value: null };
+  state.onDefaultsChangedCb = null;
   state.onChangedCbs = [];
   state.ledgerFetches = 0;
   state.undatedSets = [];
@@ -93,13 +93,13 @@ afterEach(() => {
 });
 
 describe('useRelationshipEditorConfig default holder refresh', () => {
-  it('refreshes on relationshipsData.onDefaultHolderChanged, not only on file changes', async () => {
+  it('refreshes on relationshipsData.onDefaultsChanged, not only on file changes', async () => {
     act(() => root.render(<Host />));
     await flush();
     expect(lastDefaultHolderId).toBeNull();
 
-    expect(state.onDefaultHolderChangedCb).toBeTruthy();
-    act(() => state.onDefaultHolderChangedCb!('npc-1'));
+    expect(state.onDefaultsChangedCb).toBeTruthy();
+    act(() => state.onDefaultsChangedCb!({ holder: 'npc-1', observer: null, value: null }));
     await flush();
 
     expect(lastDefaultHolderId).toBe('npc-1');

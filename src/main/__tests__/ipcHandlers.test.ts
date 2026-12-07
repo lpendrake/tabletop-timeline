@@ -36,7 +36,7 @@ vi.mock('../entity-index-handlers.js', () => ({
 import { registerIpcHandlers } from '../ipcHandlers.js';
 import { LATEST_VERSION } from '../migration/registry.js';
 import { getCampaignVersion } from '../migration/campaign-version.js';
-import { getDefaultReputationHolder } from '../settings/relationship-settings.js';
+import { getRelationshipDefaults } from '../settings/relationship-settings.js';
 
 const tmpDirs: string[] = [];
 
@@ -168,7 +168,7 @@ describe('campaign:create IPC handler', () => {
     const idMatch = /^id: (\S+)/m.exec(partyContent);
     const partyId = idMatch?.[1];
     expect(partyId).toBeTruthy();
-    expect(getDefaultReputationHolder(result.path!)).toBe(partyId);
+    expect(getRelationshipDefaults(result.path!).holder).toBe(partyId);
   });
 });
 
