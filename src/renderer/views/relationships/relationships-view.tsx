@@ -15,6 +15,7 @@ import '../../relationships/components/relationships.css';
 import '../../relationships/components/top-bar.css';
 import '../../relationships/components/toolbar.css';
 import '../../relationships/components/placeholder-tab-body.css';
+import { useTranslation } from '../../i18n';
 
 export interface RelationshipsViewProps {
   campaignPath: string;
@@ -31,6 +32,7 @@ export function RelationshipsView({
   onOpenById,
   onOpenEvent,
 }: RelationshipsViewProps) {
+  const { t } = useTranslation();
   const library = useRelationshipLibraryContext();
   const state = useRelationships({ campaignPath, library, entityLabelMap, getEntityIndex });
   const columnWidths = useColumnWidths(campaignPath);
@@ -90,7 +92,7 @@ export function RelationshipsView({
           />
         </>
       ) : (
-        <div className="rel-empty">No relationship tracks are available.</div>
+        <div className="rel-empty">{t('relationships:view.noTracks')}</div>
       )}
     </div>
   );

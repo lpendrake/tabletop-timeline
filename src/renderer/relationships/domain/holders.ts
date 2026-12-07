@@ -4,6 +4,7 @@
 import type { Ledger } from '../../../shared/relationships/model';
 import type { TrackKind } from '../../../shared/relationships/spec';
 import type { PickerOption } from '../../shared/searchable-picker/picker-model';
+import { t } from '../../../shared/i18n';
 
 /** Sentinel holder id meaning "all holders" / "anyone". */
 export const ALL_HOLDERS = '*';
@@ -37,12 +38,23 @@ export function holdersForTrack(
 
 /** Picker caption: `Toward` for ordinal, `Holder` otherwise. */
 export function pickerLabel(kind: TrackKind): string {
-  return kind === 'ordinal' ? 'Toward' : 'Holder';
+  return kind === 'ordinal'
+    ? t('relationships:holderPicker.toward')
+    : t('relationships:holderPicker.holder');
+}
+
+/** Accessible name of the picker's search field: `Search towards` for ordinal, `Search holders` otherwise. */
+export function pickerSearchLabel(kind: TrackKind): string {
+  return kind === 'ordinal'
+    ? t('relationships:holderPicker.searchToward')
+    : t('relationships:holderPicker.searchHolders');
 }
 
 /** Label of the all-entry: `Anyone` for ordinal, `All holders` otherwise. */
 export function allLabel(kind: TrackKind): string {
-  return kind === 'ordinal' ? 'Anyone' : 'All holders';
+  return kind === 'ordinal'
+    ? t('relationships:holderPicker.anyone')
+    : t('relationships:holderPicker.allHolders');
 }
 
 /**

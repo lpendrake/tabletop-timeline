@@ -1,1 +1,177 @@
-{}
+{
+  "view": {
+    "noTracks": "No relationship tracks are available."
+  },
+  "topBar": {
+    "title": "Relationships",
+    "tabsLabel": "Relationship tracks",
+    "asOf": "as of {{date}}"
+  },
+  "tabs": {
+    "meta": "{{kind}} · {{count}}",
+    "kind": {
+      "numeric": "numeric",
+      "ordinal": "ordinal",
+      "categorical": "categorical"
+    },
+    "emptyTrack": "No <track/> changes yet. Type <slash/> in an event or note and choose Relationships › <track/>."
+  },
+  "problems": {
+    "count_one": "{{count}} problem",
+    "count_other": "{{count}} problems",
+    "title": "Relationship problems",
+    "open": "Open",
+    "inTrack": "Problems in this track"
+  },
+  "toolbar": {
+    "sortLabel": "Sort",
+    "sort": {
+      "mine": "My order",
+      "recent": "Recently changed",
+      "alpha": "A–Z"
+    }
+  },
+  "search": {
+    "placeholder": "Search...",
+    "ariaLabel": "Search relationships",
+    "clear": "Clear search",
+    "count": "{{matched}} of {{total}}",
+    "noMatch": "Nothing matches \"{{query}}\"",
+    "noMatchInScopes": "Nothing matches \"{{query}}\" in the enabled scopes",
+    "scope": {
+      "name": "Name",
+      "band": "Band",
+      "holder": "Holder",
+      "tag": "Tag",
+      "observer": "Observer",
+      "reason": "Reason"
+    }
+  },
+  "holderPicker": {
+    "holder": "Holder",
+    "toward": "Toward",
+    "allHolders": "All holders",
+    "anyone": "Anyone",
+    "placeholder": "Search {{count}} entities…",
+    "searchHolders": "Search holders",
+    "searchToward": "Search towards"
+  },
+  "rowMenu": {
+    "moveToTop": "Move to top",
+    "moveUp": "Move up",
+    "moveDown": "Move down"
+  },
+  "group": {
+    "standingWith": "standing with {{rows}}"
+  },
+  "columns": {
+    "entries": "Entries",
+    "last": "Last change",
+    "name": "Standing with",
+    "band": "Band",
+    "value": "Value",
+    "sortedAscending": "{{title}}, sorted ascending",
+    "sortedDescending": "{{title}}, sorted descending",
+    "resize": "Resize {{title}} column",
+    "resizeHint": "Drag to resize, double-click to reset"
+  },
+  "categorical": {
+    "columns": {
+      "holder": "Holder",
+      "tag": "Tag",
+      "observer": "Observer",
+      "reason": "Reason"
+    },
+    "hint": "Click a section to fold it · click a row for its history",
+    "mutual": "mutual",
+    "showHistory": "Show history: {{holder}}, {{tag}}, {{observer}}",
+    "hideHistory": "Hide history: {{holder}}, {{tag}}, {{observer}}",
+    "groupBy": "Group by",
+    "groupByHolder": "Holder",
+    "groupByTag": "Tag",
+    "gained": "gained",
+    "lost": "lost",
+    "mirroredFrom": "(mirrored from {{name}}'s side)"
+  },
+  "history": {
+    "mirrored": "(mirrored)",
+    "undatedNotes": "Undated notes",
+    "note": "Note",
+    "undatedNote": "Undated note",
+    "set": "set",
+    "entries_one": "{{count}} entry",
+    "entries_other": "{{count}} entries",
+    "entriesScheduled_one": "{{count}} entry · scheduled",
+    "entriesScheduled_other": "{{count}} entries · scheduled",
+    "matches_one": "· {{count}} match",
+    "matches_other": "· {{count}} matches",
+    "lineTooltip": "{{summary}} ({{change}} from {{start}})",
+    "dotTooltip": "{{summary}} as of {{date}}",
+    "yearTooltip": "{{label}}: Changed by {{change}}. Started at {{from}}, ended at {{to}}",
+    "yearTooltipFromBand": "{{label}}: Changed by {{change}}. Started at {{from}} ({{fromBand}}), ended at {{to}}",
+    "yearTooltipToBand": "{{label}}: Changed by {{change}}. Started at {{from}}, ended at {{to}} ({{toBand}})",
+    "yearTooltipBands": "{{label}}: Changed by {{change}}. Started at {{from}} ({{fromBand}}), ended at {{to}} ({{toBand}})"
+  },
+  "noteSection": {
+    "used": "Used on this track",
+    "unused": "Not used on this track"
+  },
+  "roles": {
+    "holder": "holder",
+    "observer": "observer",
+    "amount": "amount",
+    "value": "value",
+    "option": "option",
+    "reason": "reason"
+  },
+  "readable": {
+    "defaultReason": "Unspecified",
+    "choose": "choose {{role}}"
+  },
+  "editor": {
+    "menu": "Relationships",
+    "removeChange": "Remove relationship change",
+    "defaultHolder": "default holder",
+    "thisNote": "this note",
+    "useAndMakeDefault": "Use {{name}} and make it the default holder",
+    "create": "Create \"{{name}}\"",
+    "createSymmetrical": "Create \"{{name}}\" (symmetrical)"
+  },
+  "directive": {
+    "notEnvelope": "Not a directive envelope",
+    "missingActionKey": "Directive envelope is missing an action key",
+    "actionKeySpace": "Directive envelope must have exactly one space after the action key",
+    "notTerminated": "Directive is not terminated",
+    "notTerminatedOnLine": "Directive is not terminated on its line",
+    "unmatchedBrace": "Unmatched closing brace in directive",
+    "malformedToken": "Malformed role token: expected `{role:value}`",
+    "nestedBraces": "Nested braces are not allowed in a token",
+    "unknownRole": "Unknown role \"{{role}}\"",
+    "duplicateRole": "Duplicate role \"{{role}}\"",
+    "trackNotFound": "Relationship track {{trackId}} not found",
+    "unknownAction": "Unknown action \"{{action}}\" for track {{track}}",
+    "notAllowedInNote": "Notes have no order, so this can't be used here. Use an event.",
+    "unknownNote": "Unknown note {{note}}",
+    "unknownRung": "Unknown rung \"{{rung}}\" for {{track}}",
+    "unknownOption": "Unknown option \"{{option}}\" for {{track}}",
+    "notNumber": "\"{{raw}}\" is not a number",
+    "notWhole": "{{value}} must be a whole number",
+    "zeroAmount": "Amount cannot be zero",
+    "outOfRange": "{{value}} is out of range for {{track}}",
+    "eventHasNoDate": "Event has no date"
+  },
+  "setConflict": {
+    "base": "Only one note may set this relationship",
+    "alsoSetIn": "also set in {{names}}",
+    "duplicateInNote": "set more than once in this note"
+  },
+  "entity": {
+    "unknown": "Unknown note"
+  },
+  "index": {
+    "indexed_one": "{{count}} relationship directive indexed",
+    "indexed_other": "{{count}} relationship directives indexed",
+    "invalid_one": "{{count}} invalid relationship directive:",
+    "invalid_other": "{{count}} invalid relationship directives:"
+  }
+}

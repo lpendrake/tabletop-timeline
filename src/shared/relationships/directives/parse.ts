@@ -16,6 +16,7 @@ import { parser as baseMarkdownParser, GFM, Subscript, Superscript, Emoji } from
 import { Role } from '../spec.js';
 import { isRole } from '../templates.js';
 import { extractWikiLinkIds } from '../../entity-tags.js';
+import { t } from '../../i18n/index.js';
 
 export interface RoleToken {
   role: string;
@@ -122,7 +123,9 @@ function parseEnvelopeAt(source: string, start: number, ordinal: number): Envelo
   // Caller already checked this matches; kept for type-narrowing safety.
   /* istanbul ignore next */
   if (!envelopeMatch) {
-    return { error: { from: start, to: start + 2, message: 'Not a directive envelope' } };
+    return {
+      error: { from: start, to: start + 2, message: t('relationships:directive.notEnvelope') },
+    };
   }
   // The capture group's own `[a-z0-9]{4}` shape is the only validity check a
   // track id needs here — a separate `TRACK_ID_RE` test would be unreachable.
@@ -138,7 +141,7 @@ function parseEnvelopeAt(source: string, start: number, ordinal: number): Envelo
       error: {
         from: start,
         to: lineEndAfter(source, start),
-        message: 'Directive envelope is missing an action key',
+        message: t('relationships:directive.missingActionKey'),
       },
     };
   }
@@ -148,7 +151,7 @@ function parseEnvelopeAt(source: string, start: number, ordinal: number): Envelo
       error: {
         from: start,
         to: lineEndAfter(source, start),
-        message: 'Directive envelope must have exactly one space after the action key',
+        message: t('relationships:directive.actionKeySpace'),
       },
     };
   }
@@ -167,12 +170,16 @@ function parseEnvelopeAt(source: string, start: number, ordinal: number): Envelo
 
     if (i >= source.length) {
       return {
-        error: { from: start, to: source.length, message: 'Directive is not terminated' },
+        error: {
+          from: start,
+          to: source.length,
+          message: t('relationships:directive.notTerminated'),
+        },
       };
     }
     if (source[i] === '\n') {
       return {
-        error: { from: start, to: i, message: 'Directive is not terminated on its line' },
+        error: { from: start, to: i, message: t('relationships:directive.notTerminatedOnLine') },
       };
     }
 
@@ -192,7 +199,7 @@ function parseEnvelopeAt(source: string, start: number, ordinal: number): Envelo
         return { directive };
       }
       return {
-        error: { from: start, to: i + 1, message: 'Unmatched closing brace in directive' },
+        error: { from: start, to: i + 1, message: t('relationships:directive.unmatchedBrace') },
       };
     }
 
@@ -208,7 +215,7 @@ function parseEnvelopeAt(source: string, start: number, ordinal: number): Envelo
         error: {
           from: tokenFrom,
           to: lineEndAfter(source, start),
-          message: 'Malformed role token: expected `{role:value}`',
+          message: t('relationships:directive.malformedToken'),
         },
       };
     }
@@ -221,17 +228,21 @@ function parseEnvelopeAt(source: string, start: number, ordinal: number): Envelo
 
     if (i >= source.length) {
       return {
-        error: { from: start, to: source.length, message: 'Directive is not terminated' },
+        error: {
+          from: start,
+          to: source.length,
+          message: t('relationships:directive.notTerminated'),
+        },
       };
     }
     if (source[i] === '\n') {
       return {
-        error: { from: start, to: i, message: 'Directive is not terminated on its line' },
+        error: { from: start, to: i, message: t('relationships:directive.notTerminatedOnLine') },
       };
     }
     if (source[i] === '{') {
       return {
-        error: { from: tokenFrom, to: i, message: 'Nested braces are not allowed in a token' },
+        error: { from: tokenFrom, to: i, message: t('relationships:directive.nestedBraces') },
       };
     }
 
@@ -240,12 +251,20 @@ function parseEnvelopeAt(source: string, start: number, ordinal: number): Envelo
 
     if (!isRole(roleName)) {
       return {
-        error: { from: tokenFrom, to: tokenTo, message: `Unknown role "${roleName}"` },
+        error: {
+          from: tokenFrom,
+          to: tokenTo,
+          message: t('relationships:directive.unknownRole', { role: roleName }),
+        },
       };
     }
     if (seenRoles.has(roleName)) {
       return {
-        error: { from: tokenFrom, to: tokenTo, message: `Duplicate role "${roleName}"` },
+        error: {
+          from: tokenFrom,
+          to: tokenTo,
+          message: t('relationships:directive.duplicateRole', { role: roleName }),
+        },
       };
     }
     seenRoles.add(roleName);

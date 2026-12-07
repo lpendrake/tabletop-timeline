@@ -1,4 +1,5 @@
 import type { ContextMenuItem } from '../../shared/context-menu';
+import { t } from '../../../shared/i18n';
 
 export interface RowMoveHandlers {
   onMoveToTop: () => void;
@@ -13,8 +14,23 @@ export function buildRowMoveMenuItems(
   isLast: boolean,
 ): ContextMenuItem[] {
   return [
-    { kind: 'action', label: 'Move to top', onSelect: handlers.onMoveToTop, disabled: isFirst },
-    { kind: 'action', label: 'Move up', onSelect: handlers.onMoveUp, disabled: isFirst },
-    { kind: 'action', label: 'Move down', onSelect: handlers.onMoveDown, disabled: isLast },
+    {
+      kind: 'action',
+      label: t('relationships:rowMenu.moveToTop'),
+      onSelect: handlers.onMoveToTop,
+      disabled: isFirst,
+    },
+    {
+      kind: 'action',
+      label: t('relationships:rowMenu.moveUp'),
+      onSelect: handlers.onMoveUp,
+      disabled: isFirst,
+    },
+    {
+      kind: 'action',
+      label: t('relationships:rowMenu.moveDown'),
+      onSelect: handlers.onMoveDown,
+      disabled: isLast,
+    },
   ];
 }

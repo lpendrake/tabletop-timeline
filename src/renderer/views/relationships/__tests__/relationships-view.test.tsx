@@ -11,6 +11,8 @@ import type {
   RelationshipDelta,
 } from '../../../../shared/relationships';
 import type { EntityIndexEntry } from '../../../../types/global';
+import { installPseudoLocale } from '../../../../shared/i18n/__tests__/pseudo-locale';
+import { untranslatedText } from '../../../i18n/__tests__/untranslated-text';
 
 // ---- Hoisted mock state (mutable across a test, read inside the mock factories) ----
 
@@ -856,5 +858,100 @@ describe('RelationshipsView', () => {
       await selectTab('Attitude');
       expect(rowFor('Anna').querySelector('.rel-row-last')?.textContent).toMatch(/^= Friendly /);
     });
+  });
+});
+
+describe('RelationshipsView translation', () => {
+  let restoreLocale: (() => Promise<void>) | null = null;
+  afterEach(async () => {
+    await act(async () => {
+      await restoreLocale?.();
+    });
+    restoreLocale = null;
+  });
+
+  // Track names, entity names, event titles, reasons and in-game dates are data; everything else is wrapped.
+  const DATA = [
+    'PF2E Reputation',
+    'Attitude',
+    'Relationship tags',
+    'Zara',
+    'Anna',
+    'Mira',
+    'Kel',
+    'Docks defence',
+    'Defended the docks',
+    'Stole grain',
+    'Shared grain',
+    'Bad amount',
+    'member',
+    'a.md',
+    'timeline/docks.md',
+    'notes/npcs/a.md',
+    'notes/npcs/mira.md',
+    /^(= )?(Friendly|Hostile|Neutral|Helpful|Indifferent|Unfriendly)$/,
+    /^(Hunted|Hated|Disliked|Ignored|Liked|Admired|Revered)$/,
+    /\d{4}/,
+  ];
+
+  function expectTranslated() {
+    expect(untranslatedText(document.body, { allow: DATA })).toEqual([]);
+  }
+
+  it('Every visible string in the relationships view (top bar, tabs, column headers, search, row menus, problems badge) is translated', async () => {
+    state.invalid = [invalidEntry('timeline/docks.md')];
+    state.ledgers = [
+      ...fixtureLedgers(),
+      ledger('aaaa', 'bbbb', 'tg01', [delta({ op: 'add', key: 'member' } as never)]),
+    ];
+    restoreLocale = await installPseudoLocale();
+    await mount();
+
+    expectTranslated();
+    act(() => {
+      fireEvent.contextMenu(rowFor('Anna'));
+    });
+    const items = state.contextMenuSpy.mock.calls.at(-1)?.[0] as Array<{ label: string }>;
+    expect(items.map((i) => i.label)).toEqual(['⟦Move to top⟧', '⟦Move up⟧', '⟦Move down⟧']);
+
+    act(() => {
+      fireEvent.click($('.rel-problems-pill'));
+    });
+    expectTranslated();
+    act(() => {
+      fireEvent.click($('.rel-problems-pill'));
+    });
+    act(() => {
+      fireEvent.click($('.rel-holder-button'));
+    });
+    expectTranslated();
+    act(() => {
+      fireEvent.mouseDown($('.searchable-picker-row'));
+    });
+    await flush();
+    await search('zara');
+    expectTranslated();
+
+    for (const name of ['Attitude', 'Relationship tags']) {
+      await selectTab(name);
+      expectTranslated();
+    }
+
+    // A categorical row's history shows its change word.
+    act(() => {
+      fireEvent.click($('.rel-cat-row'));
+    });
+    expect($('.rel-cat-entry-change').textContent).toBe('⟦gained⟧');
+    expectTranslated();
+  });
+
+  it('Built-in track names and labels show as defined in the track', async () => {
+    restoreLocale = await installPseudoLocale();
+    await mount();
+    expect(tabButtons().map((t) => t.textContent)).toEqual([
+      'PF2E Reputation ⟦⟦numeric⟧ · 3⟧',
+      'Attitude ⟦⟦ordinal⟧ · 3⟧',
+      'Relationship tags ⟦⟦categorical⟧ · 0⟧',
+    ]);
   });
 });

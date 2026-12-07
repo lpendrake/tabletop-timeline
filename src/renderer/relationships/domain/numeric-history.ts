@@ -25,10 +25,9 @@ import {
   type ChangeTone,
 } from './row-display';
 import type { HistoryEntry } from './view-rows';
+import { t } from '../../../shared/i18n';
 
 const ARROW = ' → ';
-const NOTE_LINK_LABEL = 'Note';
-const SET_AMOUNT = 'set';
 
 export interface NumericHistoryContext {
   track: NumericTrack;
@@ -76,7 +75,7 @@ export interface HistoryYearModel {
 
 /** `Note` for an undated entry; else the event title, or the filename for an untitled event. */
 function linkLabelOf(entry: HistoryEntry): string {
-  if (entry.at === null) return NOTE_LINK_LABEL;
+  if (entry.at === null) return t('relationships:history.note');
   return entry.eventTitle ?? basename(entry.delta.declaredIn.path);
 }
 
@@ -88,7 +87,9 @@ function reasonTooltipOf(entry: HistoryEntry): string {
 }
 
 function amountOf(entry: HistoryEntry): string {
-  return entry.delta.op === 'adjust' ? formatSigned(entry.delta.by) : SET_AMOUNT;
+  return entry.delta.op === 'adjust'
+    ? formatSigned(entry.delta.by)
+    : t('relationships:history.set');
 }
 
 /** `+4 · 14 → 18 · Night of Ash`; `set` in place of the amount for a set. */
@@ -98,18 +99,26 @@ export function entryTooltip(entry: HistoryEntry): string {
   return [amountOf(entry), `${from}${ARROW}${to}`, linkLabelOf(entry)].join(SEPARATOR);
 }
 
-function bandSuffix(track: NumericTrack, value: number): string {
-  const label = track.labelFor(value);
-  return typeof label === 'string' ? ` (${label})` : '';
-}
-
 /** `4724: Changed by +9. Started at 3 (Disliked), ended at 12 (Liked)`; band names only on banded tracks. */
 export function yearTooltip(label: string, from: number, to: number, track: NumericTrack): string {
-  return (
-    `${label}: Changed by ${formatSigned(to - from)}. ` +
-    `Started at ${formatNumber(from)}${bandSuffix(track, from)}, ` +
-    `ended at ${formatNumber(to)}${bandSuffix(track, to)}`
-  );
+  const fromBand = track.labelFor(from);
+  const toBand = track.labelFor(to);
+  const key =
+    typeof fromBand === 'string'
+      ? typeof toBand === 'string'
+        ? 'relationships:history.yearTooltipBands'
+        : 'relationships:history.yearTooltipFromBand'
+      : typeof toBand === 'string'
+        ? 'relationships:history.yearTooltipToBand'
+        : 'relationships:history.yearTooltip';
+  return t(key, {
+    label,
+    change: formatSigned(to - from),
+    from: formatNumber(from),
+    to: formatNumber(to),
+    fromBand,
+    toBand,
+  });
 }
 
 function entryModel(entry: HistoryEntry, ctx: NumericHistoryContext): HistoryEntryModel {

@@ -3,6 +3,7 @@ import type { MoveRow } from '../domain/view-order';
 import type { ViewGroup } from '../domain/view-rows';
 import { useRowReorder } from '../hooks/use-row-drag';
 import { activateOnKey, DragHandle, dropTargetProps, openRowMoveMenu } from './row-controls';
+import { useTranslation } from '../../i18n';
 
 export interface GroupHeaderProps {
   group: ViewGroup;
@@ -15,6 +16,7 @@ export interface GroupHeaderProps {
 }
 
 export function GroupHeader(props: GroupHeaderProps) {
+  const { t } = useTranslation();
   const { group, groupsListKey, canDrag, moveRow, isFirst, isLast } = props;
   const drag = useRowReorder(groupsListKey, group.holderId, moveRow);
   const toggle = () => props.toggleGroup(group.holderId);
@@ -38,7 +40,9 @@ export function GroupHeader(props: GroupHeaderProps) {
         {group.collapsed ? '▸' : '▾'}
       </span>
       <span className="rel-group-name">{group.label}</span>
-      <span className="rel-group-count">standing with {group.rows.length}</span>
+      <span className="rel-group-count">
+        {t('relationships:group.standingWith', { rows: group.rows.length })}
+      </span>
     </div>
   );
 }

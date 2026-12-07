@@ -1,4 +1,4 @@
-import { setI18n, useTranslation as useTranslationIn } from 'react-i18next';
+import { setI18n, Trans, useTranslation as useTranslationIn } from 'react-i18next';
 import { i18n } from '../../shared/i18n';
 import { NAMESPACES } from '../../shared/i18n/resources';
 
@@ -20,4 +20,5 @@ export {
   type MessageKey,
 } from '../../shared/i18n';
 
+export { Trans };
 export { intlLocale } from './intl-locale';

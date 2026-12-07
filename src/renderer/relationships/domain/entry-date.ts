@@ -1,5 +1,6 @@
 import { CalendarProvider } from '../../timeline/calendar/provider';
 import { formatDayMonthYear } from '../../timeline/calendar/format';
+import { t } from '../../../shared/i18n';
 
 /**
  * Display date for a ledger entry. `at` is epoch seconds, or null for an undated
@@ -8,7 +9,8 @@ import { formatDayMonthYear } from '../../timeline/calendar/format';
  */
 export function formatEntryDate(at: number | null, opts: { narrow?: boolean } = {}): string {
   const narrow = opts.narrow === true;
-  if (at === null) return narrow ? 'Note' : 'Undated note';
+  if (at === null)
+    return narrow ? t('relationships:history.note') : t('relationships:history.undatedNote');
   return formatDayMonthYear(CalendarProvider.get().fromEpochSeconds(at), { shortMonth: narrow });
 }
 

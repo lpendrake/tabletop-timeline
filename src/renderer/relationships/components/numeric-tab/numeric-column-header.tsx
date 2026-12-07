@@ -1,12 +1,13 @@
 import {
   COLUMN_LIMITS,
-  COLUMN_TITLES,
+  columnTitle,
   visibleColumns,
   type ColumnWidths,
   type NumericColumn,
 } from '../../domain/numeric-columns';
 import { columnSortOf, columnTitleLabel, type RowSort, type SortColumn } from '../../domain/sort';
 import { useColumnResize } from '../../hooks/use-column-resize';
+import { useTranslation } from '../../../i18n';
 
 export interface NumericColumnHeaderProps {
   hasBands: boolean;
@@ -20,13 +21,14 @@ export interface NumericColumnHeaderProps {
 /** The info panel's column titles: each sorts by its column when clicked and has a grip on its right edge to resize it. */
 export function NumericColumnHeader(props: NumericColumnHeaderProps) {
   const { hasBands, widths, sortMode, sortByColumn } = props;
+  const { t } = useTranslation();
   const gripProps = useColumnResize(props);
   return (
     <div className="rel-num-left">
       <span />
       {visibleColumns(hasBands).map((column) => {
         const dir = columnSortOf(sortMode, column);
-        const title = COLUMN_TITLES[column];
+        const title = columnTitle(column);
         return (
           <div
             key={column}
@@ -50,12 +52,12 @@ export function NumericColumnHeader(props: NumericColumnHeaderProps) {
               className="rel-num-grip"
               role="separator"
               aria-orientation="vertical"
-              aria-label={`Resize ${title} column`}
+              aria-label={t('relationships:columns.resize', { title })}
               aria-valuenow={widths[column]}
               aria-valuemin={COLUMN_LIMITS[column].min}
               aria-valuemax={COLUMN_LIMITS[column].max}
               tabIndex={0}
-              title="Drag to resize, double-click to reset"
+              title={t('relationships:columns.resizeHint')}
               {...gripProps(column, widths[column])}
             />
           </div>

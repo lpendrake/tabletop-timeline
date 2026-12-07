@@ -16,7 +16,7 @@ import { revealInExplorer } from '../shared/reveal-in-explorer';
 import { buildEntityLink, buildAssetLink } from '../shared/entity-link';
 import { copyToClipboard } from '../shared/clipboard';
 import { useRelationshipEditorConfig } from '../relationships/hooks/use-relationship-editor-config';
-import { NOTE_DEFAULT_REASON } from '../../shared/relationships';
+import { noteDefaultReason } from '../../shared/relationships';
 import { NoteContextMenu } from './components/note-context-menu.tsx';
 import { LabelOverrideEditor } from '../shared/components/label-override-editor';
 import { EditorTabs } from './components/editor-tabs.tsx';
@@ -86,7 +86,7 @@ export function NotesApp({
   const { liveExtensions: relationshipExtensions, contextMenu: editorContextMenu } =
     useRelationshipEditorConfig({
       entityIndex: ctrl.entityIndex,
-      defaultReason: NOTE_DEFAULT_REASON,
+      defaultReason: noteDefaultReason(),
       onOpenNote: ctrl.handleOpenLink,
       place: 'note',
       activeNote: () =>

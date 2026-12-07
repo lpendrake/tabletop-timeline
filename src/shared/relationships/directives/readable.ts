@@ -9,9 +9,12 @@ import { extractBlanks } from '../templates.js';
 import { ResolvedTrack } from '../resolve.js';
 import { ParsedDirective, noteIdOf } from './parse.js';
 import { DirectiveProblem } from './interpret.js';
+import { t } from '../../i18n/index.js';
 
-/** The default reason shown when a directive's `reason` blank is empty and lives on a note. */
-export const NOTE_DEFAULT_REASON = 'Unspecified';
+/** The default reason shown when a directive's `reason` blank is empty and lives on a note. Display-only: the file keeps `{reason:}`. */
+export function noteDefaultReason(): string {
+  return t('relationships:readable.defaultReason');
+}
 
 export type ReadablePart =
   | { kind: 'text'; text: string }
@@ -30,7 +33,7 @@ export type ReadablePart =
 export interface ReadableContext {
   track: ResolvedTrack | null;
   labelForNote: (id: string) => string;
-  /** The event title, or 'Unspecified' when the directive lives in a note. */
+  /** The event title, or `noteDefaultReason()` when the directive lives in a note. */
   defaultReason: string;
   problems?: DirectiveProblem[];
 }
@@ -39,7 +42,7 @@ export interface ReadableContext {
 export function promptFor(role: Role, template: string): string {
   const blank = extractBlanks(template).find((b) => b.role === role);
   if (blank?.prompt) return blank.prompt;
-  return `choose ${role}`;
+  return t('relationships:readable.choose', { role: t(`relationships:roles.${role}`) });
 }
 
 function formatAmount(value: string): { display: string; problem?: true } {

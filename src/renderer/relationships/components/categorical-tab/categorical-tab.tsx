@@ -15,6 +15,7 @@ import { NoticeView, TrackProblems } from '../tab-notices';
 import { OptionChipView } from './option-chip';
 import { TagHistory } from './tag-history';
 import './categorical-tab.css';
+import { useTranslation } from '../../../i18n';
 
 export interface CategoricalTabProps {
   /** The tab's toolbar, shown above the table. */
@@ -34,16 +35,14 @@ export interface CategoricalTabProps {
   onOpenEvent: (filename: string) => void;
 }
 
-const COLUMNS = ['', 'Holder', 'Tag', '', 'Observer', 'Reason'];
-
 /** The toolbar's usage hint. */
 export function CategoricalHint() {
-  return (
-    <span className="rel-cat-hint">Click a section to fold it · click a row for its history</span>
-  );
+  const { t } = useTranslation();
+  return <span className="rel-cat-hint">{t('relationships:categorical.hint')}</span>;
 }
 
 function SectionRow(props: { section: TableSection; folded: boolean; onToggle: () => void }) {
+  const { t } = useTranslation();
   const { section, folded } = props;
   return (
     <button
@@ -58,7 +57,9 @@ function SectionRow(props: { section: TableSection; folded: boolean; onToggle: (
       {section.chip ? (
         <>
           <OptionChipView chip={section.chip} />
-          {section.mutual && <span className="rel-cat-mutual">mutual</span>}
+          {section.mutual && (
+            <span className="rel-cat-mutual">{t('relationships:categorical.mutual')}</span>
+          )}
         </>
       ) : (
         <span className="rel-cat-holder">{section.title}</span>
@@ -75,7 +76,16 @@ function ResultRow(props: {
   onToggle: () => void;
   onOpenById: (id: string) => void;
 }) {
+  const { t } = useTranslation();
   const { row, open, highlight, onOpenById } = props;
+  const historyKey = open
+    ? 'relationships:categorical.hideHistory'
+    : 'relationships:categorical.showHistory';
+  const historyLabel = t(historyKey, {
+    holder: row.holderLabel,
+    tag: row.chip.label,
+    observer: row.observerLabel,
+  });
   return (
     // Clicking anywhere toggles; the links inside stop their own clicks, and the chevron is the keyboard control.
     <div className="rel-cat-row" onClick={props.onToggle}>
@@ -83,7 +93,7 @@ function ResultRow(props: {
         type="button"
         className="rel-cat-chevron"
         aria-expanded={open}
-        aria-label={`${open ? 'Hide' : 'Show'} history: ${row.holderLabel}, ${row.chip.label}, ${row.observerLabel}`}
+        aria-label={historyLabel}
       >
         <span aria-hidden="true">{open ? '▾' : '▸'}</span>
       </button>
@@ -113,7 +123,16 @@ function ResultRow(props: {
 }
 
 export function CategoricalTab(props: CategoricalTabProps) {
+  const { t } = useTranslation();
   const { track, view, query } = props;
+  const columns = [
+    '',
+    t('relationships:categorical.columns.holder'),
+    t('relationships:categorical.columns.tag'),
+    '',
+    t('relationships:categorical.columns.observer'),
+    t('relationships:categorical.columns.reason'),
+  ];
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
   // The open row closes when the grouping or query changes (adjusting state while rendering, not in an effect).
   const tableKey = `${view.groupBy}|${query}`;
@@ -134,7 +153,7 @@ export function CategoricalTab(props: CategoricalTabProps) {
       {view.sections.length > 0 && (
         <div className="rel-cat-table">
           <div className="rel-cat-columns" aria-hidden="true">
-            {COLUMNS.map((title, i) => (
+            {columns.map((title, i) => (
               <span key={i}>{title}</span>
             ))}
           </div>

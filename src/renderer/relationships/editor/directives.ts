@@ -53,7 +53,7 @@ import {
   type ResolvedTrack,
   type SetConflict,
 } from '../../../shared/relationships';
-import { UNKNOWN_ENTITY_LABEL } from '../../../shared/entity-labels';
+import { unknownEntityLabel } from '../domain/entity-picker-options';
 import { entityLabelMapField, setEntityLabels } from '../../shared/markdown-editor';
 import { parsedDirectivesField, directivesIn } from './parsed-directives';
 import { directiveSettings, settingsChanged, type DirectivePlace } from './config';
@@ -78,6 +78,7 @@ import {
   stepNumericValue,
   stepRung,
 } from '../domain/directive-values';
+import { t } from '../../../shared/i18n';
 
 /**
  * Which outline class (if any) a directive gets from its interpreted status:
@@ -181,7 +182,7 @@ function buildModels(state: EditorState): DirectiveModel[] {
 /** Looks up a note's label from the editor's entity labels, falling back to the unknown-entity label. */
 export function labelForNoteFrom(state: EditorState): (id: string) => string {
   const map = state.field(entityLabelMapField, false) ?? new Map<string, string>();
-  return (id: string) => map.get(id) ?? UNKNOWN_ENTITY_LABEL;
+  return (id: string) => map.get(id) ?? unknownEntityLabel();
 }
 
 /** How a blank's value reads right now (empty, typed text, or a label for a key/link). */
@@ -253,7 +254,7 @@ class CrossWidget extends WidgetType {
   override toDOM(view: EditorView): HTMLElement {
     const el = document.createElement('span');
     el.className = 'cm-directive-cross';
-    el.setAttribute('aria-label', 'Remove relationship change');
+    el.setAttribute('aria-label', t('relationships:editor.removeChange'));
     el.addEventListener('mousedown', (event) => {
       if (event.button !== 0) return;
       event.preventDefault();
