@@ -30,6 +30,7 @@ import { languages } from '@codemirror/language-data';
 import { editorThemeExtensions } from './theme';
 import { wikiLinks, setKnownIds, setEntityLabels } from './extensions/wiki-links';
 import type { WikiLinkSuggest } from './extensions/wiki-link-insert';
+import { editorPhrases } from './editor-phrases';
 import { markdownLinkClick } from './extensions/markdown-link-click';
 import { markdownLinkTooltip } from './extensions/markdown-link-tooltip';
 import { openExternalWithConfirm } from './open-external-link';
@@ -216,6 +217,7 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
       drawSelection(),
       dropCursor(),
       EditorState.allowMultipleSelections.of(true),
+      EditorState.phrases.of(editorPhrases()),
       indentOnInput(),
       syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
       bracketMatching(),

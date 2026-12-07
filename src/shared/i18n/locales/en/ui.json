@@ -1,1 +1,16 @@
-{}
+{
+  "picker": {
+    "pinned": "Pinned",
+    "all": "All"
+  },
+  "contextMenu": {
+    "searchMenu": "Search menu"
+  },
+  "labelEditor": {
+    "editTagLabel": "Edit Tag Label",
+    "editLinkLabel": "Edit Link Label",
+    "resetHint": "Default is the first heading in the note, or the event title",
+    "resetToDefault": "Reset to Default",
+    "saving": "Saving…"
+  }
+}

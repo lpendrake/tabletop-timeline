@@ -1,5 +1,6 @@
 import type { EditorState, Extension } from '@codemirror/state';
 import { hoverTooltip, type Tooltip } from '@codemirror/view';
+import { t } from '../../../../shared/i18n';
 import { linkAtPos, opensOnPlainClick } from './markdown-link-click';
 
 export interface MarkdownLinkTooltipConfig {
@@ -11,8 +12,8 @@ function isMacPlatform(): boolean {
 }
 
 export function linkHintText(url: string, readOnly: boolean, isMac: boolean): string {
-  if (opensOnPlainClick(url, readOnly)) return 'Click to open';
-  return `${isMac ? '⌘' : 'Ctrl'}+click to open`;
+  if (opensOnPlainClick(url, readOnly)) return t('editor:linkTooltip.clickToOpen');
+  return t('editor:linkTooltip.modifierClickToOpen', { modifier: isMac ? '⌘' : 'Ctrl' });
 }
 
 /** Tooltip for the markdown link at `pos`, or null when there is none. */

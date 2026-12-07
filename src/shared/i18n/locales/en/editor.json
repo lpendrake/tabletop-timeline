@@ -1,1 +1,82 @@
-{}
+{
+  "formatToolbar": {
+    "bold": "Bold (Ctrl+B)",
+    "italic": "Italic (Ctrl+I)",
+    "inlineCode": "Inline code (Ctrl+`)",
+    "strikethrough": "Strikethrough (Ctrl+Shift+S)",
+    "cycleHeading": "Cycle heading",
+    "bulletList": "Bullet list",
+    "orderedList": "Ordered list",
+    "blockquote": "Blockquote",
+    "insertLink": "Insert link",
+    "insertTable": "Insert table",
+    "insertCodeBlock": "Insert code block"
+  },
+  "contextMenu": {
+    "formatting": "Formatting",
+    "heading": "Heading",
+    "heading1": "Heading 1",
+    "heading2": "Heading 2",
+    "heading3": "Heading 3",
+    "bold": "Bold",
+    "italic": "Italic",
+    "code": "Code",
+    "strikethrough": "Strikethrough",
+    "bulletList": "Bullet list",
+    "numberedList": "Numbered list",
+    "blockquote": "Blockquote",
+    "copy": "Copy",
+    "paste": "Paste",
+    "keywords": {
+      "heading1": "h1,title",
+      "heading2": "h2",
+      "heading3": "h3",
+      "bold": "strong",
+      "code": "inline code",
+      "bulletList": "ul",
+      "numberedList": "ol"
+    }
+  },
+  "wikiLinks": {
+    "globally": "Globally…",
+    "locally": "Locally…",
+    "editLocalLinkLabel": "Edit Local Link Label",
+    "overrideLinkLabel": "Override link label",
+    "copyLink": "Copy link",
+    "copyLinkLabel": "Copy link label",
+    "goTo": "Go to"
+  },
+  "linkTooltip": {
+    "clickToOpen": "Click to open",
+    "modifierClickToOpen": "{{modifier}}+click to open"
+  },
+  "openExternalLink": {
+    "title": "Open link in your browser?",
+    "message": "You're leaving TableTop Timeline to open this link in your default browser:\n{{url}}",
+    "confirm": "Open link"
+  },
+  "codemirror": {
+    "find": "Find",
+    "replace": "Replace",
+    "next": "next",
+    "previous": "previous",
+    "all": "all",
+    "matchCase": "match case",
+    "regexp": "regexp",
+    "byWord": "by word",
+    "replaceButton": "replace",
+    "replaceAll": "replace all",
+    "close": "close",
+    "goToLine": "Go to line",
+    "go": "go",
+    "replacedMatches": "replaced $ matches",
+    "replacedMatchOnLine": "replaced match on line $",
+    "currentMatch": "current match",
+    "onLine": "on line",
+    "controlCharacter": "Control character",
+    "selectionDeleted": "Selection deleted",
+    "completions": "Completions",
+    "diagnostics": "Diagnostics",
+    "noDiagnostics": "No diagnostics"
+  }
+}

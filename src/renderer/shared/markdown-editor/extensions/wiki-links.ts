@@ -31,6 +31,7 @@ import {
 import { showContextMenu, type ContextMenuItem } from '../../context-menu';
 import '../../context-menu/context-menu.css';
 import { copyToClipboard } from '../../clipboard';
+import { t } from '../../../../shared/i18n';
 import { showLabelOverrideEditor } from '../../components/show-label-override-editor';
 import { showLocalLabelEditor } from '../../components/show-local-label-editor';
 import {
@@ -275,17 +276,17 @@ function makeWikiLinkContextMenuHandler(config: WikiLinksConfig): Extension {
       const overrideItems: ContextMenuItem[] = [
         {
           kind: 'action',
-          label: 'Globally…',
+          label: t('editor:wikiLinks.globally'),
           onSelect: () => showLabelOverrideEditor(link.id, 'linkLabel'),
         },
       ];
       if (!config.readOnly) {
         overrideItems.push({
           kind: 'action',
-          label: 'Locally…',
+          label: t('editor:wikiLinks.locally'),
           onSelect: () => {
             showLocalLabelEditor({
-              title: 'Edit Local Link Label',
+              title: t('editor:wikiLinks.editLocalLinkLabel'),
               initialValue: link.label ?? '',
               placeholder: entityLabelMap.get(link.id) ?? link.id,
               onSave: (value) => {
@@ -306,20 +307,24 @@ function makeWikiLinkContextMenuHandler(config: WikiLinksConfig): Extension {
       }
 
       if (overrideItems.length > 0) {
-        items.push({ kind: 'submenu', label: 'Override link label', items: overrideItems });
+        items.push({
+          kind: 'submenu',
+          label: t('editor:wikiLinks.overrideLinkLabel'),
+          items: overrideItems,
+        });
         items.push({ kind: 'separator' });
       }
 
       items.push({
         kind: 'action',
-        label: 'Copy link',
+        label: t('editor:wikiLinks.copyLink'),
         onSelect: () => {
           void copyToClipboard(view.state.doc.sliceString(link.from, link.to));
         },
       });
       items.push({
         kind: 'action',
-        label: 'Copy link label',
+        label: t('editor:wikiLinks.copyLinkLabel'),
         onSelect: () => {
           void copyToClipboard(resolveDisplayLabel(link, entityLabelMap));
         },
@@ -327,7 +332,7 @@ function makeWikiLinkContextMenuHandler(config: WikiLinksConfig): Extension {
       if (config.onOpen) {
         items.push({
           kind: 'action',
-          label: 'Go to',
+          label: t('editor:wikiLinks.goTo'),
           onSelect: () => config.onOpen!(link.id),
         });
       }

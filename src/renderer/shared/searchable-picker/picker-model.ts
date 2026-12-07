@@ -3,6 +3,7 @@
  * see `searchable-picker.tsx` for the component that wires this up to UI
  * state.
  */
+import { t } from '../../../shared/i18n';
 import { matchPath } from '../search/path-match';
 import { compareRanked, type MatchRank } from '../search/rank';
 import { wrapIndex } from '../search/wrap-index';
@@ -53,7 +54,13 @@ export function groupPickerOptions(
   query: string,
   config: GroupPickerConfig = {},
 ): PickerGroup[] {
-  const { pinned, recentIds, limit, pinnedLabel = 'Pinned', allLabel = 'All' } = config;
+  const {
+    pinned,
+    recentIds,
+    limit,
+    pinnedLabel = t('ui:picker.pinned'),
+    allLabel = t('ui:picker.all'),
+  } = config;
   const all = rankPickerOptions(options, query, recentIds, limit);
   if (!pinned) return all.length ? [{ key: 'all', options: all }] : [];
   const pinnedResult = rankPickerOptions(pinned, query);
