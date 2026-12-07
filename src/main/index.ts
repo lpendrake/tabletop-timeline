@@ -17,7 +17,7 @@ import { getRelationshipsStore } from './relationships-store.js';
 import type { RelationshipFileInput } from './relationships-store.js';
 import { readRootDir } from './settings/root-dir.js';
 import { readLanguage } from './settings/language-settings.js';
-import { i18n } from '../shared/i18n/index.js';
+import { i18n, t } from '../shared/i18n/index.js';
 import { readTrackLibrary } from './settings/relationship-tracks.js';
 import { EMPTY_TRACK_LIBRARY } from '../shared/relationships/index.js';
 
@@ -91,18 +91,18 @@ app.whenReady().then(async () => {
     const loader = new CampaignLoader([
       ...buildMigrationTasks(resolvedPath),
       {
-        name: 'Building entity index',
+        name: t('main:loading.buildingEntityIndex'),
         task: async (onProgress) => {
           relationshipInputs = [];
           const skipped: SkippedFile[] = [];
           entityIndex = buildEntityIndex(resolvedPath, onProgress, relationshipInputs, skipped);
-          const indexed = `${entityIndex.length} files indexed`;
+          const indexed = t('main:loading.filesIndexed', { count: entityIndex.length });
           const skippedSummary = summarizeSkipped(skipped);
           return skippedSummary ? `${indexed}\n${skippedSummary}` : indexed;
         },
       },
       {
-        name: 'Building relationship index',
+        name: t('main:loading.buildingRelationshipIndex'),
         task: async (onProgress) => {
           const rootDir = readRootDir();
           const library = rootDir ? readTrackLibrary(rootDir) : EMPTY_TRACK_LIBRARY;

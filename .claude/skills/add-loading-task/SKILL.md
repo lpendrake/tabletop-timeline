@@ -12,12 +12,12 @@ renderer via IPC.
 
 ## When to use this skill
 
-| Scenario | Use this skill? |
-|---|---|
-| Work that must complete before the campaign is usable | Yes |
-| Heavy IO that benefits from a visible progress bar | Yes |
-| Background work that can happen after open | No — do it lazily or on a file-change event |
-| Renderer-side data loading | No — that goes through the data port, not here |
+| Scenario                                              | Use this skill?                                |
+| ----------------------------------------------------- | ---------------------------------------------- |
+| Work that must complete before the campaign is usable | Yes                                            |
+| Heavy IO that benefits from a visible progress bar    | Yes                                            |
+| Background work that can happen after open            | No — do it lazily or on a file-change event    |
+| Renderer-side data loading                            | No — that goes through the data port, not here |
 
 ## Files
 
@@ -35,10 +35,12 @@ src/main/
 
 ```ts
 // src/main/campaign-loader.ts
-export type LoadingTask = (onProgress: (completed: number, total: number) => void) => Promise<string | void>;
+export type LoadingTask = (
+  onProgress: (completed: number, total: number) => void,
+) => Promise<string | void>;
 
 export interface NamedTask {
-  name: string;   // shown in the loading overlay (e.g. "Building entity index")
+  name: string; // shown in the loading overlay; a t('main:loading.…') message, e.g. "Building entity index"
   task: LoadingTask;
 }
 ```
@@ -101,6 +103,8 @@ If your task is truly async (network, child process), make the function
 `CampaignLoader` is still `LoadingTask` — a function that receives
 `onProgress` and returns `Promise<string | void>`. A returned string is a summary shown in
 the "Campaign loaded" notice (multi-line is fine); return nothing when there is nothing to report.
+Task names and summaries are user-facing text: add them to `src/shared/i18n/locales/en/main.json`
+(`loading.*`) and produce them with `t` from `src/shared/i18n/index.js`, when the loader is built.
 
 ### 2. Return data through the `campaign:open` result (if needed)
 
@@ -125,17 +129,17 @@ this step.
 import { validateTimeline } from './validate-timeline.js';
 
 let entityIndex: EntityIndexEntry[] = [];
-let myData: MyData | null = null;   // only if you need to return data
+let myData: MyData | null = null; // only if you need to return data
 
 const loader = new CampaignLoader([
   {
-    name: 'Building entity index',
+    name: t('main:loading.buildingEntityIndex'),
     task: async (onProgress) => {
       entityIndex = buildEntityIndex(resolvedPath, onProgress);
     },
   },
   {
-    name: 'Validating timeline',          // shown in the loading overlay
+    name: t('main:loading.validatingTimeline'), // shown in the loading overlay
     task: async (onProgress) => {
       validateTimeline(resolvedPath, onProgress);
     },
@@ -176,7 +180,10 @@ describe('validateTimeline', () => {
     });
     const ticks: Array<[number, number]> = [];
     validateTimeline(dir, (c, t) => ticks.push([c, t]));
-    expect(ticks).toEqual([[1, 2], [2, 2]]);
+    expect(ticks).toEqual([
+      [1, 2],
+      [2, 2],
+    ]);
   });
 
   it('does nothing when the directory is absent', () => {
@@ -215,8 +222,9 @@ npm run build                   # TypeScript clean
   errors silently inside a task — let them propagate so the UI shows the
   error state.
 - **Task name is user-visible.** It appears in the loading overlay
-  (`CampaignLoadOverlay`) as `progress.taskName`. Use title-case prose
-  ("Validating timeline files"), not identifiers ("validateTimeline").
+  (`CampaignLoadOverlay`) as `progress.taskName`. Use a
+  `t('main:loading.…')` message (English title-case prose such as "Validating timeline files"),
+  not an identifier ("validateTimeline") or a literal.
 
 ## See also
 

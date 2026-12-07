@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/index.js';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { parseMatter } from '../../../shared/matter.js';
@@ -23,9 +24,7 @@ export function buildNewFilename(epochSeconds: number, slug: string): string {
   const d = cal.fromEpochSeconds(epochSeconds);
 
   if (d.kind === 'intercalary') {
-    throw new Error(
-      `0003-rename-event-files: cannot build filename for intercalary date (epochSeconds=${epochSeconds})`,
-    );
+    throw new Error(t('main:migrations.renameFiles.intercalaryDate', { epochSeconds }));
   }
 
   const absYear = Math.abs(d.year);
@@ -44,7 +43,9 @@ export function buildNewFilename(epochSeconds: number, slug: string): string {
 }
 
 export const renameEventFilesMigration: Migration = {
-  name: 'Rename event files to day-of-year scheme',
+  get name() {
+    return t('main:migrations.renameFiles.name');
+  },
   targetVersion: 3,
   run: (campaignPath, onProgress) => {
     const eventsDir = path.join(campaignPath, EVENTS_SUBDIR);
@@ -71,9 +72,7 @@ export const renameEventFilesMigration: Migration = {
       const { data } = parseMatter(raw, MATTER_OPTS);
 
       if (data.epochSeconds === undefined) {
-        throw new Error(
-          `0003-rename-event-files: event file "${filename}" has no "epochSeconds" field — run migration 0002 first`,
-        );
+        throw new Error(t('main:migrations.renameFiles.missingEpochSeconds', { filename }));
       }
 
       const epochSeconds = Number(data.epochSeconds);
@@ -84,23 +83,19 @@ export const renameEventFilesMigration: Migration = {
       const stem = filename.slice(0, -3); // remove .md
       const match = OLD_SCHEME_PREFIX_RE.exec(stem);
       if (!match) {
-        throw new Error(`0003-rename-event-files: cannot parse old filename format "${filename}"`);
+        throw new Error(t('main:migrations.renameFiles.unparseableFilename', { filename }));
       }
 
       const slug = match[7]; // everything after the date prefix dash
       const newFilename = buildNewFilename(epochSeconds, slug) + '.md';
 
       if (!SAFE_FILENAME_RE.test(newFilename)) {
-        throw new Error(
-          `0003-rename-event-files: generated filename "${newFilename}" fails safety check`,
-        );
+        throw new Error(t('main:migrations.renameFiles.unsafeFilename', { filename: newFilename }));
       }
 
       const newFilePath = path.join(eventsDir, newFilename);
       if (fs.existsSync(newFilePath)) {
-        throw new Error(
-          `0003-rename-event-files: target filename "${newFilename}" already exists — collision detected`,
-        );
+        throw new Error(t('main:migrations.renameFiles.collision', { filename: newFilename }));
       }
 
       fs.renameSync(filePath, newFilePath);
@@ -118,9 +113,9 @@ export const renameEventFilesMigration: Migration = {
     }
 
     if (renameCount === 0) {
-      return 'no changes';
+      return t('main:migrations.noChanges');
     }
 
-    return `renamed ${renameCount} event file${renameCount === 1 ? '' : 's'}`;
+    return t('main:migrations.renameFiles.renamed', { count: renameCount });
   },
 };
