@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from '../../i18n';
+import type { ViewType } from '../../components/footer';
 import type { Campaign } from '../../../types/global';
 import { SettingRow } from './controls/setting-row';
 import { SelectField } from './controls/select-field';
@@ -10,7 +12,10 @@ interface Props {
   activeCampaign: Campaign | null;
 }
 
+const DEFAULT_VIEW_ORDER: ViewType[] = ['timeline', 'notes', 'relationships'];
+
 export function GeneralSection({ activeCampaign }: Props) {
+  const { t } = useTranslation();
   const [defaultView, setDefaultView] = useState<string>('timeline');
 
   useEffect(() => {
@@ -39,18 +44,17 @@ export function GeneralSection({ activeCampaign }: Props) {
   return (
     <>
       <SettingRow
-        label="Default view"
-        description="The view shown first when this campaign is opened."
+        label={t('settings:general.defaultView')}
+        description={t('settings:general.defaultViewDescription')}
         htmlFor="general-default-view"
       >
         <SelectField
           id="general-default-view"
           value={defaultView}
-          options={[
-            { value: 'timeline', label: 'Timeline' },
-            { value: 'notes', label: 'Notes' },
-            { value: 'relationships', label: 'Relationships' },
-          ]}
+          options={DEFAULT_VIEW_ORDER.map((view) => {
+            const label = t(`app:views.${view}`);
+            return { value: view, label };
+          })}
           onChange={handleChange}
         />
       </SettingRow>

@@ -1,1 +1,28 @@
-{}
+{
+  "views": {
+    "notes": "Notes",
+    "timeline": "Timeline",
+    "relationships": "Relationships"
+  },
+  "footer": {
+    "settings": "⚙ Settings",
+    "backToCampaigns": "← Back to Campaigns"
+  },
+  "searchOverlay": {
+    "include": "Include:",
+    "events": "Events",
+    "notes": "Notes",
+    "tags": "Tags",
+    "placeholder": "Search events and notes…",
+    "indexing": "Indexing bodies…",
+    "noResults": "No results for “{{query}}”",
+    "eventBadge": "EVENT",
+    "noteBadge": "NOTE",
+    "hint": "↑↓ navigate · Enter to open · Esc to close"
+  },
+  "loadOverlay": {
+    "title": "Loading Your Universe",
+    "campaignLoaded": "Campaign loaded",
+    "failed": "Failed to load campaign"
+  }
+}

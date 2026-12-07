@@ -1,1 +1,60 @@
-{}
+{
+  "modal": {
+    "title": "Campaign Settings",
+    "sectionsNav": "Settings sections"
+  },
+  "sections": {
+    "general": "General",
+    "timeline": "Timeline",
+    "theme": "Theme",
+    "templates": "Templates",
+    "keybindings": "Keybindings"
+  },
+  "general": {
+    "defaultView": "Default view",
+    "defaultViewDescription": "The view shown first when this campaign is opened.",
+    "defaultHolder": "Default Reputation Holder",
+    "defaultHolderDescription": "The holder pre-filled when a relationship directive's holder blank is left unset.",
+    "searchNotes": "Search notes…",
+    "defaultHolderAriaLabel": "Default reputation holder",
+    "none": "None",
+    "choose": "Choose…",
+    "clear": "Clear"
+  },
+  "timeline": {
+    "futureEvents": "Show future events as dotted",
+    "futureEventsDescription": "Render events after today with a dashed border on the timeline.",
+    "defaultCalendar": "Default calendar",
+    "defaultCalendarDescription": "The calendar system used for in-game dates.",
+    "defaultZoom": "Default zoom level",
+    "defaultZoomDescription": "The initial zoom when opening a campaign (0 = zoomed out, 100 = zoomed in)."
+  },
+  "theme": {
+    "defaultTheme": "Default theme",
+    "defaultThemeDescription": "The visual theme used by every campaign with no override, and by pre-campaign screens.",
+    "perCampaignOverrides": "Per-Campaign Overrides",
+    "customThemes": "Custom Themes",
+    "comingSoon": "Coming soon",
+    "useDefault": "Use Default",
+    "groupCore": "Core",
+    "groupCustom": "Custom",
+    "customComingSoon": "Coming Soon"
+  },
+  "templates": {
+    "folderName": "Templates folder name",
+    "folderNameDescription": "The subfolder within the campaign directory where templates are stored.",
+    "defaultEventTemplate": "Default event template",
+    "defaultEventTemplateDescription": "The template file used when creating a new event.",
+    "chooseTemplate": "Choose template…",
+    "editTemplates": "Edit templates"
+  },
+  "keybindings": {
+    "quickSearch": "Quick-search shortcut",
+    "quickSearchDescription": "The keyboard shortcut that opens the quick-search panel.",
+    "vimKeys": "Enable Vim-style keys",
+    "vimKeysDescription": "Use h/j/k/l navigation in lists and the timeline."
+  },
+  "controls": {
+    "noFileSelected": "No file selected"
+  }
+}
