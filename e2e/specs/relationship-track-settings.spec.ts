@@ -334,3 +334,19 @@ test('deleting a track used in alpha and beta warns 2; its directives show as de
       .filter((l) => l.includes('cn01.change')),
   ).toEqual(before.split('\n').filter((l) => l.includes('cn01.change')));
 });
+
+test('the ? beside Relationship tracks explains each track kind; Escape closes only the help', async () => {
+  await openSettings();
+  await modal().getByRole('button', { name: 'About track kinds' }).click();
+  const help = handle.page.getByRole('dialog', { name: 'Track kinds' });
+  await expect(help.getByRole('tab', { name: 'Numeric' })).toHaveAttribute('aria-selected', 'true');
+  await help.getByRole('tab', { name: 'Ordinal' }).click();
+  // Issue #263: the Ordinal tab names its action kinds, Adjust and Set, and the note rule.
+  await expect(help.getByRole('tabpanel')).toContainText('Adjust moves up or down');
+  await expect(help.getByRole('tabpanel')).toContainText('Notes can only Set');
+  await handle.shot('track-kind-help');
+  await handle.page.keyboard.press('Escape');
+  await expect(help).toHaveCount(0);
+  await expect(modal()).toBeVisible();
+  await closeSettings();
+});

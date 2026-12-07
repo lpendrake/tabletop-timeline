@@ -13,7 +13,7 @@ vi.mock('../resolve', () => ({ resolvePeekTarget: vi.fn() }));
 import { showPeek } from '../show';
 import { resolvePeekTarget } from '../resolve';
 import { initPeek, teardownPeek, openFromWikiLink, closeFromWikiLink } from '../stack';
-import { registerConfirmDialogOpen } from '../../shared/confirm-dialog/confirm-dialog-presence';
+import { registerDialogOpen } from '../../shared/dialog-presence';
 import { registerContextMenuOpen } from '../../shared/context-menu';
 import { ContextMenu } from '../../shared/context-menu/context-menu';
 import type { ShowPeekOptions, PeekHandle } from '../show';
@@ -706,7 +706,7 @@ describe('confirm dialog suppresses hover-out close', () => {
     hover(link);
     vi.advanceTimersByTime(150);
 
-    const unregister = registerConfirmDialogOpen();
+    const unregister = registerDialogOpen();
     unhover(link, document.body);
     vi.advanceTimersByTime(1000);
     expect(handle.close).not.toHaveBeenCalled();
@@ -719,7 +719,7 @@ describe('confirm dialog suppresses hover-out close', () => {
     hover(link);
     vi.advanceTimersByTime(150);
 
-    const unregister = registerConfirmDialogOpen();
+    const unregister = registerDialogOpen();
     unhover(link, document.body);
     vi.advanceTimersByTime(1000);
     expect(handle.close).not.toHaveBeenCalled();

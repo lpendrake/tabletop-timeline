@@ -14,9 +14,10 @@ import { FooterButton } from '../../components/footer-button';
 import { ThemeSection } from './theme-section';
 import { GeneralSection } from './general-section';
 import { RelationshipTracksSection } from './relationship-tracks-section';
+import { TrackKindHelp } from './components/track-kind-help/track-kind-help';
 import { confirmDiscard } from './track-settings-actions';
 import { useConfirm } from '../../shared/confirm-dialog/confirm-provider';
-import { isConfirmDialogOpen } from '../../shared/confirm-dialog/confirm-dialog-presence';
+import { isDialogOpen } from '../../shared/dialog-presence';
 import type { Campaign } from '../../../types/global';
 import './campaign-settings-modal.css';
 
@@ -76,8 +77,8 @@ export function CampaignSettingsModal({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        // A confirm dialog shown over settings handles its own Escape.
-        if (isConfirmDialogOpen()) return;
+        // A dialog shown over settings handles its own Escape.
+        if (isDialogOpen()) return;
         e.stopPropagation();
         onClose();
       }
@@ -291,7 +292,10 @@ export function CampaignSettingsModal({
                   sectionRefs.current['relationship-tracks'] = el;
                 }}
               >
-                <h3 className="campaign-settings-section__title">Relationship tracks</h3>
+                <div className="campaign-settings-section__title campaign-settings-section__title-row">
+                  <h3 className="campaign-settings-section__heading">Relationship tracks</h3>
+                  <TrackKindHelp />
+                </div>
                 <RelationshipTracksSection
                   campaignPath={activeCampaign.path}
                   onDirtyChange={handleTrackDirtyChange}

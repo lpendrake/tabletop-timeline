@@ -6,7 +6,7 @@ import type { Root } from 'react-dom/client';
 import { createRootWithConfirm } from '../../../shared/confirm-dialog/__tests__/create-root-with-confirm';
 import { act } from 'react';
 import { useConfirm } from '../../../shared/confirm-dialog/confirm-provider';
-import { isConfirmDialogOpen } from '../../../shared/confirm-dialog/confirm-dialog-presence';
+import { isDialogOpen } from '../../../shared/dialog-presence';
 import { fireEvent, within } from '@testing-library/react';
 import { RelationshipLibraryProvider } from '../../../relationships/library-context';
 import { CampaignSettingsModal } from '../campaign-settings-modal';
@@ -156,12 +156,12 @@ describe('CampaignSettingsModal', () => {
     await act(async () => {
       (container.querySelector('#open-confirm') as HTMLButtonElement).click();
     });
-    expect(isConfirmDialogOpen()).toBe(true);
+    expect(isDialogOpen()).toBe(true);
     await act(async () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
     expect(onClose).not.toHaveBeenCalled();
-    expect(isConfirmDialogOpen()).toBe(false);
+    expect(isDialogOpen()).toBe(false);
   });
 
   it('clicking the backdrop calls onClose; clicking inside the panel does NOT', () => {
@@ -459,5 +459,67 @@ describe('CampaignSettingsModal', () => {
       fireEvent.click(dialog.getByRole('button', { name: 'Discard' }));
     });
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  describe('track kinds help', () => {
+    async function openHelp(onClose = vi.fn()) {
+      setup();
+      await act(async () => {
+        root.render(<CampaignSettingsModal {...defaultProps} onClose={onClose} />);
+      });
+      await act(async () => {
+        fireEvent.click(within(container).getByRole('button', { name: 'About track kinds' }));
+      });
+      return within(within(document.body).getByRole('dialog', { name: 'Track kinds' }));
+    }
+
+    it('the ? button sits beside the heading, not in its name', async () => {
+      await openHelp();
+      // A string name matches the whole accessible name.
+      expect(within(container).getByRole('heading', { name: 'Relationship tracks' })).toBeTruthy();
+    });
+
+    it('the ? button opens the dialog on the Numeric tab', async () => {
+      const dialog = await openHelp();
+      expect(dialog.getByRole('tab', { name: 'Numeric' }).getAttribute('aria-selected')).toBe(
+        'true',
+      );
+      expect(dialog.getByRole('tabpanel').textContent).toContain('like reputation points');
+      expect(dialog.getByText(/\/ menu › Relationships/)).toBeTruthy();
+    });
+
+    it('switching tabs shows each kind’s text', async () => {
+      const dialog = await openHelp();
+      await act(async () => {
+        fireEvent.click(dialog.getByRole('tab', { name: 'Ordinal' }));
+      });
+      expect(dialog.getByRole('tab', { name: 'Ordinal' }).getAttribute('aria-selected')).toBe(
+        'true',
+      );
+      expect(dialog.getByRole('tabpanel').textContent).toContain('A ladder of named steps');
+
+      await act(async () => {
+        fireEvent.keyDown(dialog.getByRole('tab', { name: 'Ordinal' }), { key: 'ArrowRight' });
+      });
+      expect(dialog.getByRole('tab', { name: 'Tags' }).getAttribute('aria-selected')).toBe('true');
+      expect(dialog.getByRole('tabpanel').textContent).toContain('Notes can only Add');
+
+      await act(async () => {
+        fireEvent.keyDown(dialog.getByRole('tab', { name: 'Tags' }), { key: 'ArrowRight' });
+      });
+      expect(dialog.getByRole('tabpanel').textContent).toContain('like reputation points');
+    });
+
+    it('Escape closes only the help dialog', async () => {
+      const onClose = vi.fn();
+      await openHelp(onClose);
+      expect(isDialogOpen()).toBe(true);
+      await act(async () => {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      });
+      expect(within(document.body).queryByRole('dialog')).toBeNull();
+      expect(isDialogOpen()).toBe(false);
+      expect(onClose).not.toHaveBeenCalled();
+    });
   });
 });
