@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from '../../i18n';
 import { SearchablePicker } from '../../shared/searchable-picker';
 import { canSubmit, conflictWarningText, folderOptions } from '../domain/new-note-form';
 import type { CreatedNote, CreateNoteResult, ExistingNoteConflict } from '../create-note';
@@ -43,6 +44,7 @@ export function NewNoteDialog({
   onSubmit,
   onCancel,
 }: NewNoteDialogProps) {
+  const { t } = useTranslation();
   const [title, setTitle] = useState(initialTitle);
   const [chosenFolder, setChosenFolder] = useState(initialFolder);
   const [showError, setShowError] = useState(false);
@@ -116,10 +118,10 @@ export function NewNoteDialog({
     >
       <div className="new-note-modal">
         <div className="new-note-content">
-          <h2 className="new-note-title">New Note</h2>
+          <h2 className="new-note-title">{t('notes:newNote.heading')}</h2>
 
           <label className="new-note-field-label" htmlFor="new-note-title-input">
-            Title
+            {t('notes:newNote.titleLabel')}
           </label>
           <input
             id="new-note-title-input"
@@ -144,11 +146,11 @@ export function NewNoteDialog({
             }}
           />
           {showError && !canSubmit(title) && (
-            <div className="new-note-error">Title must contain letters or numbers</div>
+            <div className="new-note-error">{t('notes:newNote.titleInvalid')}</div>
           )}
 
           <div className="new-note-current-folder">
-            Folder: {folderLabel(chosenFolder, options)}
+            {t('notes:newNote.currentFolder', { folder: folderLabel(chosenFolder, options) })}
           </div>
           <div
             onKeyDownCapture={(e) => {
@@ -160,8 +162,8 @@ export function NewNoteDialog({
               recentIds={[initialFolder]}
               value={chosenFolder}
               inputRef={folderInputRef}
-              placeholder="Search folders…"
-              ariaLabel="Folder"
+              placeholder={t('notes:newNote.folderSearchPlaceholder')}
+              ariaLabel={t('notes:newNote.folderAriaLabel')}
               onPick={(option) => {
                 setChosenFolder(option.id);
                 clearWarning();
@@ -195,14 +197,14 @@ export function NewNoteDialog({
 
           <div className="new-note-actions">
             <button type="button" className="new-note-btn" onClick={onCancel}>
-              Cancel
+              {t('common:cancel')}
             </button>
             <button
               type="button"
               className="new-note-btn new-note-btn--primary"
               onClick={() => trySubmit(chosenFolder)}
             >
-              Create
+              {t('common:create')}
             </button>
           </div>
         </div>

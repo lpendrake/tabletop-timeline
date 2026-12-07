@@ -6,6 +6,7 @@ import type {
   EditorMenuExtraItems,
 } from '../shared/markdown-editor';
 import { notesData } from './data';
+import { t } from '../../shared/i18n';
 import { NOTE_DRAG_MIME, type FileKind } from './types';
 import { openFromWikiLink, closeFromWikiLink } from '../peek/stack';
 import { runNewNoteFromEditor } from './new-note-from-editor';
@@ -94,7 +95,7 @@ export function makeNewNoteMenuConfig(opts: MakeNewNoteMenuConfigOptions): {
     extraItems: (ctx) => [
       {
         kind: 'action',
-        label: 'New note…',
+        label: t('notes:editorMenu.newNote'),
         keywords: ['create', 'note', 'link'],
         onSelect: () => {
           void runNewNoteFromEditor(ctx, {

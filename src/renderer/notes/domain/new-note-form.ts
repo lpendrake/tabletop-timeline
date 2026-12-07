@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n';
 import { slugify } from './slugify';
 import type { PickerOption } from '../../shared/searchable-picker';
 
@@ -14,7 +15,7 @@ export const NOTES_ROOT_FOLDER = '';
  */
 export function folderOptions(folders: readonly string[]): PickerOption[] {
   return [
-    { id: NOTES_ROOT_FOLDER, path: 'notes', label: 'notes/ (root)' },
+    { id: NOTES_ROOT_FOLDER, path: 'notes', label: t('notes:newNote.rootFolder') },
     ...folders.map((folder) => ({ id: folder, path: folder, label: folder })),
   ];
 }
@@ -41,5 +42,5 @@ export function canSubmit(title: string): boolean {
  * `folderOptions`), not a raw folder id.
  */
 export function conflictWarningText(attemptedTitle: string, folderLabel: string): string {
-  return `A note called "${attemptedTitle}" already exists in ${folderLabel}:`;
+  return t('notes:newNote.conflict', { title: attemptedTitle, folder: folderLabel });
 }

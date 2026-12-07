@@ -10,6 +10,7 @@ import {
   type OpenTab,
   type TreeNode,
 } from '../types.ts';
+import { useTranslation } from '../../i18n';
 import { HighlightedText } from '../../shared/search/highlighted-text.tsx';
 import {
   filterTrees,
@@ -101,6 +102,7 @@ export function FolderSidebar(props: FolderSidebarProps) {
     onCommitNewFileInFolder,
     onCommitNewDirInFolder,
   } = props;
+  const { t } = useTranslation();
 
   const q = filter.toLowerCase().trim();
   const filteredTrees = useMemo(
@@ -292,7 +294,7 @@ export function FolderSidebar(props: FolderSidebarProps) {
                 <input
                   className="new-file-input"
                   autoFocus
-                  placeholder="folder-name"
+                  placeholder={t('notes:sidebar.folderNamePlaceholder')}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter')
                       onCommitNewDirInFolder(creatingDirIn, e.currentTarget.value);
@@ -314,7 +316,7 @@ export function FolderSidebar(props: FolderSidebarProps) {
                 <input
                   className="new-file-input"
                   autoFocus
-                  placeholder="new-note-title"
+                  placeholder={t('notes:sidebar.newNoteTitlePlaceholder')}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter')
                       onCommitNewFileInFolder(creatingIn, e.currentTarget.value);
@@ -335,7 +337,7 @@ export function FolderSidebar(props: FolderSidebarProps) {
       <div className="sidebar-header">
         <input
           className="sidebar-filter"
-          placeholder="filter notes…"
+          placeholder={t('notes:sidebar.filterPlaceholder')}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
@@ -424,7 +426,7 @@ export function FolderSidebar(props: FolderSidebarProps) {
                   )}
                   <span
                     className="folder-add"
-                    title={`New in ${folder}/`}
+                    title={t('notes:sidebar.newIn', { folder })}
                     onClick={(e) => {
                       e.stopPropagation();
                       if (!isOpen) {
@@ -448,7 +450,7 @@ export function FolderSidebar(props: FolderSidebarProps) {
                           cursor: 'default',
                         }}
                       >
-                        loading…
+                        {t('notes:sidebar.loading')}
                       </div>
                     ) : (
                       tree.map((node) => renderTreeNode(node, folder, 0))
@@ -459,7 +461,7 @@ export function FolderSidebar(props: FolderSidebarProps) {
                         <input
                           className="new-file-input"
                           autoFocus
-                          placeholder="folder-name"
+                          placeholder={t('notes:sidebar.folderNamePlaceholder')}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter')
                               onCommitNewDirInFolder(creatingDirIn, e.currentTarget.value);
@@ -478,7 +480,7 @@ export function FolderSidebar(props: FolderSidebarProps) {
                         <input
                           className="new-file-input"
                           autoFocus
-                          placeholder="new-note-title"
+                          placeholder={t('notes:sidebar.newNoteTitlePlaceholder')}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter')
                               onCommitNewFileInFolder(creatingIn, e.currentTarget.value);
@@ -498,7 +500,7 @@ export function FolderSidebar(props: FolderSidebarProps) {
             <input
               className="new-folder-input"
               autoFocus
-              placeholder="folder-name"
+              placeholder={t('notes:sidebar.folderNamePlaceholder')}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') onCreateFolder(e.currentTarget.value);
                 if (e.key === 'Escape') setNewFolderMode(false);
@@ -508,7 +510,7 @@ export function FolderSidebar(props: FolderSidebarProps) {
           </div>
         ) : (
           <button className="new-folder-btn" onClick={() => setNewFolderMode(true)}>
-            + new folder
+            {t('notes:sidebar.newFolder')}
           </button>
         )}
       </div>
