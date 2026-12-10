@@ -156,5 +156,6 @@ export function cloneTrack(library: TrackLibrary, id: TrackId, newId: TrackId): 
   const spec = getSystemTrack(id) ?? library.custom.find((t) => t.id === id);
   if (!spec) throw new Error(`Unknown relationship track ${id}`);
   const full = withOptionAdditions(spec, library.optionAdditions[id]);
+  // Saved with the track, so not translated -- written to disk
   return structuredClone({ ...full, id: newId, name: `${spec.name} copy` });
 }

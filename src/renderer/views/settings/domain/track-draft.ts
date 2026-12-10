@@ -170,7 +170,7 @@ export function newDraft(kind: TrackKind, library: TrackLibrary): TrackDraft {
 export function draftFromSpec(spec: TrackSpec, library: TrackLibrary): TrackDraft {
   const full = withOptionAdditions(spec, library.optionAdditions[spec.id]);
   const system = getSystemTrack(full.id);
-  const isNew = !system && !library.custom.some((t) => t.id === full.id);
+  const isNew = !system && !library.custom.some((track) => track.id === full.id);
   const base: BaseDraft = {
     id: full.id,
     name: full.name,

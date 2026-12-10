@@ -39,7 +39,7 @@ export function buildRelationshipMenuItems(
 ): ContextMenuItem[] {
   const disabled = new Set(options.disabledTrackIds ?? []);
   const place = options.place ?? 'event';
-  const tracks = listTracks(options.library).filter((t) => !disabled.has(t.id));
+  const tracks = listTracks(options.library).filter((track) => !disabled.has(track.id));
   if (tracks.length === 0) return [];
 
   const trackItems: ContextMenuItem[] = tracks

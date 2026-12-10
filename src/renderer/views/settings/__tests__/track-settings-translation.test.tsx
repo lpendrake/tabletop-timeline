@@ -121,6 +121,20 @@ function button(label: string): HTMLElement {
   return found;
 }
 
+function dialog(): HTMLElement {
+  const found = document.querySelector<HTMLElement>('[role="dialog"]');
+  if (!found) throw new Error('No dialog open');
+  return found;
+}
+
+function within(root: HTMLElement, label: string): HTMLElement {
+  const found = Array.from(root.querySelectorAll<HTMLElement>('button')).find(
+    (b) => b.textContent === label,
+  );
+  if (!found) throw new Error(`No button "${label}" in the dialog`);
+  return found;
+}
+
 function untranslated() {
   return untranslatedText(document.body, {
     allow: DATA_TEXT,
@@ -138,6 +152,14 @@ describe('Track settings translation', () => {
     await click(button('⟦Edit Favour⟧'));
     expect(document.querySelector('.track-editor')).not.toBeNull();
     expect(untranslated()).toEqual([]);
+    // Previews are skipped above for the template's own wording, but the sample notes and reason are ours.
+    const previews = Array.from(document.querySelectorAll('.track-editor__previews'));
+    expect(previews).not.toHaveLength(0);
+    for (const preview of previews) {
+      for (const sample of ['⟦Holder⟧', '⟦Observer⟧', '⟦example reason⟧']) {
+        expect(preview.textContent).toContain(sample);
+      }
+    }
     await click(button('⟦Cancel⟧'));
 
     // New ordinal and categorical drafts, and the built-in tags track's options.
@@ -155,11 +177,26 @@ describe('Track settings translation', () => {
     expect(untranslated()).toEqual([]);
   });
 
-  it('The delete confirmation and save warning are translated', async () => {
+  it('The delete confirmation, save warning and discard confirmation are translated', async () => {
     await mount();
     await click(button('⟦Delete Favour⟧'));
-    const confirm = document.querySelector('[role="dialog"]')!;
-    expect(confirm.textContent).toContain('⟦In use by 2 campaigns.');
+    expect(dialog().textContent).toContain('⟦In use by 2 campaigns.');
+    expect(untranslated()).toEqual([]);
+    await click(within(dialog(), '⟦Cancel⟧'));
+
+    await click(button('⟦Edit Favour⟧'));
+    await act(async () => {
+      fireEvent.change(document.querySelector('.track-editor input')!, {
+        target: { value: 'Favour renamed' },
+      });
+    });
+    await click(button('⟦Save⟧'));
+    expect(dialog().textContent).toContain('⟦Used by 2 campaigns.');
+    expect(untranslated()).toEqual([]);
+    await click(within(dialog(), '⟦Cancel⟧'));
+
+    await click(button('⟦Cancel⟧'));
+    expect(dialog().textContent).toContain('⟦Discard unsaved changes?⟧');
     expect(untranslated()).toEqual([]);
   });
 

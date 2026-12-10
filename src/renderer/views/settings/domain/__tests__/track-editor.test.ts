@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   attitudeSpec,
   cloneTrack,
@@ -504,11 +504,18 @@ describe('track preview', () => {
 });
 
 describe('block preview spec', () => {
-  it('template help lists the blanks the action needs', () => {
-    expect(templateHelp('adjust', 'numeric')).toBe(
-      'Use {holder}, {observer}, {amount} and {reason}; add a prompt with {amount:Steps}',
-    );
-    expect(templateHelp('add', 'categorical')).toContain('{option}');
+  it('template help lists the blanks the action needs, joined as the OS locale writes a list', () => {
+    const languages = vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-GB']);
+    try {
+      expect(templateHelp('adjust', 'numeric')).toBe(
+        'Use {holder}, {observer}, {amount} and {reason}; add a prompt with {amount:Steps}',
+      );
+      expect(templateHelp('add', 'categorical')).toContain('{option}');
+      languages.mockReturnValue(['en-US']);
+      expect(templateHelp('adjust', 'numeric')).toContain('{amount}, and {reason}');
+    } finally {
+      languages.mockRestore();
+    }
   });
 
   it('the block preview spec compiles while another field is invalid', () => {

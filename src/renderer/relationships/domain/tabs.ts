@@ -97,7 +97,7 @@ export function resolveActiveTab(
   tabs: readonly TrackTab[],
   savedTrackId: string | null | undefined,
 ): string | null {
-  if (savedTrackId && tabs.some((t) => t.trackId === savedTrackId)) return savedTrackId;
+  if (savedTrackId && tabs.some((tab) => tab.trackId === savedTrackId)) return savedTrackId;
   return tabs[0]?.trackId ?? null;
 }
 

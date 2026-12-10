@@ -150,7 +150,6 @@
     "actionTemplate": "Action {{number}} template",
     "templateHelp": "Use {{blanks}}",
     "templateHelpWithPrompt": "Use {{blanks}}; add a prompt with {{prompt}}",
-    "blankList": "{{rest}} and {{last}}",
     "examplePrompt": {
       "amount": "Steps",
       "value": "Value",

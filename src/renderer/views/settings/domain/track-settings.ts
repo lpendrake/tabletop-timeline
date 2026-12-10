@@ -71,7 +71,7 @@ export function editActionLabel(row: TrackRow): string {
 
 /** The spec the editor opens for a track: the system spec of a built-in, else the custom one. */
 export function editorSpec(library: TrackLibrary, id: string): TrackSpec | undefined {
-  return getSystemTrack(id) ?? library.custom.find((t) => t.id === id);
+  return getSystemTrack(id) ?? library.custom.find((track) => track.id === id);
 }
 
 /** The editor after a save, remounted from the track as `library` (what main stored) holds it; closed if the track is gone. */

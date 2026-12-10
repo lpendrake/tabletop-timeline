@@ -13,6 +13,7 @@ import {
 import type { TrackDraft } from './track-draft';
 import { parseNumber } from './track-draft-validation';
 import { t } from '../../../../shared/i18n';
+import { intlLocale } from '../../../i18n/intl-locale';
 
 export interface PreviewSample {
   holder: string;
@@ -142,7 +143,7 @@ export function previewLibrary(library: TrackLibrary, spec: TrackSpec): TrackLib
     const added = spec.options.filter((o) => !seeded.has(o.key));
     return { ...library, optionAdditions: { ...library.optionAdditions, [spec.id]: added } };
   }
-  return { ...library, custom: [...library.custom.filter((t) => t.id !== spec.id), spec] };
+  return { ...library, custom: [...library.custom.filter((track) => track.id !== spec.id), spec] };
 }
 
 /** Roles whose blank gets a prompt example in the template help. */
@@ -156,14 +157,9 @@ function hasExamplePrompt(role: Role): role is ExamplePromptRole {
 /** One line naming the blanks an action of this kind needs on this kind of track, with a prompt example. */
 export function templateHelp(kind: ActionKind, trackKind: TrackKind): string {
   const roles = requiredRoles(kind, trackKind);
-  const blanks = roles.map((role) => `{${role}}`);
-  const list =
-    blanks.length > 1
-      ? t('settings:trackEditor.blankList', {
-          rest: blanks.slice(0, -1).join(', '),
-          last: blanks[blanks.length - 1],
-        })
-      : (blanks[0] ?? '');
+  const list = new Intl.ListFormat(intlLocale(), { type: 'conjunction' }).format(
+    roles.map((role) => `{${role}}`),
+  );
   const promptRole = roles.find(hasExamplePrompt);
   if (!promptRole) return t('settings:trackEditor.templateHelp', { blanks: list });
   const example = t(`settings:trackEditor.examplePrompt.${promptRole}`);
