@@ -10,8 +10,13 @@
  *
  * Pure — no IO, no React.
  */
-import type { Ledger, RelationshipDelta, TrackLibrary } from '../../../shared/relationships';
-import { deltasForFile, ledgerKey, splitLedgerKey } from '../../../shared/relationships';
+import type {
+  Ledger,
+  ParsedDirective,
+  RelationshipDelta,
+  TrackLibrary,
+} from '../../../shared/relationships';
+import { deltasForDirectives, ledgerKey, splitLedgerKey } from '../../../shared/relationships';
 import { deltasWithBuffer } from './held-options';
 
 export interface TrackUsageInput {
@@ -22,8 +27,8 @@ export interface TrackUsageInput {
   trackId: string;
   /** The file being edited, or `null` when the buffer is unsaved. */
   path: string | null;
-  /** The editor buffer's full text. */
-  doc: string;
+  /** The directives the editor buffer parses to. */
+  directives: readonly ParsedDirective[];
   /** True for event buffers, false for notes. */
   isEvent: boolean;
   /** The declaring event's date in epoch seconds; `null` in a note or an undated event. */
@@ -38,9 +43,10 @@ export interface TrackUsageInput {
  * `null` when `at` is null or none of the note's deltas is dated.
  */
 export function trackUsageProximity(input: TrackUsageInput): Map<string, number | null> {
-  const { ledgers, library, trackId, path, doc, isEvent, at, excludeOrdinal } = input;
-  const { ledgers: bufferLedgers } = deltasForFile(
-    { path: path ?? '', source: doc, isEvent, epochSeconds: at },
+  const { ledgers, library, trackId, path, directives, isEvent, at, excludeOrdinal } = input;
+  const { ledgers: bufferLedgers } = deltasForDirectives(
+    directives,
+    { path: path ?? '', isEvent, epochSeconds: at },
     { library },
   );
 

@@ -6,7 +6,8 @@
   },
   "footer": {
     "settings": "⚙ Settings",
-    "backToCampaigns": "← Back to Campaigns"
+    "backToCampaigns": "← Back to Campaigns",
+    "switchView": "Switch view ({{view}})"
   },
   "searchOverlay": {
     "include": "Include:",

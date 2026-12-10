@@ -3,7 +3,7 @@
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { createRef, ReactElement } from 'react';
+import { createRef, ReactElement, useLayoutEffect, useState } from 'react';
 import type { Root } from 'react-dom/client';
 import { createRootWithConfirm } from '../../confirm-dialog/__tests__/create-root-with-confirm';
 import { act } from 'react';
@@ -189,6 +189,17 @@ describe('MarkdownEditor', () => {
     expect(onChange).toHaveBeenCalledWith('hello');
   });
 
+  it('a new content prop the editor never reported replaces the document', () => {
+    setup();
+    const viewRef = createRef<EditorView | null>() as React.MutableRefObject<EditorView | null>;
+    renderEl(<MarkdownEditor content="ab" onChange={vi.fn()} viewRef={viewRef} />);
+    act(() => {
+      viewRef.current!.dispatch({ changes: { from: 2, insert: 'c' } });
+    });
+    renderEl(<MarkdownEditor content="reloaded" onChange={vi.fn()} viewRef={viewRef} />);
+    expect(viewRef.current!.state.doc.toString()).toBe('reloaded');
+  });
+
   it('mounts in source mode without crashing', () => {
     setup();
     renderEl(<MarkdownEditor content="# heading" onChange={vi.fn()} isSourceMode={true} />);
@@ -266,6 +277,66 @@ describe('MarkdownEditor', () => {
     // EditorState.readOnly blocks user-initiated mutations (keyboard/paste), not
     // programmatic dispatch — so just confirm the readOnly facet is set.
     expect(viewRef.current?.state.readOnly).toBe(true);
+  });
+});
+
+describe('MarkdownEditor with a host that renders its content back', () => {
+  // React's real scheduling, not act(): the race needs a commit and its passive effects to
+  // run in separate tasks, as they do in the app.
+  const actEnvironment = globalThis.IS_REACT_ACT_ENVIRONMENT;
+  let hostRoot: Root | null = null;
+  let hostContainer: HTMLDivElement | null = null;
+
+  afterEach(() => {
+    hostRoot?.unmount();
+    hostContainer?.remove();
+    hostRoot = null;
+    hostContainer = null;
+    globalThis.IS_REACT_ACT_ENVIRONMENT = actEnvironment;
+  });
+
+  const waitUntil = async (done: () => boolean): Promise<void> => {
+    for (let i = 0; i < 100 && !done(); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+  };
+
+  it('a keystroke right after an edit made outside a DOM event keeps its text and the caret', async () => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = false;
+    const viewRef = createRef<EditorView | null>() as React.MutableRefObject<EditorView | null>;
+    const typeD = () =>
+      viewRef.current!.dispatch({ changes: { from: 3, insert: 'd' }, selection: { anchor: 4 } });
+    let typed = false;
+
+    function Host() {
+      const [content, setContent] = useState('ab');
+      // A keystroke landing after the host commits the edit, before React's later effects run.
+      useLayoutEffect(() => {
+        if (content === 'abc' && !typed) {
+          typed = true;
+          queueMicrotask(typeD);
+        }
+      }, [content]);
+      return <MarkdownEditor content={content} onChange={setContent} viewRef={viewRef} />;
+    }
+
+    hostContainer = document.createElement('div');
+    document.body.appendChild(hostContainer);
+    hostRoot = createRootWithConfirm(hostContainer);
+    hostRoot.render(<Host />);
+    await waitUntil(() => viewRef.current !== null);
+    const view = viewRef.current!;
+
+    // An edit from a timer, as when a pick is applied once an async lookup answers.
+    setTimeout(() =>
+      view.dispatch({ changes: { from: 2, insert: 'c' }, selection: { anchor: 3 } }),
+    );
+    await waitUntil(() => typed);
+    // Let every render and effect the keystroke started settle.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(view.state.doc.toString()).toBe('abcd');
+    expect(view.state.selection.main.head).toBe(4);
   });
 });
 

@@ -37,7 +37,7 @@ import { registerIpcHandlers } from '../ipcHandlers.js';
 import { LATEST_VERSION } from '../migration/registry.js';
 import { getCampaignVersion } from '../migration/campaign-version.js';
 import { installPseudoLocale } from '../../shared/i18n/__tests__/pseudo-locale.js';
-import { getDefaultReputationHolder } from '../settings/relationship-settings.js';
+import { getRelationshipDefaults } from '../settings/relationship-settings.js';
 
 const tmpDirs: string[] = [];
 
@@ -173,7 +173,7 @@ describe('campaign:create IPC handler', () => {
     const idMatch = /^id: (\S+)/m.exec(partyContent);
     const partyId = idMatch?.[1];
     expect(partyId).toBeTruthy();
-    expect(getDefaultReputationHolder(result.path!)).toBe(partyId);
+    expect(getRelationshipDefaults(result.path!).holder).toBe(partyId);
   });
 });
 
@@ -196,6 +196,36 @@ describe('campaign:scan IPC handler', () => {
 
     expect(result.map((c) => c.name)).toEqual(['Good']);
     expect(fs.readFileSync(path.join(bad, 'campaign.md'), 'utf-8')).toBe(badContent);
+  });
+
+  it('campaign:scan still lists campaigns and writes missing ids', async () => {
+    const rootDir = makeTmpDir();
+    fs.mkdirSync(path.join(rootDir, 'zeta'));
+    fs.mkdirSync(path.join(rootDir, 'alpha'));
+    fs.mkdirSync(path.join(rootDir, 'not-a-campaign'));
+    fs.writeFileSync(path.join(rootDir, 'stray.md'), 'x');
+    fs.writeFileSync(path.join(rootDir, 'zeta', 'campaign.md'), '---\nid: ab12\nname: Zeta\n---\n');
+    fs.writeFileSync(path.join(rootDir, 'alpha', 'campaign.md'), '---\nname: Alpha\n---\nBody\n');
+
+    const scan = handlers.get('campaign:scan')!;
+    const result = (await scan({}, rootDir)) as {
+      id: string;
+      name: string;
+      folderName: string;
+      path: string;
+    }[];
+
+    expect(result.map((c) => c.folderName)).toEqual(['alpha', 'zeta']);
+    expect(result[1]).toMatchObject({
+      id: 'ab12',
+      name: 'Zeta',
+      path: path.join(rootDir, 'zeta'),
+    });
+    expect(result[0].id).toBeTruthy();
+    const written = fs.readFileSync(path.join(rootDir, 'alpha', 'campaign.md'), 'utf-8');
+    expect(written).toContain(result[0].id);
+    expect(written).toContain('Body');
+    expect(await scan({}, path.join(rootDir, 'missing'))).toEqual([]);
   });
 });
 

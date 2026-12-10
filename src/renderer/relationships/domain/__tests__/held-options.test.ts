@@ -3,6 +3,7 @@ import {
   resolveTrackSpec,
   relationshipTagsSpec,
   EMPTY_TRACK_LIBRARY,
+  parseDirectives,
   type Ledger,
   type TrackLibrary,
 } from '../../../../shared/relationships';
@@ -40,7 +41,7 @@ describe('heldTagsByObserver', () => {
       track,
       library: LIBRARY,
       ledgers,
-      doc: '',
+      directives: [],
       path: 'events/e.md',
       at: 100,
     });
@@ -63,7 +64,7 @@ describe('heldTagsByObserver', () => {
       track,
       library: LIBRARY,
       ledgers,
-      doc: '',
+      directives: [],
       path: 'events/e.md',
       at: 100,
     });
@@ -87,7 +88,7 @@ describe('heldTagsByObserver', () => {
       track,
       library: LIBRARY,
       ledgers,
-      doc: '',
+      directives: [],
       path: 'events/e.md',
       at: 100,
     });
@@ -110,7 +111,7 @@ describe('heldTagsByObserver', () => {
       track,
       library: LIBRARY,
       ledgers: [],
-      doc,
+      directives: parseDirectives(doc).directives,
       path: 'events/e.md',
       at: 100,
       excludeOrdinal: editedOrdinal,
@@ -127,7 +128,7 @@ describe('heldTagsByObserver', () => {
       track,
       library: LIBRARY,
       ledgers: [],
-      doc,
+      directives: parseDirectives(doc).directives,
       path: 'events/e.md',
       at: 100,
     });
@@ -147,7 +148,7 @@ describe('heldTagsByObserver', () => {
       track,
       library: LIBRARY,
       ledgers: [],
-      doc,
+      directives: parseDirectives(doc).directives,
       path: 'events/e.md',
       at: 100,
       excludeOrdinal: 1,
@@ -170,7 +171,7 @@ describe('heldTagsByObserver', () => {
       track,
       library: LIBRARY,
       ledgers,
-      doc,
+      directives: parseDirectives(doc).directives,
       path: 'events/e.md',
       at: 100,
     });
@@ -190,7 +191,7 @@ describe('heldTagsByObserver', () => {
       track,
       library: LIBRARY,
       ledgers,
-      doc: '',
+      directives: [],
       path: 'events/e.md',
       at: 100,
     });
@@ -206,7 +207,7 @@ describe('heldTagsByObserver', () => {
       track,
       library: LIBRARY,
       ledgers: [],
-      doc,
+      directives: parseDirectives(doc).directives,
       path: 'events/e.md',
       at: 100,
     });

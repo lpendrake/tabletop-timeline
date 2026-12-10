@@ -44,6 +44,16 @@ Copy `e2e/specs/reputation-numeric.spec.ts`:
   fixture with the app's real parsers and `LATEST_VERSION`, so it fails when a new migration
   lands until the fixture is updated.
 
+## Fixtures with several campaigns
+
+A fixture folder containing `workspace.json` is a *workspace fixture*: its contents are copied
+as the workspace root (campaign folders, plus workspace files such as
+`relationship-tracks.json`) instead of into a subfolder. Pass `campaign: '<folder>'` to
+`launchApp`; it is required for a workspace fixture, and `handle.openCampaign()` with no
+argument opens that campaign. `track-library/` is one: campaigns `alpha` and `beta` sharing
+three custom tracks. `e2e/fixtures/__tests__/workspace-fixtures.test.ts` guards every campaign
+in every workspace fixture.
+
 ## Looking around
 
 To see or measure the real app, write a throwaway spec in `e2e/scratch/` (gitignored; never

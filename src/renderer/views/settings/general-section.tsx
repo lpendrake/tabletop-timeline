@@ -6,7 +6,6 @@ import { SettingRow } from './controls/setting-row';
 import { SelectField } from './controls/select-field';
 import { defaultViewSettingsData } from './default-view-settings-data';
 import { resolveDefaultView } from './domain/resolve-default-view';
-import { DefaultHolderRow } from './default-holder-row';
 
 interface Props {
   activeCampaign: Campaign | null;
@@ -58,7 +57,6 @@ export function GeneralSection({ activeCampaign }: Props) {
           onChange={handleChange}
         />
       </SettingRow>
-      {activeCampaign && <DefaultHolderRow campaignPath={activeCampaign.path} />}
     </>
   );
 }

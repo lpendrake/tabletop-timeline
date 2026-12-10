@@ -128,12 +128,6 @@ export function adjacentSlot(d: ParsedDirective, pos: number, dir: 1 | -1): Valu
   return [...slots].reverse().find((s) => s.to < pos) ?? null;
 }
 
-/** The first empty slot, else the first slot — where the caret goes on insert or a click on structure. */
-export function firstEditSlot(d: ParsedDirective): ValueSlot | null {
-  const slots = directiveSlots(d);
-  return slots.find((s) => s.value === '') ?? slots[0] ?? null;
-}
-
 /** The slot whose range is nearest to `pos` (ties go to the earlier slot). */
 export function nearestSlot(d: ParsedDirective, pos: number): ValueSlot | null {
   let best: ValueSlot | null = null;

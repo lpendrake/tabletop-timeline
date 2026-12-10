@@ -29,6 +29,8 @@ if (attitudeResolved.kind !== 'ordinal') throw new Error('expected an ordinal tr
 const attitude = attitudeResolved;
 const relationshipTags = resolveTrackSpec(relationshipTagsSpec);
 
+const noDeleted = () => null;
+
 function resolveTrack(id: string) {
   if (id === pf2eReputation.id) return pf2eReputation;
   if (id === attitude.id) return attitude;
@@ -228,7 +230,7 @@ describe('empty required role → unfinished; empty reason → not unfinished', 
     const d = directives[0];
     const required = requiredRoles('adjust', 'numeric');
     expect(isUnfinished(d, required)).toBe(true);
-    const interpreted = interpretDirective(d, { resolveTrack });
+    const interpreted = interpretDirective(d, { resolveTrack, deletedTrackName: noDeleted });
     expect(interpreted.status).toBe('unfinished');
     if (interpreted.status === 'unfinished') {
       expect(interpreted.missing).toContain('amount');
@@ -240,7 +242,10 @@ describe('empty required role → unfinished; empty reason → not unfinished', 
   it('still checks the blanks that are filled, and reports their problems', () => {
     const raw =
       '{{rp01.change Rep change: {amount:abc} {observer:} rep for {holder:c3d4} — {reason:}}}';
-    const interpreted = interpretDirective(parseDirectives(raw).directives[0], { resolveTrack });
+    const interpreted = interpretDirective(parseDirectives(raw).directives[0], {
+      resolveTrack,
+      deletedTrackName: noDeleted,
+    });
     expect(interpreted.status).toBe('unfinished');
     if (interpreted.status === 'unfinished') {
       expect(interpreted.missing).toEqual(['observer']);
@@ -251,7 +256,10 @@ describe('empty required role → unfinished; empty reason → not unfinished', 
   it('an unfinished directive with good filled blanks has no problems', () => {
     const raw =
       '{{rp01.change Rep change: {amount:2} {observer:} rep for {holder:[[c3d4]]} — {reason:}}}';
-    const interpreted = interpretDirective(parseDirectives(raw).directives[0], { resolveTrack });
+    const interpreted = interpretDirective(parseDirectives(raw).directives[0], {
+      resolveTrack,
+      deletedTrackName: noDeleted,
+    });
     expect(interpreted.status === 'unfinished' && interpreted.problems).toEqual([]);
   });
 
@@ -261,7 +269,7 @@ describe('empty required role → unfinished; empty reason → not unfinished', 
     const { directives } = parseDirectives(raw);
     const d = directives[0];
     expect(isUnfinished(d, requiredRoles('adjust', 'numeric'))).toBe(false);
-    expect(interpretDirective(d, { resolveTrack }).status).toBe('ok');
+    expect(interpretDirective(d, { resolveTrack, deletedTrackName: noDeleted }).status).toBe('ok');
   });
 });
 
@@ -333,9 +341,7 @@ describe('malformed blocks produce positioned errors and never throw', () => {
 describe('serialiseTemplate for empty, partly filled and filled roles', () => {
   it('pf2e reputation change: empty', () => {
     const out = serialiseTemplate('rp01', 'change', pf2eReputation.action('change')!.template);
-    expect(out).toBe(
-      '{{rp01.change Rep change: {amount:} {observer:} rep for {holder:} — {reason:}}}',
-    );
+    expect(out).toBe('{{rp01.change {amount:} rep for {holder:} with {observer:} — {reason:}}}');
     const { directives, errors } = parseDirectives(out);
     expect(errors).toEqual([]);
     expect(directives).toHaveLength(1);
@@ -347,7 +353,7 @@ describe('serialiseTemplate for empty, partly filled and filled roles', () => {
       holder: '[[c3d4]]',
     });
     expect(out).toBe(
-      '{{rp01.change Rep change: {amount:-2} {observer:} rep for {holder:[[c3d4]]} — {reason:}}}',
+      '{{rp01.change {amount:-2} rep for {holder:[[c3d4]]} with {observer:} — {reason:}}}',
     );
   });
 
@@ -359,7 +365,7 @@ describe('serialiseTemplate for empty, partly filled and filled roles', () => {
       reason: 'audit',
     });
     expect(out).toBe(
-      "{{rp01.set Rep set: {holder:[[c3d4]]}'s rep with {observer:[[a1b2]]} is {value:5} — {reason:audit}}}",
+      "{{rp01.set {holder:[[c3d4]]}'s rep with {observer:[[a1b2]]} is {value:5} — {reason:audit}}}",
     );
   });
 
@@ -371,7 +377,7 @@ describe('serialiseTemplate for empty, partly filled and filled roles', () => {
       reason: 'helped',
     });
     expect(out).toBe(
-      '{{at01.shift Attitude shift: {holder:[[c3d4]]} moves {amount:1} with {observer:[[a1b2]]} — {reason:helped}}}',
+      '{{at01.shift {holder:[[c3d4]]} moves {amount:1} with {observer:[[a1b2]]} — {reason:helped}}}',
     );
   });
 
@@ -383,7 +389,7 @@ describe('serialiseTemplate for empty, partly filled and filled roles', () => {
       reason: '',
     });
     expect(out).toBe(
-      '{{at01.set Attitude: {observer:[[a1b2]]} is {value:friendly} toward {holder:[[c3d4]]} — {reason:}}}',
+      '{{at01.set {observer:[[a1b2]]} is {value:friendly} toward {holder:[[c3d4]]} — {reason:}}}',
     );
   });
 
@@ -395,7 +401,7 @@ describe('serialiseTemplate for empty, partly filled and filled roles', () => {
       reason: 'signed the deal',
     });
     expect(gains).toBe(
-      '{{tg01.gains Give {holder:[[e5f6]]} relationship: {option:business-partner} → {observer:[[b7c8]]} — {reason:signed the deal}}}',
+      '{{tg01.gains {holder:[[e5f6]]} {option:business-partner} → {observer:[[b7c8]]} — {reason:signed the deal}}}',
     );
 
     const loses = serialiseTemplate('tg01', 'loses', relationshipTags.action('loses')!.template, {
@@ -404,7 +410,7 @@ describe('serialiseTemplate for empty, partly filled and filled roles', () => {
       observer: '[[b7c8]]',
     });
     expect(loses).toBe(
-      "{{tg01.loses Remove {holder:[[e5f6]]}'s relationship: {option:business-partner} → {observer:[[b7c8]]} — {reason:}}}",
+      '{{tg01.loses {holder:[[e5f6]]} {option:business-partner} → {observer:[[b7c8]]} — {reason:}}}',
     );
   });
 });
@@ -451,7 +457,7 @@ describe('interpret: unknown track / unknown action messages', () => {
     const raw =
       '{{rp99.change Rep change: {amount:1} {observer:[[a1b2]]} rep for {holder:[[c3d4]]} — {reason:}}}';
     const { directives } = parseDirectives(raw);
-    const result = interpretDirective(directives[0], { resolveTrack });
+    const result = interpretDirective(directives[0], { resolveTrack, deletedTrackName: noDeleted });
     expect(result.status).toBe('invalid');
     if (result.status === 'invalid') {
       expect(result.problems[0].message).toBe('Relationship track rp99 not found');
@@ -463,7 +469,7 @@ describe('interpret: unknown track / unknown action messages', () => {
     const raw =
       '{{rp01.boost Rep change: {amount:1} {observer:[[a1b2]]} rep for {holder:[[c3d4]]} — {reason:}}}';
     const { directives } = parseDirectives(raw);
-    const result = interpretDirective(directives[0], { resolveTrack });
+    const result = interpretDirective(directives[0], { resolveTrack, deletedTrackName: noDeleted });
     expect(result.status).toBe('invalid');
     if (result.status === 'invalid') {
       expect(result.problems[0].message).toBe('Unknown action "boost" for track PF2E Reputation');
@@ -477,7 +483,7 @@ describe('interpret: kind decides op for all built-ins', () => {
     const raw =
       '{{rp01.change Rep change: {amount:-2} {observer:[[a1b2]]} rep for {holder:[[c3d4]]} — {reason:}}}';
     const { directives } = parseDirectives(raw);
-    const result = interpretDirective(directives[0], { resolveTrack });
+    const result = interpretDirective(directives[0], { resolveTrack, deletedTrackName: noDeleted });
     expect(result).toMatchObject({ status: 'ok', op: { op: 'adjust', by: -2 } });
   });
 
@@ -485,7 +491,7 @@ describe('interpret: kind decides op for all built-ins', () => {
     const raw =
       '{{at01.shift Attitude shift: {holder:[[c3d4]]} moves {amount:2} with {observer:[[a1b2]]} — {reason:}}}';
     const { directives } = parseDirectives(raw);
-    const result = interpretDirective(directives[0], { resolveTrack });
+    const result = interpretDirective(directives[0], { resolveTrack, deletedTrackName: noDeleted });
     expect(result).toMatchObject({ status: 'ok', op: { op: 'adjust', by: 2 } });
   });
 
@@ -493,7 +499,7 @@ describe('interpret: kind decides op for all built-ins', () => {
     const raw =
       "{{rp01.set Rep set: {holder:[[c3d4]]}'s rep with {observer:[[a1b2]]} is {value:5} — {reason:}}}";
     const { directives } = parseDirectives(raw);
-    const result = interpretDirective(directives[0], { resolveTrack });
+    const result = interpretDirective(directives[0], { resolveTrack, deletedTrackName: noDeleted });
     expect(result).toMatchObject({ status: 'ok', op: { op: 'set', value: 5 } });
   });
 
@@ -501,7 +507,7 @@ describe('interpret: kind decides op for all built-ins', () => {
     const raw =
       '{{at01.set Attitude: {observer:[[a1b2]]} is {value:friendly} toward {holder:[[c3d4]]} — {reason:}}}';
     const { directives } = parseDirectives(raw);
-    const result = interpretDirective(directives[0], { resolveTrack });
+    const result = interpretDirective(directives[0], { resolveTrack, deletedTrackName: noDeleted });
     expect(result).toMatchObject({ status: 'ok', op: { op: 'set', value: 'friendly' } });
   });
 
@@ -510,7 +516,7 @@ describe('interpret: kind decides op for all built-ins', () => {
     const raw =
       '{{tg01.gains {holder:[[e5f6]]} is now {option:member} with {observer:[[b7c8]]} — {reason:}}}';
     const { directives } = parseDirectives(raw);
-    const result = interpretDirective(directives[0], { resolveTrack });
+    const result = interpretDirective(directives[0], { resolveTrack, deletedTrackName: noDeleted });
     expect(result).toMatchObject({ status: 'ok', op: { op: 'add', key: 'member' } });
   });
 
@@ -518,7 +524,7 @@ describe('interpret: kind decides op for all built-ins', () => {
     const raw =
       '{{tg01.loses {holder:[[e5f6]]} is no longer {option:member} with {observer:[[b7c8]]} — {reason:}}}';
     const { directives } = parseDirectives(raw);
-    const result = interpretDirective(directives[0], { resolveTrack });
+    const result = interpretDirective(directives[0], { resolveTrack, deletedTrackName: noDeleted });
     expect(result).toMatchObject({ status: 'ok', op: { op: 'remove', key: 'member' } });
   });
 });
@@ -528,7 +534,7 @@ describe('interpret: wrong type, unknown option, unknown rung, zero amount, unkn
     const raw =
       '{{rp01.change Rep change: {amount:abc} {observer:[[a1b2]]} rep for {holder:[[c3d4]]} — {reason:}}}';
     const { directives } = parseDirectives(raw);
-    const result = interpretDirective(directives[0], { resolveTrack });
+    const result = interpretDirective(directives[0], { resolveTrack, deletedTrackName: noDeleted });
     expect(result.status).toBe('invalid');
     if (result.status === 'invalid') {
       expect(result.problems).toEqual([
@@ -541,7 +547,7 @@ describe('interpret: wrong type, unknown option, unknown rung, zero amount, unkn
     const raw =
       '{{rp01.change Rep change: {amount:0} {observer:[[a1b2]]} rep for {holder:[[c3d4]]} — {reason:}}}';
     const { directives } = parseDirectives(raw);
-    const result = interpretDirective(directives[0], { resolveTrack });
+    const result = interpretDirective(directives[0], { resolveTrack, deletedTrackName: noDeleted });
     expect(result.status).toBe('invalid');
     if (result.status === 'invalid') {
       expect(result.problems[0].code).toBe('zero-amount');
@@ -553,7 +559,7 @@ describe('interpret: wrong type, unknown option, unknown rung, zero amount, unkn
     const raw =
       '{{tg01.gains {holder:[[e5f6]]} is now {option:foo} with {observer:[[b7c8]]} — {reason:}}}';
     const { directives } = parseDirectives(raw);
-    const result = interpretDirective(directives[0], { resolveTrack });
+    const result = interpretDirective(directives[0], { resolveTrack, deletedTrackName: noDeleted });
     expect(result.status).toBe('invalid');
     if (result.status === 'invalid') {
       expect(result.problems[0].message).toBe('Unknown option "foo" for Relationship tags');
@@ -565,7 +571,7 @@ describe('interpret: wrong type, unknown option, unknown rung, zero amount, unkn
     const raw =
       '{{at01.set Attitude: {observer:[[a1b2]]} is {value:smitten} toward {holder:[[c3d4]]} — {reason:}}}';
     const { directives } = parseDirectives(raw);
-    const result = interpretDirective(directives[0], { resolveTrack });
+    const result = interpretDirective(directives[0], { resolveTrack, deletedTrackName: noDeleted });
     expect(result.status).toBe('invalid');
     if (result.status === 'invalid') {
       expect(result.problems[0].code).toBe('unknown-rung');
@@ -579,6 +585,7 @@ describe('interpret: wrong type, unknown option, unknown rung, zero amount, unkn
     const { directives } = parseDirectives(raw);
     const result = interpretDirective(directives[0], {
       resolveTrack,
+      deletedTrackName: noDeleted,
       isKnownNote: (id) => id !== 'zzzz',
     });
     expect(result.status).toBe('invalid');
@@ -593,7 +600,7 @@ describe('interpret: wrong type, unknown option, unknown rung, zero amount, unkn
     const raw =
       '{{rp01.change Rep change: {amount:1} {observer:[[a1b2]]} rep for {holder:[[zzzz]]} — {reason:}}}';
     const { directives } = parseDirectives(raw);
-    const result = interpretDirective(directives[0], { resolveTrack });
+    const result = interpretDirective(directives[0], { resolveTrack, deletedTrackName: noDeleted });
     expect(result.status).toBe('ok');
   });
 });
@@ -605,7 +612,11 @@ describe('notes vs events: adjust/remove are event-only', () => {
     const raw =
       '{{rp01.change Rep change: {amount:1} {observer:[[a1b2]]} rep for {holder:[[c3d4]]} — {reason:}}}';
     const { directives } = parseDirectives(raw);
-    const result = interpretDirective(directives[0], { resolveTrack, undated: true });
+    const result = interpretDirective(directives[0], {
+      resolveTrack,
+      deletedTrackName: noDeleted,
+      undated: true,
+    });
     expect(result.status).toBe('invalid');
     if (result.status === 'invalid') {
       expect(result.problems).toEqual([{ code: 'not-allowed-in-note', message }]);
@@ -616,7 +627,11 @@ describe('notes vs events: adjust/remove are event-only', () => {
     const raw =
       '{{tg01.loses {holder:[[e5f6]]} is no longer {option:member} with {observer:[[b7c8]]} — {reason:}}}';
     const { directives } = parseDirectives(raw);
-    const result = interpretDirective(directives[0], { resolveTrack, undated: true });
+    const result = interpretDirective(directives[0], {
+      resolveTrack,
+      deletedTrackName: noDeleted,
+      undated: true,
+    });
     expect(result.status).toBe('invalid');
     if (result.status === 'invalid') {
       expect(result.problems).toEqual([{ code: 'not-allowed-in-note', message }]);
@@ -627,19 +642,33 @@ describe('notes vs events: adjust/remove are event-only', () => {
     const setRaw =
       "{{rp01.set Rep set: {holder:[[c3d4]]}'s rep with {observer:[[a1b2]]} is {value:5} — {reason:}}}";
     const { directives: setDirectives } = parseDirectives(setRaw);
-    expect(interpretDirective(setDirectives[0], { resolveTrack, undated: true }).status).toBe('ok');
+    expect(
+      interpretDirective(setDirectives[0], {
+        resolveTrack,
+        deletedTrackName: noDeleted,
+        undated: true,
+      }).status,
+    ).toBe('ok');
 
     const addRaw =
       '{{tg01.gains {holder:[[e5f6]]} is now {option:member} with {observer:[[b7c8]]} — {reason:}}}';
     const { directives: addDirectives } = parseDirectives(addRaw);
-    expect(interpretDirective(addDirectives[0], { resolveTrack, undated: true }).status).toBe('ok');
+    expect(
+      interpretDirective(addDirectives[0], {
+        resolveTrack,
+        deletedTrackName: noDeleted,
+        undated: true,
+      }).status,
+    ).toBe('ok');
   });
 
   it('allows Change/Loses in an event (undated: false, the default)', () => {
     const raw =
       '{{rp01.change Rep change: {amount:1} {observer:[[a1b2]]} rep for {holder:[[c3d4]]} — {reason:}}}';
     const { directives } = parseDirectives(raw);
-    expect(interpretDirective(directives[0], { resolveTrack }).status).toBe('ok');
+    expect(
+      interpretDirective(directives[0], { resolveTrack, deletedTrackName: noDeleted }).status,
+    ).toBe('ok');
   });
 });
 

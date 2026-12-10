@@ -3,5 +3,6 @@ export const SETTINGS_SECTIONS = [
   'timeline',
   'theme',
   'templates',
+  'relationship-tracks',
   'keybindings',
 ] as const;

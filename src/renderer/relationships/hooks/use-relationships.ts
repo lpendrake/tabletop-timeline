@@ -11,6 +11,7 @@ import { timelinePort } from '../../timeline/data/ports';
 import { CalendarProvider } from '../../timeline/calendar/provider';
 import { deriveInGameNowSeconds } from '../../shared/in-game-now';
 import { relationshipsData } from '../data';
+import { useRelationshipDefaults } from './use-relationship-defaults';
 import { viewOrderData } from '../view-order-data';
 import { createSaveQueue } from '../../shared/save-queue';
 import {
@@ -64,6 +65,7 @@ export type { HistoryEntry, ViewGroup, ViewRow } from '../domain';
 export interface UseRelationshipsOptions {
   campaignPath: string;
   library: TrackLibrary;
+  disabledTrackIds: readonly string[];
   entityLabelMap: Map<string, string>;
   getEntityIndex: () => EntityIndexEntry[];
 }
@@ -127,12 +129,12 @@ function createViewOrderQueue(campaignPath: string) {
 }
 
 export function useRelationships(options: UseRelationshipsOptions): RelationshipsViewState {
-  const { campaignPath, library, entityLabelMap, getEntityIndex } = options;
+  const { campaignPath, library, disabledTrackIds, entityLabelMap, getEntityIndex } = options;
 
   const [ledgers, setLedgers] = useState<Ledger[]>([]);
   const [problems, setProblems] = useState<InvalidDirectiveEntry[]>([]);
   const [titles, setTitles] = useState<Record<string, string>>({});
-  const [defaultHolder, setDefaultHolder] = useState<string | null>(null);
+  const defaultHolder = useRelationshipDefaults().holder;
   const [loaded, setLoaded] = useState(false);
   const [now, setNow] = useState<number>(Infinity);
   const [viewOrder, setViewOrder] = useState<ViewOrder>(defaultViewOrder());
@@ -162,18 +164,6 @@ export function useRelationships(options: UseRelationshipsOptions): Relationship
     void reload();
     return relationshipsData.onChanged(() => void reload());
   }, [reload]);
-
-  useEffect(() => {
-    let active = true;
-    void relationshipsData.getDefaultHolder().then((id) => {
-      if (active) setDefaultHolder(id);
-    });
-    const unsubscribe = relationshipsData.onDefaultHolderChanged(setDefaultHolder);
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -222,8 +212,8 @@ export function useRelationships(options: UseRelationshipsOptions): Relationship
   const titleByPath = useMemo(() => new Map(Object.entries(titles)), [titles]);
 
   const tabs = useMemo(
-    () => buildTabs({ library, ledgers, invalid: problems }),
-    [library, ledgers, problems],
+    () => buildTabs({ library, disabledTrackIds, ledgers, invalid: problems }),
+    [library, disabledTrackIds, ledgers, problems],
   );
   const savedTab = tabChoice ?? loadSelectedTab(campaignPath);
   const activeTrackId = resolveActiveTab(tabs, savedTab);

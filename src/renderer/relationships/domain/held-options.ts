@@ -6,8 +6,8 @@
  *
  * "Bodies are truth" (AGENTS.md): the current file's saved deltas may be
  * stale the moment the buffer has unsaved edits, so they're dropped and
- * replaced with whatever the buffer's own directives currently parse to, via
- * the shared `deltasForFile` — including mirrors from a `mutual` categorical
+ * replaced with what the buffer's own (already parsed) directives derive to,
+ * via the shared `deltasForDirectives` — including mirrors from a `mutual` categorical
  * option declared earlier in the same file (e.g. `Give B relationship:
  * married -> A` mirrors onto (A, B), so a same-event Remove for A -> B sees
  * it as held).
@@ -16,13 +16,14 @@
  */
 import type {
   Ledger,
+  ParsedDirective,
   RelationshipDelta,
   ResolvedTrack,
   TrackLibrary,
 } from '../../../shared/relationships';
 import {
   computeValue,
-  deltasForFile,
+  deltasForDirectives,
   ledgerKey,
   splitLedgerKey,
 } from '../../../shared/relationships';
@@ -52,8 +53,8 @@ export interface HeldTagsByObserverParams {
   library: TrackLibrary;
   /** The holder's own ledgers (any track), filtered from the editor's saved-ledger snapshot. Ledgers for a different track are ignored. */
   ledgers: readonly Ledger[];
-  /** The editor's current (possibly unsaved) document text. */
-  doc: string;
+  /** The directives the editor's current (possibly unsaved) document parses to. */
+  directives: readonly ParsedDirective[];
   /** Campaign-relative path of the file being edited. */
   path: string;
   /** The declaring event's date (`null` -> the undated baseline). */
@@ -70,10 +71,11 @@ export interface HeldTagsByObserverParams {
  * `observersHolding`.
  */
 export function heldTagsByObserver(params: HeldTagsByObserverParams): Map<string, string[]> {
-  const { holder, track, library, ledgers, doc, path, at, excludeOrdinal } = params;
+  const { holder, track, library, ledgers, directives, path, at, excludeOrdinal } = params;
   const trackId = track.id;
-  const { ledgers: bufferLedgers } = deltasForFile(
-    { path, source: doc, isEvent: true, epochSeconds: at },
+  const { ledgers: bufferLedgers } = deltasForDirectives(
+    directives,
+    { path, isEvent: true, epochSeconds: at },
     { library },
   );
 

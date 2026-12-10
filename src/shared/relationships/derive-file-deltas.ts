@@ -11,7 +11,7 @@
 
 import { TrackLibrary } from './registry.js';
 import { RelationshipDelta } from './model.js';
-import { resolveTrack } from './registry.js';
+import { deletedTrackNameIn, resolveTrack } from './registry.js';
 import { interpretDirective, noteIdOf, parseDirectives, roleValue } from './directives/index.js';
 import type { ParsedDirective } from './directives/index.js';
 import type { InvalidDirectiveEntry } from './ipc-types.js';
@@ -76,17 +76,31 @@ function pushTo<K, V>(map: Map<K, V[]>, key: K, value: V): void {
  * call rather than patching prior state.
  */
 export function deltasForFile(file: FileToInterpret, ctx: DeriveFileDeltasContext): FileDeltas {
-  const { path, source, isEvent, epochSeconds } = file;
-  const { library, isKnownNote } = ctx;
-
-  const { directives, errors } = parseDirectives(source);
-
-  const invalid: InvalidDirectiveEntry[] = errors.map((e) => ({
-    path,
+  const { directives, errors } = parseDirectives(file.source);
+  const parseErrors: InvalidDirectiveEntry[] = errors.map((e) => ({
+    path: file.path,
     from: e.from,
     to: e.to,
     messages: [e.message],
   }));
+  const derived = deltasForDirectives(directives, file, ctx);
+  return { directives, ...derived, invalid: [...parseErrors, ...derived.invalid] };
+}
+
+/**
+ * `deltasForFile` for directives already parsed from the file's body (an
+ * editor that keeps its buffer parsed), so the body isn't parsed again.
+ * `invalid` holds only the interpreted-invalid directives; parse errors
+ * aren't known here.
+ */
+export function deltasForDirectives(
+  directives: readonly ParsedDirective[],
+  file: Omit<FileToInterpret, 'source'>,
+  ctx: DeriveFileDeltasContext,
+): Omit<FileDeltas, 'directives'> {
+  const { path, isEvent, epochSeconds } = file;
+  const { library, isKnownNote } = ctx;
+  const invalid: InvalidDirectiveEntry[] = [];
 
   const ledgers = new Map<string, RelationshipDelta[]>();
   const referencedNoteIds = new Set<string>();
@@ -106,6 +120,7 @@ export function deltasForFile(file: FileToInterpret, ctx: DeriveFileDeltasContex
     const at = isEvent ? (epochSeconds as number) : null;
     const interpreted = interpretDirective(d, {
       resolveTrack: (id) => resolveTrack(id, library),
+      deletedTrackName: deletedTrackNameIn(library),
       isKnownNote,
       // Notes have no order — Change/Shift/Remove are event-only. See
       // src/shared/relationships/AGENTS.md.
@@ -162,5 +177,5 @@ export function deltasForFile(file: FileToInterpret, ctx: DeriveFileDeltasContex
     }
   }
 
-  return { directives, ledgers, invalid, referencedNoteIds };
+  return { ledgers, invalid, referencedNoteIds };
 }

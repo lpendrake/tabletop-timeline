@@ -2,40 +2,61 @@ import type { Ledger } from '../../../shared/relationships';
 import { relationshipsData } from '../data';
 
 export interface LedgerSnapshot {
-  /** The saved ledgers. Fetched on first call, then reused until the relationship index changes. */
-  all(): Promise<Ledger[]>;
-  /** Starts dropping the cache on relationship changes. Returns the function that stops it. */
+  /** The saved ledgers as last loaded, or `null` before the first load has answered. */
+  current(): readonly Ledger[] | null;
+  /** Loads the saved ledgers now and again on every relationship change. Returns the function that stops it. */
   listen(): () => void;
 }
 
+/** Waits before each retry of a failed load while nothing has loaded yet; one entry per retry. */
+export const FIRST_LOAD_RETRY_DELAYS_MS = [250, 1000, 4000];
+
 /**
- * Caches the saved ledgers for one editor, so each keystroke in a directive
- * blank does not re-fetch them over IPC. Saved ledgers only change when main
- * emits a relationships-changed event, which drops the cache — but only while
- * the snapshot is listening (see `listen`). A failed fetch also drops it, so
- * the next call retries; the failure still reaches the caller that made the
- * request.
+ * One in-memory copy of the saved ledgers per editor, so a directive blank's
+ * list reads them synchronously and never waits on IPC. Saved ledgers only
+ * change when main emits a relationships-changed event, which reloads the
+ * copy while the snapshot is listening (see `listen`). Until a reload
+ * answers, the previous copy stays; an answer older than the latest request
+ * is ignored. A failed load keeps the previous copy; while there is none yet,
+ * it is retried a few times with growing waits (`FIRST_LOAD_RETRY_DELAYS_MS`),
+ * and after that the next change event tries again.
  */
 export function createLedgerSnapshot(): LedgerSnapshot {
-  let memo: Promise<Ledger[]> | null = null;
+  let ledgers: readonly Ledger[] | null = null;
+  let latest = 0;
+  let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const cancelRetry = (): void => {
+    if (retryTimer !== null) clearTimeout(retryTimer);
+    retryTimer = null;
+  };
+
+  const load = (retries = 0): void => {
+    cancelRetry();
+    const request = ++latest;
+    relationshipsData.getAllLedgers().then(
+      (next) => {
+        if (request === latest) ledgers = next;
+      },
+      () => {
+        const delay = FIRST_LOAD_RETRY_DELAYS_MS[retries];
+        if (request !== latest || ledgers !== null || delay === undefined) return;
+        retryTimer = setTimeout(() => load(retries + 1), delay);
+      },
+    );
+  };
 
   return {
-    all() {
-      if (!memo) {
-        const pending = relationshipsData.getAllLedgers();
-        memo = pending;
-        // Attached before the caller's own handlers, so the cache is clear
-        // by the time the caller sees the rejection and calls again.
-        pending.catch(() => {
-          if (memo === pending) memo = null;
-        });
-      }
-      return memo;
-    },
+    current: () => ledgers,
     listen() {
-      return relationshipsData.onChanged(() => {
-        memo = null;
-      });
+      load();
+      const unsubscribe = relationshipsData.onChanged(() => load());
+      return () => {
+        unsubscribe();
+        cancelRetry();
+        // Drops any answer still in flight.
+        latest++;
+      };
     },
   };
 }

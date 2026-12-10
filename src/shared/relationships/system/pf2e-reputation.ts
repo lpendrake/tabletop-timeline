@@ -25,13 +25,13 @@ export const pf2eReputationSpec: NumericTrackSpec = {
       key: 'change',
       label: 'Change',
       kind: 'adjust',
-      template: 'Rep change: {amount:Reputation change} {observer} rep for {holder} — {reason}',
+      template: '{amount:Reputation change} rep for {holder} with {observer} — {reason}',
     },
     {
       key: 'set',
       label: 'Set',
       kind: 'set',
-      template: "Rep set: {holder}'s rep with {observer} is {value} — {reason}",
+      template: "{holder}'s rep with {observer} is {value} — {reason}",
     },
   ],
 };
