@@ -4,6 +4,7 @@ import { renderHook, act, waitFor } from '@testing-library/react';
 import { useEventEditor } from '../useEventEditor';
 import { ConflictError } from '../../data/ports';
 import type { EventListItem, EventWithMtime } from '../../data/types';
+import { installPseudoLocale } from '../../../../shared/i18n/__tests__/pseudo-locale';
 
 // ---- Mocks ----
 
@@ -424,5 +425,27 @@ describe('createAndOpen', () => {
       expect.any(Object),
       '# Big Battle\n\n',
     );
+  });
+});
+
+describe('Event files created by the editor contain no translated text', () => {
+  it('the filename, frontmatter and body written by the create path have no pseudo-locale text', async () => {
+    const restore = await installPseudoLocale();
+    try {
+      mockCreateEventChecked.mockResolvedValue({ ok: true, event: EVENT_WITH_MTIME });
+      const { result } = renderHook(() => useEventEditor(CAMPAIGN, vi.fn()));
+
+      act(() => result.current.openNewEventPrompt('4726-05-04'));
+      await act(async () => {
+        await result.current.createAndOpen('Big Battle');
+      });
+
+      expect(mockCreateEventChecked).toHaveBeenCalledOnce();
+      const [, filename, frontmatter, body] = mockCreateEventChecked.mock.calls[0];
+      expect(body).toContain('Big Battle');
+      expect(JSON.stringify({ filename, frontmatter, body })).not.toContain('⟦');
+    } finally {
+      await restore();
+    }
   });
 });

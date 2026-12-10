@@ -1,10 +1,11 @@
+import { useTranslation } from '../../../i18n';
 import './controls.css';
 
 interface Props {
   id?: string;
   value: string | null;
   onChange: (path: string | null) => void;
-  buttonLabel?: string;
+  buttonLabel: string;
   disabled?: boolean;
 }
 
@@ -18,13 +19,8 @@ async function pickFile(onChange: (path: string | null) => void): Promise<void> 
   }
 }
 
-export function FilePickerField({
-  id,
-  value,
-  onChange,
-  buttonLabel = 'Choose file…',
-  disabled,
-}: Props) {
+export function FilePickerField({ id, value, onChange, buttonLabel, disabled }: Props) {
+  const { t } = useTranslation();
   return (
     <div id={id} className="settings-file-picker">
       <button
@@ -41,7 +37,7 @@ export function FilePickerField({
         </span>
       ) : (
         <span className="settings-file-picker__path settings-file-picker__path--none">
-          No file selected
+          {t('settings:controls.noFileSelected')}
         </span>
       )}
     </div>

@@ -15,8 +15,23 @@ export interface KindColors {
   misc: string;
 }
 
+/** Stable ids of the event colour presets; the editor shows the label `events:colours.<id>`. */
+export type ColorPresetId =
+  | 'default'
+  | 'crimson'
+  | 'amber'
+  | 'gold'
+  | 'forest'
+  | 'teal'
+  | 'blue'
+  | 'indigo'
+  | 'violet'
+  | 'rose'
+  | 'slate'
+  | 'custom';
+
 export interface ColorPreset {
-  label: string;
+  id: ColorPresetId;
   value: string;
 }
 

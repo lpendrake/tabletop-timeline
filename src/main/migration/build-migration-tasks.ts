@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n/index.js';
 import type { NamedTask } from '../campaign-loader.js';
 import type { Migration } from './migration.js';
 import { MIGRATIONS } from './registry.js';
@@ -27,7 +28,11 @@ export function buildMigrationTasks(
     task: async (onProgress) => {
       const summary = await migration.run(campaignPath, onProgress);
       setCampaignVersion(campaignPath, migration.targetVersion);
-      return `Ran migration ${migration.targetVersion}: ${migration.name}\nresult: ${summary}`;
+      return t('main:migrations.ran', {
+        version: migration.targetVersion,
+        name: migration.name,
+        summary,
+      });
     },
   }));
 }

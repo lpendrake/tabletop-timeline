@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { NOTE_DEFAULT_REASON } from '../../../../shared/relationships';
+import { noteDefaultReason } from '../../../../shared/relationships';
 import {
   countLabel,
   emptyMessage,
@@ -97,7 +97,7 @@ describe('search', () => {
     };
     expect(historyEntryText(delta, new Map())).toEqual({
       event: undefined,
-      reason: NOTE_DEFAULT_REASON,
+      reason: noteDefaultReason(),
     });
   });
 
@@ -109,7 +109,7 @@ describe('search', () => {
       declaredIn: { path: 'notes/x.md', ordinal: 0 },
     };
     const text = historyEntryText(delta, new Map([['notes/x.md', 'Elara']]));
-    expect(text).toEqual({ event: 'Elara', reason: NOTE_DEFAULT_REASON });
+    expect(text).toEqual({ event: 'Elara', reason: noteDefaultReason() });
     const r: SearchableRow = { key: 'x', fields: {}, history: [{ key: 'h', reason: text.reason }] };
     expect(searchRows([r], 'unspecified', ['reason']).matched).toBe(1);
     expect(searchRows([r], 'unspecified', ['name']).matched).toBe(0);

@@ -5,6 +5,7 @@ import { problemsLabel } from '../domain/tabs';
 import { resolveStepOpenTarget } from '../domain/step-open-target';
 import { usePopoverDismiss } from '../hooks/use-popover-dismiss';
 import './top-bar.css';
+import { useTranslation } from '../../i18n';
 
 interface ProblemsBadgeProps {
   problems: readonly InvalidDirectiveEntry[];
@@ -19,6 +20,7 @@ export function ProblemsBadge({
   onOpenById,
   onOpenEvent,
 }: ProblemsBadgeProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -47,7 +49,7 @@ export function ProblemsBadge({
           aria-labelledby={labelId}
         >
           <div id={labelId} className="rel-problems-title">
-            Relationship problems
+            {t('relationships:problems.title')}
           </div>
           <ul className="rel-problems-list">
             {problems.map((p, i) => {
@@ -76,7 +78,7 @@ export function ProblemsBadge({
                           onOpen();
                         }}
                       >
-                        Open
+                        {t('relationships:problems.open')}
                       </button>
                     )}
                   </div>

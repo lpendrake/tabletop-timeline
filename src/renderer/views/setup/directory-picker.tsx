@@ -1,4 +1,5 @@
 import { ThemeProvider } from '../../theme';
+import { useTranslation } from '../../i18n';
 
 interface DirectoryPickerProps {
   onSelect: (path: string) => void;
@@ -6,6 +7,7 @@ interface DirectoryPickerProps {
 
 export function DirectoryPicker({ onSelect }: DirectoryPickerProps) {
   const bs = ThemeProvider.get().bootstrap;
+  const { t } = useTranslation();
 
   const handlePick = async () => {
     const path = await window.fsApi.selectDirectory();
@@ -52,7 +54,7 @@ export function DirectoryPicker({ onSelect }: DirectoryPickerProps) {
           letterSpacing: '-0.02em',
         }}
       >
-        Welcome to TableTop Timeline
+        {t('campaigns:setup.welcome')}
       </h1>
 
       <p
@@ -64,7 +66,7 @@ export function DirectoryPicker({ onSelect }: DirectoryPickerProps) {
           marginBottom: '40px',
         }}
       >
-        To get started, please select a directory where you want to store your campaigns and notes.
+        {t('campaigns:setup.intro')}
       </p>
 
       <button
@@ -90,11 +92,11 @@ export function DirectoryPicker({ onSelect }: DirectoryPickerProps) {
           e.currentTarget.style.boxShadow = `0 10px 15px -3px ${bs.primary}4d`;
         }}
       >
-        Select Workspace Folder
+        {t('campaigns:setup.selectFolder')}
       </button>
 
       <div style={{ marginTop: '40px', color: bs.hoverBorder, fontSize: '14px' }}>
-        Tip: We recommend using a folder in your Google Drive or Dropbox.
+        {t('campaigns:setup.tip')}
       </div>
     </div>
   );

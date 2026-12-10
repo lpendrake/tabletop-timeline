@@ -1,3 +1,4 @@
+import { useTranslation } from '../../i18n';
 import type { Campaign } from '../../../types/global';
 import { SettingRow } from './controls/setting-row';
 import { ThemeSelect } from './theme-select';
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export function ThemeSection({ campaigns, activeCampaign, rootDir }: Props) {
+  const { t } = useTranslation();
   const { defaultThemeId, rows, coreThemes, setDefaultTheme, changeRowTheme } = useThemeMenu(
     rootDir,
     campaigns,
@@ -21,8 +23,8 @@ export function ThemeSection({ campaigns, activeCampaign, rootDir }: Props) {
   return (
     <>
       <SettingRow
-        label="Default theme"
-        description="The visual theme used by every campaign with no override, and by pre-campaign screens."
+        label={t('settings:theme.defaultTheme')}
+        description={t('settings:theme.defaultThemeDescription')}
         htmlFor="theme-default-select"
       >
         <ThemeSelect
@@ -35,7 +37,9 @@ export function ThemeSection({ campaigns, activeCampaign, rootDir }: Props) {
 
       {rows.length > 0 && (
         <>
-          <h4 className="theme-section__subsection-title">Per-Campaign Overrides</h4>
+          <h4 className="theme-section__subsection-title">
+            {t('settings:theme.perCampaignOverrides')}
+          </h4>
           {rows.map((row) => (
             <ThemeOverrideRow
               key={row.campaignPath}
@@ -48,8 +52,8 @@ export function ThemeSection({ campaigns, activeCampaign, rootDir }: Props) {
         </>
       )}
 
-      <h4 className="theme-section__subsection-title">Custom Themes</h4>
-      <p className="theme-section__coming-soon">Coming soon</p>
+      <h4 className="theme-section__subsection-title">{t('settings:theme.customThemes')}</h4>
+      <p className="theme-section__coming-soon">{t('settings:theme.comingSoon')}</p>
     </>
   );
 }

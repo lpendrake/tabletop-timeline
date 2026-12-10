@@ -9,7 +9,7 @@ export type MatchRank = 0 | 1 | 2;
 
 /** Characters that count as a word boundary just before a match. */
 function isWordBoundary(char: string): boolean {
-  return !/[a-z0-9]/i.test(char);
+  return !/[\p{L}\p{N}]/u.test(char);
 }
 
 /**

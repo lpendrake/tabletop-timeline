@@ -13,6 +13,7 @@ import {
   type RelationshipFileInput,
 } from './relationships-store.js';
 import type { InvalidDirectiveEntry } from './relationships-store.js';
+import { t } from '../shared/i18n/index.js';
 
 /**
  * Builds a note's `RelationshipFileInput` from frontmatter/body already
@@ -145,7 +146,7 @@ function scanTimeline(
 
 function summarizeInvalid(invalid: InvalidDirectiveEntry[]): string {
   return summarizeList(
-    `${invalid.length} invalid relationship directive${invalid.length === 1 ? '' : 's'}:`,
+    t('relationships:index.invalid', { count: invalid.length }),
     invalid.map((e) => {
       const where = e.ordinal !== undefined ? `${e.path} #${e.ordinal}` : e.path;
       return `${where}: ${e.messages.join('; ')}`;
@@ -205,9 +206,7 @@ export function buildRelationshipIndex(
     }
   }
 
-  const summaryLine = `${ledgerDirectiveKeys.size} relationship directive${
-    ledgerDirectiveKeys.size === 1 ? '' : 's'
-  } indexed`;
+  const summaryLine = t('relationships:index.indexed', { count: ledgerDirectiveKeys.size });
 
   const invalid = store.invalid();
   if (invalid.length === 0) return summaryLine;

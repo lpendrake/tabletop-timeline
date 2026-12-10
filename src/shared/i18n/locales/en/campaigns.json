@@ -1,0 +1,37 @@
+{
+  "manager": {
+    "updateAvailable": "Update available",
+    "versionChange": "v{{from}} → v{{to}}",
+    "later": "Later",
+    "version": "v{{version}}",
+    "workspace": "Workspace: ",
+    "changeDirectory": "Change Directory",
+    "startNewCampaign": "Start New Campaign",
+    "startNewCampaignHint": "Create a fresh story world",
+    "newCampaign": "New Campaign",
+    "campaignName": "Campaign Name",
+    "campaignDescription": "Brief description...",
+    "noDescription": "No description provided.",
+    "createFailedTitle": "Unable to create campaign",
+    "createFailedMessage": "Failed to create campaign."
+  },
+  "update": {
+    "releasePageHint": "Download the new disk image, then replace TableTop Timeline in Applications.",
+    "openDownloadPage": "Open download page",
+    "downloading": "Downloading…",
+    "downloadAndInstall": "Download & Install"
+  },
+  "languagePicker": {
+    "label": "Language"
+  },
+  "errors": {
+    "noRootDir": "No root directory set"
+  },
+  "setup": {
+    "welcome": "Welcome to TableTop Timeline",
+    "intro": "To get started, please select a directory where you want to store your campaigns and notes.",
+    "selectFolder": "Select Workspace Folder",
+    "tip": "Tip: We recommend using a folder in your Google Drive or Dropbox.",
+    "loadingWorkspace": "Loading workspace..."
+  }
+}

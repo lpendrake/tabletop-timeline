@@ -4,7 +4,13 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
+import type { Campaign } from '../../../../types/global';
 import { fireEvent } from '@testing-library/react';
+import {
+  installPseudoLocale,
+  installTestLocale,
+} from '../../../../shared/i18n/__tests__/pseudo-locale';
+import { untranslatedText } from '../../../i18n/__tests__/untranslated-text';
 
 // ---- Mock heavy deps before imports ----
 
@@ -38,6 +44,7 @@ vi.mock('../../../../assets/images/TTT.svg', () => ({ default: 'ttt.svg' }));
 // ---- Imports after mocks ----
 
 import { CampaignManager } from '../campaign-manager';
+import { i18n } from '../../../i18n';
 
 // ---- fsApi stub ----
 
@@ -74,6 +81,7 @@ async function flush() {
 function renderManager(
   overrides: {
     onCreate?: (name: string, desc: string) => Promise<{ success: boolean; error?: string }>;
+    campaigns?: Campaign[];
   } = {},
 ) {
   const onOpen = vi.fn();
@@ -83,7 +91,7 @@ function renderManager(
   act(() => {
     root.render(
       <CampaignManager
-        campaigns={[]}
+        campaigns={overrides.campaigns ?? []}
         onOpen={onOpen}
         onCreate={onCreate}
         onChangeDir={onChangeDir}
@@ -166,5 +174,75 @@ describe('CampaignManager', () => {
     await flush();
 
     expect(alertMock).not.toHaveBeenCalled();
+  });
+
+  it("The campaign manager's Language select lists every locale by its own name", async () => {
+    // A second locale is injected: only English ships today.
+    const restoreLocale = installTestLocale('de', { common: { languageName: 'Deutsch' } });
+    try {
+      setup();
+      renderManager();
+      await flush();
+
+      const select = container.querySelector<HTMLSelectElement>('select[aria-label="Language"]');
+      expect(select).not.toBeNull();
+      expect([...select!.options].map((o) => o.textContent)).toEqual(['English', 'Deutsch']);
+      expect(select!.value).toBe('en');
+    } finally {
+      await restoreLocale();
+      teardown();
+    }
+  });
+
+  it('Switching language in the campaign manager re-renders every string on it', async () => {
+    const campaigns: Campaign[] = [
+      {
+        id: 'c1',
+        name: 'Saltmarsh',
+        description: 'Smugglers',
+        folderName: 'saltmarsh',
+        path: '/r/saltmarsh',
+      },
+    ];
+    const releasePage = { kind: 'release-page', url: 'https://example.test/release' };
+    let announce: (info: unknown) => void = () => {};
+    fsApiStub.onUpdateAvailable.mockImplementation((cb: (info: unknown) => void) => {
+      announce = cb;
+      return () => {};
+    });
+    setup();
+    renderManager({ campaigns });
+    await flush();
+    await openCreateForm();
+    await act(async () => {
+      announce({ version: '9.9.9', releaseNotes: 'Notes', install: releasePage });
+    });
+    await act(async () => {
+      [...container.querySelectorAll('button')]
+        .find((b) => b.textContent === 'Update available')!
+        .click();
+    });
+    const restore = await installPseudoLocale();
+    await act(async () => {
+      await i18n.changeLanguage(i18n.language);
+    });
+
+    try {
+      expect(
+        untranslatedText(document.body, {
+          allow: [
+            'Saltmarsh',
+            'Smugglers',
+            'saltmarsh',
+            '/fake/root',
+            'English',
+            'Notes',
+            'TableTop Timeline',
+          ],
+        }),
+      ).toEqual([]);
+    } finally {
+      await act(restore);
+    }
   });
 });

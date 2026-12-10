@@ -5,6 +5,7 @@ import * as path from 'node:path';
 import { buildMigrationTasks } from '../build-migration-tasks.js';
 import { getCampaignVersion, setCampaignVersion } from '../campaign-version.js';
 import { sampleMigration } from '../migrations/0001-sample-migration.js';
+import { installPseudoLocale } from '../../../shared/i18n/__tests__/pseudo-locale.js';
 import type { Migration } from '../migration.js';
 
 const tmpDirs: string[] = [];
@@ -15,7 +16,11 @@ function makeTmpDir(): string {
   return dir;
 }
 
-afterEach(() => {
+let restoreLanguage: (() => Promise<void>) | undefined;
+
+afterEach(async () => {
+  await restoreLanguage?.();
+  restoreLanguage = undefined;
   for (const dir of tmpDirs) {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -160,5 +165,30 @@ describe('buildMigrationTasks', () => {
     const summary = await sampleMigration.run(dir, onProgress);
 
     expect(summary).toBe('no changes');
+  });
+});
+
+describe('migration text in the current language', () => {
+  it('Migration names and results are translated, and migration log files stay English', async () => {
+    const dir = makeTmpDir();
+    restoreLanguage = await installPseudoLocale();
+
+    const tasks = buildMigrationTasks(dir);
+    const results: (string | void)[] = [];
+    for (const { task } of tasks) results.push(await task(() => {}));
+
+    expect(tasks.map((t) => t.name)).toEqual([
+      '⟦Sample migration⟧',
+      '⟦Add epoch seconds to events and state⟧',
+      '⟦Rename event files to day-of-year scheme⟧',
+    ]);
+    expect(results[0]).toBe('⟦Ran migration 1: ⟦Sample migration⟧\nresult: ⟦no changes⟧⟧');
+
+    const logs = fs.readdirSync(path.join(dir, 'migration-log'));
+    expect(logs.length).toBeGreaterThan(0);
+    for (const log of logs) {
+      const content = fs.readFileSync(path.join(dir, 'migration-log', log), 'utf-8');
+      expect(content).not.toContain('⟦');
+    }
   });
 });

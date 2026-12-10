@@ -35,6 +35,16 @@ describe('rankMatch', () => {
   });
 });
 
+describe('rankMatch with accented letters', () => {
+  it('an accented letter before the match is not a word boundary', () => {
+    expect(rankMatch('épais', 'pa')).toBe(2);
+  });
+
+  it('a match after a space is a word-prefix match even when it starts with an accented letter', () => {
+    expect(rankMatch('x épais', 'ép')).toBe(1);
+  });
+});
+
 describe('compareRanked', () => {
   it('keeps input order on ties', () => {
     const items = [

@@ -124,9 +124,9 @@ vi.mock('../../../theme', () => ({
     get: vi.fn().mockReturnValue({
       timeline: {
         eventColorPresets: [
-          { label: 'Default (weekday)', value: '' },
-          { label: 'Red', value: '#a83030' },
-          { label: 'Custom…', value: '__custom__' },
+          { id: 'default', value: '' },
+          { id: 'crimson', value: '#a83030' },
+          { id: 'custom', value: '__custom__' },
         ],
         days: {
           monday: '#bb0001',
@@ -150,6 +150,9 @@ import { timelinePort } from '../../data/ports';
 import { EventEditorModal } from '../EventEditorModal';
 import { fireEvent } from '@testing-library/react';
 import { runNewNoteFromEditor } from '../../../notes/new-note-from-editor';
+import { installPseudoLocale } from '../../../../shared/i18n/__tests__/pseudo-locale';
+import { untranslatedText } from '../../../i18n/__tests__/untranslated-text';
+import { ConflictError } from '../../data/ports';
 
 const CAMPAIGN = '/fake/campaign';
 const MTIME = '2026-01-01T00:00:00.000Z';
@@ -598,7 +601,7 @@ describe('EventEditorModal', () => {
     const listbox = document.querySelector('[role="listbox"]');
     expect(listbox).not.toBeNull();
 
-    // One option per preset (3 in the mock: Default, Red, Custom…)
+    // One option per preset (3 in the mock: Default, Crimson, Custom…)
     const options = document.querySelectorAll('[role="option"]');
     expect(options.length).toBe(3);
   });
@@ -623,9 +626,9 @@ describe('EventEditorModal', () => {
       trigger!.click();
     });
 
-    // Find the "Red" option in the popover
+    // Find the "Crimson" option in the popover
     const options = Array.from(document.querySelectorAll('[role="option"]'));
-    const redOption = options.find((o) => o.textContent?.includes('Red')) as
+    const redOption = options.find((o) => o.textContent?.includes('Crimson')) as
       | HTMLElement
       | undefined;
     expect(redOption).not.toBeUndefined();
@@ -737,5 +740,69 @@ describe('EventEditorModal', () => {
     const wikiLinks = lastMarkdownEditorProps.current!.wikiLinks as { knownIds: Set<string> };
     expect(wikiLinks.knownIds).toBeInstanceOf(Set);
     expect(wikiLinks.knownIds.has('newn')).toBe(true);
+  });
+});
+
+describe('Every visible string in the event editor, new-event modal, session editor and filter chips is translated', () => {
+  let restore: (() => Promise<void>) | undefined;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    confirmMock.mockReset().mockResolvedValue(true);
+    Object.defineProperty(window, 'fsApi', {
+      value: fsApiStub,
+      configurable: true,
+      writable: true,
+    });
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      await restore?.();
+    });
+    restore = undefined;
+    vi.useRealTimers();
+    teardown();
+  });
+
+  it('the event editor, its colour popover, reserved-tag warning, error banner and conflict panel', async () => {
+    setup();
+    vi.mocked(timelinePort.updateEvent).mockRejectedValue(new ConflictError());
+    await renderEdit({
+      ...BASE_EVENT_DATA,
+      event: { ...BASE_EVENT_DATA.event, tags: ['plot'] as never[] },
+    });
+    await act(async () => {
+      restore = await installPseudoLocale();
+    });
+
+    act(() => {
+      container.querySelector<HTMLButtonElement>('[aria-label$="Event colour⟧"]')!.click();
+    });
+    const tagInput = container.querySelector<HTMLInputElement>('.event-editor-tag-input')!;
+    await act(async () => {
+      fireEvent.change(tagInput, { target: { value: 'id:x' } });
+    });
+    const dateInput = container.querySelector<HTMLInputElement>('.event-editor-date-input')!;
+    await act(async () => {
+      fireEvent.change(dateInput, { target: { value: '' } });
+      fireEvent.keyDown(document, { key: 's', ctrlKey: true });
+    });
+    expect(container.querySelector('.event-editor-error')).not.toBeNull();
+
+    await act(async () => {
+      fireEvent.change(dateInput, { target: { value: '4726-05-04' } });
+      fireEvent.keyDown(document, { key: 's', ctrlKey: true });
+    });
+    await flush();
+    expect(container.querySelector('.event-editor-conflict-panel')).not.toBeNull();
+
+    expect(
+      untranslatedText(document.body, {
+        // Fixture data and format examples (the ISO date placeholder).
+        allow: ['plot', 'Big Battle', '4726-05-04T09:30'],
+        skip: ['[data-testid="markdown-editor"]'],
+      }),
+    ).toEqual([]);
   });
 });

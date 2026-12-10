@@ -90,6 +90,10 @@ Group pure helpers by feature, not one function per file. A `domain/` module sho
 - Flexibility for any RPG is the goal. Generic, user-configurable engines are intended.
 - Entity IDs never change once set.
 
+## Text and translations
+
+Never hard-code user-facing text. It comes from `src/shared/i18n/locales` via `t('ns:key')`. See `src/shared/i18n/AGENTS.md`.
+
 ## Theme system
 
 Never hardcode colours. Every colour comes from the theme system — see `src/renderer/theme/AGENTS.md`. A new token needs a value in every core theme.

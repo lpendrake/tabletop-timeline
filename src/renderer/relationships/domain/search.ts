@@ -3,9 +3,10 @@
  * scopes, AND-across-words matching over row-level fields and history entries,
  * and highlight ranges. Pure — no IO, no React.
  */
-import { NOTE_DEFAULT_REASON } from '../../../shared/relationships';
+import { noteDefaultReason } from '../../../shared/relationships';
 import type { RelationshipDelta } from '../../../shared/relationships/model';
 import type { TrackKind } from '../../../shared/relationships/spec';
+import { t } from '../../../shared/i18n';
 
 export type SearchScope = 'name' | 'band' | 'rung' | 'holder' | 'tag' | 'observer' | 'reason';
 
@@ -50,22 +51,7 @@ export function scopesForKind(kind: TrackKind): SearchScope[] {
 
 /** Toggle label for a scope; `rung` is labelled with the track's own name. */
 export function scopeLabel(scope: SearchScope, trackName: string): string {
-  switch (scope) {
-    case 'name':
-      return 'Name';
-    case 'band':
-      return 'Band';
-    case 'rung':
-      return trackName;
-    case 'holder':
-      return 'Holder';
-    case 'tag':
-      return 'Tag';
-    case 'observer':
-      return 'Observer';
-    case 'reason':
-      return 'Reason';
-  }
+  return scope === 'rung' ? trackName : t(`relationships:search.scope.${scope}`);
 }
 
 /** Splits a query into lowercase words on whitespace; empties dropped. No filter syntax. */
@@ -79,7 +65,7 @@ export function tokenise(query: string): string[] {
 /**
  * Event title (of the declaring event or note, via `titleByPath`) and reason
  * for a delta. An empty reason falls back to the event title for a dated delta,
- * and to `NOTE_DEFAULT_REASON` when there is neither.
+ * and to `noteDefaultReason()` when there is neither.
  */
 export function historyEntryText(
   delta: RelationshipDelta,
@@ -87,7 +73,7 @@ export function historyEntryText(
 ): { event: string | undefined; reason: string } {
   const event = titleByPath.get(delta.declaredIn.path);
   const reason =
-    delta.reason?.trim() || (delta.at === null ? undefined : event) || NOTE_DEFAULT_REASON;
+    delta.reason?.trim() || (delta.at === null ? undefined : event) || noteDefaultReason();
   return { event, reason };
 }
 
@@ -200,12 +186,15 @@ export function highlightRanges(text: string, query: string): Array<[number, num
 
 /** `"3 of 15"`. */
 export function countLabel(matched: number, total: number): string {
-  return `${matched} of ${total}`;
+  return t('relationships:search.count', { matched, total });
 }
 
 /** `Nothing matches "blight"`, plus ` in the enabled scopes` when any scope toggle is off. */
 export function emptyMessage(query: string, anyScopeDisabled: boolean): string {
-  return `Nothing matches "${query.trim()}"${anyScopeDisabled ? ' in the enabled scopes' : ''}`;
+  return t(
+    anyScopeDisabled ? 'relationships:search.noMatchInScopes' : 'relationships:search.noMatch',
+    { query: query.trim() },
+  );
 }
 
 /** For each requested cell, the search query where that cell's scope has an enabled toggle, else blank. */

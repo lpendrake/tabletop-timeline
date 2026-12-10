@@ -5,6 +5,7 @@ import { CalendarProvider } from '../timeline/calendar/provider';
 import { formatCompact } from '../timeline/calendar/format';
 import type { EntityIndexEntry } from '../../types/global';
 import { splitFrontmatter } from '../../shared/frontmatter';
+import { useTranslation } from '../i18n';
 import './search-overlay.css';
 
 interface SearchableEvent extends EventListItem {
@@ -77,6 +78,7 @@ export function SearchOverlay({
   onJumpToEvent,
   onOpenNote,
 }: SearchOverlayProps) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [includeEvents, setIncludeEvents] = useState(true);
   const [includeNotes, setIncludeNotes] = useState(true);
@@ -297,14 +299,14 @@ export function SearchOverlay({
     >
       <div className="search-panel">
         <div className="search-filters">
-          <span>Include:</span>
+          <span>{t('app:searchOverlay.include')}</span>
           <label className="search-filter-label">
             <input
               type="checkbox"
               checked={includeEvents}
               onChange={(e) => setIncludeEvents(e.target.checked)}
             />
-            Events
+            {t('app:searchOverlay.events')}
           </label>
           <label className="search-filter-label">
             <input
@@ -312,7 +314,7 @@ export function SearchOverlay({
               checked={includeNotes}
               onChange={(e) => setIncludeNotes(e.target.checked)}
             />
-            Notes
+            {t('app:searchOverlay.notes')}
           </label>
           <label className="search-filter-label">
             <input
@@ -320,7 +322,7 @@ export function SearchOverlay({
               checked={includeTags}
               onChange={(e) => setIncludeTags(e.target.checked)}
             />
-            Tags
+            {t('app:searchOverlay.tags')}
           </label>
         </div>
 
@@ -329,17 +331,17 @@ export function SearchOverlay({
             ref={inputRef}
             className="search-input"
             type="text"
-            placeholder="Search events and notes…"
+            placeholder={t('app:searchOverlay.placeholder')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
 
-        {bodiesLoading && <div className="search-indexing">Indexing bodies…</div>}
+        {bodiesLoading && <div className="search-indexing">{t('app:searchOverlay.indexing')}</div>}
 
         <ul className="search-results">
           {query.trim() && results.length === 0 && (
-            <li className="search-empty">No results for &ldquo;{query}&rdquo;</li>
+            <li className="search-empty">{t('app:searchOverlay.noResults', { query })}</li>
           )}
           {results.map((result, i) => {
             const isActive = i === selectedIdx;
@@ -365,7 +367,9 @@ export function SearchOverlay({
                   onMouseDown={() => activateResult(result)}
                   onMouseEnter={() => setSelectedIdx(i)}
                 >
-                  <span className="search-result-badge search-result-badge--event">EVENT</span>
+                  <span className="search-result-badge search-result-badge--event">
+                    {t('app:searchOverlay.eventBadge')}
+                  </span>
                   <span className="search-result-title">{ev.title}</span>
                   <span className="search-result-meta">{dateStr}</span>
                   {result.snippet && (
@@ -382,7 +386,9 @@ export function SearchOverlay({
                   onMouseDown={() => activateResult(result)}
                   onMouseEnter={() => setSelectedIdx(i)}
                 >
-                  <span className="search-result-badge search-result-badge--note">NOTE</span>
+                  <span className="search-result-badge search-result-badge--note">
+                    {t('app:searchOverlay.noteBadge')}
+                  </span>
                   <span className="search-result-title">{note.title}</span>
                   <span className="search-result-meta">{noteFolderLabel(note)}</span>
                   {result.snippet && (
@@ -394,7 +400,7 @@ export function SearchOverlay({
           })}
         </ul>
 
-        <div className="search-hint">↑↓ navigate · Enter to open · Esc to close</div>
+        <div className="search-hint">{t('app:searchOverlay.hint')}</div>
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import type { EventListItem, Session } from '../data/types';
+import { t } from '../../../shared/i18n';
 import type { ViewState, ViewportSize } from '../math/zoom';
 import { secondsToX } from '../math/zoom';
 import { CalendarProvider } from '../calendar/provider';
@@ -30,7 +31,7 @@ const MIN_PILL_W = 12;
 const LABEL_MIN_W = 60;
 import { ThemeProvider } from '../../theme';
 
-// Short real-world month names — used for session labels derived from realStart.
+// Short real-world month names — used for the sesh:* tags derived from realStart.
 export const MONTHS_SHORT = [
   'Jan',
   'Feb',
@@ -130,31 +131,17 @@ export function sessionTagsForSeconds(seconds: number, sessions: Session[]): str
     .map((s) => `sesh:${computeSessionLabel(s, sessions)}`);
 }
 
-export function formatRealRange(realStart: string, realEnd: string): string {
-  const s = new Date(realStart);
-  const e = new Date(realEnd);
-  if (isNaN(s.getTime()) || isNaN(e.getTime())) return `${realStart} – ${realEnd}`;
-  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const prefix = `${days[s.getDay()]} ${MONTHS_SHORT[s.getMonth()]} ${s.getDate()} ${s.getFullYear()}`;
-  const fmt = (d: Date) => {
-    const h12 = d.getHours() % 12 || 12;
-    const mm = String(d.getMinutes()).padStart(2, '0');
-    return `${h12}:${mm}${d.getHours() >= 12 ? 'pm' : 'am'}`;
-  };
-  return `${prefix} · ${fmt(s)} – ${fmt(e)}`;
-}
-
 export function formatGameRange(inGameStart: string, inGameEnd: string): string {
   try {
     const cal = CalendarProvider.get();
     const startDate = cal.tryParse(inGameStart);
     if (startDate === null) return inGameStart;
     const s = formatCompactWithTime(startDate);
-    if (inGameStart === inGameEnd) return `${s} (instant)`;
+    if (inGameStart === inGameEnd) return t('timeline:sessions.instant', { date: s });
     const endDate = cal.tryParse(inGameEnd);
     if (endDate === null) return inGameStart;
     const e = formatCompactWithTime(endDate);
-    return `${s} – ${e}`;
+    return t('timeline:sessions.dateRange', { start: s, end: e });
   } catch {
     return inGameStart;
   }

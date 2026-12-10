@@ -19,5 +19,5 @@ export {
   registerContextMenuOpen,
   _resetContextMenuPresenceForTests,
 } from './context-menu-presence';
-export { filterMenu, pickAutoTarget } from './menu-search';
+export { filterMenu, pickAutoTarget, splitKeywords } from './menu-search';
 export type { FilterMenuResult, FilteredNode, MenuTarget } from './menu-search';

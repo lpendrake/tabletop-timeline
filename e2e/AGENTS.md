@@ -18,6 +18,7 @@ Playwright specs that drive the real Electron app (`e2e/specs/`), plus the harne
 - A shot with no baseline, in a run that has baselines, is new: it is not compared, and the
   run prints `e2e: new screenshot <spec file>/<name> has no baseline — not compared` and
   annotates the test `new-screenshot`.
+- `handle.userDataDir` is the Electron user-data folder (holding `config.json`). `await handle.relaunch()` closes the app and starts it again on the same user-data and workspace folders; `handle.app` and `handle.page` then refer to the new app.
 - `handle.failureShot(testInfo)` writes and attaches `failed-<test title>.png`. It is never
   compared or recorded.
 

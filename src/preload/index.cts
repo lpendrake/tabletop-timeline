@@ -4,6 +4,8 @@ contextBridge.exposeInMainWorld('fsApi', {
   // Settings & Directory Selection
   getRootDir: () => ipcRenderer.invoke('settings:getRootDir'),
   setRootDir: (path: string) => ipcRenderer.invoke('settings:setRootDir', path),
+  getLanguage: () => ipcRenderer.invoke('settings:getLanguage'),
+  setLanguage: (lng: string) => ipcRenderer.invoke('settings:setLanguage', lng),
   selectDirectory: () => ipcRenderer.invoke('dialog:selectDirectory'),
   selectFile: () => ipcRenderer.invoke('dialog:selectFile'),
 

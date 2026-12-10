@@ -9,10 +9,11 @@ import type {
   ConflictResult,
 } from './types';
 import type { CalendarSpec } from '../../../shared/calendar';
+import { t } from '../../../shared/i18n';
 
 export class ConflictError extends Error {
   constructor() {
-    super('Conflict: file was modified since last read');
+    super(t('events:errors.conflict'));
     this.name = 'ConflictError';
   }
 }
@@ -20,9 +21,7 @@ export class ConflictError extends Error {
 export class FilenameConflictError extends Error {
   readonly takenFilename: string;
   constructor(filename: string) {
-    super(
-      `Filename "${filename}" is already in use — the date + first H1 combination must be unique.`,
-    );
+    super(t('events:errors.filenameTaken', { filename }));
     this.name = 'FilenameConflictError';
     this.takenFilename = filename;
   }

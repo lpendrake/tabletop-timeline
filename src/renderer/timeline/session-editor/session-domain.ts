@@ -2,6 +2,7 @@ import { CalendarProvider } from '../calendar/provider';
 import type { Session } from '../data/types';
 import { sessionBoundarySeconds } from '../render/session-bands';
 import { ThemeProvider } from '../../theme';
+import { t } from '../../../shared/i18n';
 
 export const COLOR_STORAGE_KEY = 'tabletop-timeline:session-color-idx';
 
@@ -54,10 +55,10 @@ export function validateSessionBuffer(
 ): string | null {
   const cal = CalendarProvider.get();
   if (!buf.inGameStart || !cal.tryParse(buf.inGameStart)) {
-    return 'Invalid in-game start date.';
+    return t('events:sessionEditor.invalidStart');
   }
   if (!buf.inGameEnd || !cal.tryParse(buf.inGameEnd)) {
-    return 'Invalid in-game end date.';
+    return t('events:sessionEditor.invalidEnd');
   }
   const realDay = buf.realStart.slice(0, 10);
   const editingId = isNew ? null : buf.id;
@@ -76,7 +77,7 @@ export function validateSessionBuffer(
         if (existStart === existEnd) continue;
         const overlaps = newStart < existEnd && existStart < newEnd;
         if (overlaps) {
-          return 'In-game time overlaps another session on the same real-world day.';
+          return t('events:sessionEditor.overlap');
         }
       }
     }

@@ -2,6 +2,7 @@ import { xToSeconds, secondsToX, type ViewState, type ViewportSize } from '../ma
 import { CalendarProvider } from '../calendar/provider';
 import { formatAxisDay, formatAxisHour } from '../calendar/format';
 import type { Session } from '../data/types';
+import { t } from '../../../shared/i18n';
 
 /** Convert an in-game ISO string to epoch seconds via the active calendar. Prefers seconds field when available. */
 function inGameToSeconds(isoStr: string): number {
@@ -144,7 +145,6 @@ export function createSessionMode(
 
   const exitChip = document.createElement('div');
   exitChip.className = 'session-exit-chip';
-  exitChip.textContent = '⎋ esc to exit session management';
   exitChip.style.display = 'none';
   container.appendChild(exitChip);
 
@@ -598,6 +598,7 @@ export function createSessionMode(
   return {
     enter() {
       active = true;
+      exitChip.textContent = t('events:sessionEditor.exitHint');
       exitChip.style.display = '';
       renderHandles();
     },

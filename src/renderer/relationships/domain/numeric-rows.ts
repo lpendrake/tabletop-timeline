@@ -20,6 +20,7 @@ import {
   type PlotScale,
 } from './plot-scale';
 import type { ViewGroup, ViewRow } from './view-rows';
+import { t } from '../../../shared/i18n';
 
 export interface NumericRowModel {
   valueText: string;
@@ -84,8 +85,15 @@ export function numericRowModel(
     entryCount: row.entryCount,
     line: lineBetween(range, start, value),
     dot,
-    lineTooltip: `${summary} (${formatSigned(value - start)} from ${formatNumber(start)})`,
-    dotTooltip: asOfLabel === null ? summary : `${summary} as of ${asOfLabel}`,
+    lineTooltip: t('relationships:history.lineTooltip', {
+      summary,
+      change: formatSigned(value - start),
+      start: formatNumber(start),
+    }),
+    dotTooltip:
+      asOfLabel === null
+        ? summary
+        : t('relationships:history.dotTooltip', { summary, date: asOfLabel }),
   };
 }
 

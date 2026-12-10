@@ -31,7 +31,7 @@ import {
   defaultViewOrder,
   deriveCategoricalTable,
   deriveView,
-  EMPTY_HOLDER_PICKER,
+  emptyHolderPicker,
   emptyMessage,
   enabledScopesFor,
   moveInViewOrder,
@@ -245,7 +245,7 @@ export function useRelationships(options: UseRelationshipsOptions): Relationship
               holderChoices[activeTrackId] ?? loadSelectedHolder(campaignPath, activeTrackId),
             labelFor,
           })
-        : EMPTY_HOLDER_PICKER,
+        : emptyHolderPicker(),
     [activeTrackId, kind, ledgers, defaultHolder, holderChoices, campaignPath, labelFor],
   );
 

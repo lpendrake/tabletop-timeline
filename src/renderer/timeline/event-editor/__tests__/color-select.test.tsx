@@ -9,10 +9,10 @@ import { ColorSelect } from '../color-select';
 import type { ColorPreset } from '../../../theme/types';
 
 const PRESETS: ColorPreset[] = [
-  { label: 'Default (weekday)', value: '' },
-  { label: 'Crimson', value: '#dc143c' },
-  { label: 'Teal', value: '#008080' },
-  { label: 'Custom…', value: '__custom__' },
+  { id: 'default', value: '' },
+  { id: 'crimson', value: '#dc143c' },
+  { id: 'teal', value: '#008080' },
+  { id: 'custom', value: '__custom__' },
 ];
 
 let container: HTMLDivElement;

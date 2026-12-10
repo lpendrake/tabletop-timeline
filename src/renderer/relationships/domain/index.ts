@@ -57,7 +57,7 @@ export { withoutPaths } from './directives-cache';
 
 export {
   resolveEntityLabel,
-  UNKNOWN_ENTITY_LABEL,
+  unknownEntityLabel,
   notesToPickerOptions,
 } from './entity-picker-options';
 
@@ -81,7 +81,7 @@ export { sortModesForKind, sortLabel } from './sort';
 
 export type { HolderPickerModel } from './view-state';
 export {
-  EMPTY_HOLDER_PICKER,
+  emptyHolderPicker,
   buildHolderPicker,
   enabledScopesFor,
   scopeToggles,

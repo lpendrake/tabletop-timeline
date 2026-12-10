@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n';
 import type { ExtendUnit } from '../calendar/add-in-game-duration';
 import { formatExpanded } from '../calendar/format';
 import { CalendarProvider } from '../calendar/provider';
@@ -22,13 +23,15 @@ interface Props {
   onSetNow(contextSeconds: number): void;
 }
 
-const EXTEND_OPTIONS: { label: string; unit: ExtendUnit }[] = [
-  { label: '1 hour', unit: 'hour' },
-  { label: 'Half a day', unit: 'half-day' },
-  { label: '1 day', unit: 'day' },
-  { label: '1 week', unit: 'week' },
-  { label: '1 month', unit: 'month' },
-];
+function extendOptions(): { label: string; unit: ExtendUnit }[] {
+  return [
+    { label: t('timeline:duration.hour', { count: 1 }), unit: 'hour' },
+    { label: t('timeline:duration.halfDay'), unit: 'half-day' },
+    { label: t('timeline:duration.day', { count: 1 }), unit: 'day' },
+    { label: t('timeline:duration.week', { count: 1 }), unit: 'week' },
+    { label: t('timeline:duration.month', { count: 1 }), unit: 'month' },
+  ];
+}
 
 function contextTimeLabel(contextSeconds: number): string {
   const cal = CalendarProvider.get();
@@ -42,11 +45,15 @@ function buildItems(
   switch (target.kind) {
     case 'session':
       return [
-        { kind: 'action', label: 'Edit', onSelect: () => handlers.onEditSession(target.sessionId) },
+        {
+          kind: 'action',
+          label: t('common:edit'),
+          onSelect: () => handlers.onEditSession(target.sessionId),
+        },
         {
           kind: 'submenu',
-          label: 'Extend by',
-          items: EXTEND_OPTIONS.map(({ label, unit }) => ({
+          label: t('timeline:canvasMenu.extendBy'),
+          items: extendOptions().map(({ label, unit }) => ({
             kind: 'action',
             label,
             onSelect: () => handlers.onExtendSession(target.sessionId, unit),
@@ -54,7 +61,7 @@ function buildItems(
         },
         {
           kind: 'action',
-          label: 'Delete',
+          label: t('common:delete'),
           onSelect: () => handlers.onDeleteSession(target.sessionId),
           variant: 'danger',
         },
@@ -64,7 +71,7 @@ function buildItems(
         { kind: 'header', label: contextTimeLabel(target.contextSeconds) },
         {
           kind: 'action',
-          label: 'Create session',
+          label: t('timeline:canvasMenu.createSession'),
           onSelect: () => handlers.onCreateSessionAtPoint(target.contextSeconds),
         },
       ];
@@ -73,17 +80,17 @@ function buildItems(
         { kind: 'header', label: contextTimeLabel(target.contextSeconds) },
         {
           kind: 'action',
-          label: 'Create event',
+          label: t('timeline:canvasMenu.createEvent'),
           onSelect: () => handlers.onCreateEvent(target.contextSeconds),
         },
         {
           kind: 'action',
-          label: 'Create session',
+          label: t('timeline:canvasMenu.createSession'),
           onSelect: () => handlers.onCreateSessionFromLast(target.contextSeconds),
         },
         {
           kind: 'action',
-          label: 'Set now',
+          label: t('timeline:canvasMenu.setNow'),
           onSelect: () => handlers.onSetNow(target.contextSeconds),
         },
       ];

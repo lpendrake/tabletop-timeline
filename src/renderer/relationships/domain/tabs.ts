@@ -6,6 +6,7 @@ import type { TrackKind } from '../../../shared/relationships/spec';
 import { listTracks, type TrackLibrary } from '../../../shared/relationships/registry';
 import { tokenise } from './search';
 import type { ViewGroup } from './view-rows';
+import { t } from '../../../shared/i18n';
 
 export interface TrackTab {
   trackId: string;
@@ -56,24 +57,10 @@ export function buildTabs(input: {
 
 /** Secondary tab text, e.g. `"numeric · 33"`. */
 export function tabMeta(tab: TrackTab): string {
-  return `${tab.kind} · ${tab.count}`;
-}
-
-/**
- * Empty-state copy as parts so the UI can render the slash as code:
- * `No X changes yet. Type ` + `/` + ` in an event or note and choose Relationships › X.`
- */
-export function emptyStateParts(trackName: string): [string, string, string] {
-  return [
-    `No ${trackName} changes yet. Type `,
-    '/',
-    ` in an event or note and choose Relationships › ${trackName}.`,
-  ];
-}
-
-/** The empty-state sentence as plain text. */
-export function emptyStateText(trackName: string): string {
-  return emptyStateParts(trackName).join('');
+  return t('relationships:tabs.meta', {
+    kind: t(`relationships:tabs.kind.${tab.kind}`),
+    count: tab.count,
+  });
 }
 
 export type TabBodyNotice = { kind: 'empty-track' } | { kind: 'no-match'; message: string } | null;
@@ -144,5 +131,5 @@ export function nextTabIndex(current: number, count: number, key: string): numbe
 
 /** Problems-badge text: `"1 problem"` / `"3 problems"`. */
 export function problemsLabel(count: number): string {
-  return `${count} ${count === 1 ? 'problem' : 'problems'}`;
+  return t('relationships:problems.count', { count });
 }
