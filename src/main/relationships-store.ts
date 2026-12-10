@@ -17,6 +17,7 @@ import {
   EMPTY_TRACK_LIBRARY,
   conflictingGroups,
   deltasForFile,
+  setConflictMessage,
   splitLedgerKey,
 } from '../shared/relationships/index.js';
 import type { InvalidDirectiveEntry } from '../shared/relationships/ipc-types.js';
@@ -378,7 +379,12 @@ export class RelationshipsStore {
           trackId: ledger.track,
           from: range.from,
           to: range.to,
-          messages: [`Only one note may set this relationship; also set in ${others.join(', ')}`],
+          messages: [
+            setConflictMessage(
+              { duplicateInBuffer: false, externalPaths: others },
+              () => undefined,
+            ),
+          ],
         });
       }
     }

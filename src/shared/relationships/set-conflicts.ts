@@ -13,6 +13,7 @@
  */
 
 import { ledgerKey } from './derive-file-deltas.js';
+import { t } from '../i18n/index.js';
 
 export interface UndatedSetKey {
   holder: string;
@@ -104,8 +105,6 @@ export function findSetConflicts(
   return out;
 }
 
-const BASE_MESSAGE = 'Only one note may set this relationship';
-
 /**
  * Builds the hover message for one conflict. `titleFor` resolves a path to
  * a display title (falls back to the raw path when unknown).
@@ -114,11 +113,11 @@ export function setConflictMessage(
   conflict: Pick<SetConflict, 'duplicateInBuffer' | 'externalPaths'>,
   titleFor: (path: string) => string | undefined,
 ): string {
-  const parts: string[] = [BASE_MESSAGE];
+  const parts: string[] = [t('relationships:setConflict.base')];
   if (conflict.externalPaths.length > 0) {
     const names = conflict.externalPaths.map((p) => titleFor(p) ?? p);
-    parts.push(`also set in ${names.join(', ')}`);
+    parts.push(t('relationships:setConflict.alsoSetIn', { names: names.join(', ') }));
   }
-  if (conflict.duplicateInBuffer) parts.push('set more than once in this note');
+  if (conflict.duplicateInBuffer) parts.push(t('relationships:setConflict.duplicateInNote'));
   return parts.join('; ');
 }

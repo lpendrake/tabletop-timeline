@@ -6,7 +6,7 @@
  * plugin or in-flight pick.
  */
 import type { Extension } from '@codemirror/state';
-import { NOTE_DEFAULT_REASON, type TrackLibrary } from '../../../shared/relationships';
+import { noteDefaultReason, type TrackLibrary } from '../../../shared/relationships';
 import {
   NO_CHOICES,
   directiveSettings,
@@ -59,7 +59,7 @@ export function relationshipPreviewExtensions({
   return [
     directiveSettings.of({
       library,
-      defaultReason: title || NOTE_DEFAULT_REASON,
+      defaultReason: title || noteDefaultReason(),
       place,
       readOnly: true,
       onOpenNote,

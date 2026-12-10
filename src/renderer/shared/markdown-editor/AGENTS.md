@@ -13,6 +13,7 @@ A CodeMirror 6 wrapper for editing and previewing markdown. Used by notes and th
 - `markdown-editor.tsx` — `<MarkdownEditor>` React wrapper around CodeMirror 6.
 - `markdown-preview.tsx` — `<MarkdownPreview>` thin read-only wrapper around `<MarkdownEditor>`. Use for non-editing surfaces (timeline card expansion, peek windows). No `onChange` required. Forwards its host's `liveExtensions`.
 - `format-toolbar.tsx` — `<FormatToolbar>` markdown-formatting buttons. Renders a host-supplied `footerSlot` in the right side of the toolbar.
+- All text the editor shows (toolbar tooltips, context-menu labels and keywords, link tooltips, the open-link prompt) comes from the `editor` namespace via `t()`, called when the menu or tooltip is built. Text the editor inserts into the document (`insert-templates.ts`, pasted-image alt text) is written to disk and stays English.
 - `commands.ts` — pure CodeMirror commands (bold/italic/heading/list/etc). Safe to import standalone for custom toolbars.
 - `theme.ts` — `editorThemeExtensions` styling + syntax highlighting.
 - `extensions/wiki-links.ts` — `[[name|id]]` parsing, completion, click handler. Activated via `props.wikiLinks`.
@@ -142,3 +143,7 @@ Typing `@` where wiki links are configured (live mode) is held back and opens a 
 - **Escape** or **clicking outside** types `@<query>` with the query selected, so typing replaces it; with an empty query it leaves a plain `@` with the caret after it.
 - **Space** straight after `@` types a literal `@ `.
 - **Backspace** on an empty search box closes the menu and leaves nothing.
+
+## CodeMirror's own UI text
+
+`editorPhrases()` (`editor-phrases.ts`) maps each English phrase CodeMirror's search, lint, autocomplete and view extensions show to an `editor:codemirror.*` message; the editor installs it once per mount via `EditorState.phrases`. Enabling an extension that shows new text means adding its phrases there.

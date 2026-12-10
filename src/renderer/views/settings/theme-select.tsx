@@ -1,3 +1,4 @@
+import { useTranslation } from '../../i18n';
 import './controls/controls.css';
 import type { CoreThemeOption } from './domain/theme-options';
 
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function ThemeSelect({ id, value, coreThemes, onChange, includeUseDefault }: Props) {
+  const { t } = useTranslation();
   return (
     <select
       id={id}
@@ -18,17 +20,17 @@ export function ThemeSelect({ id, value, coreThemes, onChange, includeUseDefault
       value={value}
       onChange={(e) => onChange(e.target.value)}
     >
-      {includeUseDefault && <option value="">Use Default</option>}
-      <optgroup label="Core">
-        {coreThemes.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.name}
+      {includeUseDefault && <option value="">{t('settings:theme.useDefault')}</option>}
+      <optgroup label={t('settings:theme.groupCore')}>
+        {coreThemes.map((theme) => (
+          <option key={theme.id} value={theme.id}>
+            {theme.name}
           </option>
         ))}
       </optgroup>
-      <optgroup label="Custom">
+      <optgroup label={t('settings:theme.groupCustom')}>
         <option disabled value="">
-          Coming Soon
+          {t('settings:theme.customComingSoon')}
         </option>
       </optgroup>
     </select>

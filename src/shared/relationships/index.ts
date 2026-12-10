@@ -100,7 +100,7 @@ export {
   readableParts,
   knownValueLabel,
   promptFor,
-  NOTE_DEFAULT_REASON,
+  noteDefaultReason,
   validateRoleValue,
   STRICT_DECIMAL_RE,
 } from './directives/index.js';

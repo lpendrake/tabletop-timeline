@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from '../../i18n';
 import { CalendarProvider } from '../calendar/provider';
 import { formatExpanded } from '../calendar/format';
 import './AdvanceTimePopover.css';
@@ -34,6 +35,7 @@ export function AdvanceTimePopover({
   onSave,
   onClose,
 }: AdvanceTimePopoverProps) {
+  const { t } = useTranslation();
   const popoverRef = useRef<HTMLDivElement>(null);
 
   const baseSecs = useMemo(() => {
@@ -118,11 +120,11 @@ export function AdvanceTimePopover({
   const cal = CalendarProvider.get();
   const spd = cal.secondsPerDay();
   const quickDeltas: { label: string; delta: number }[] = [
-    { label: '+1 min', delta: 60 },
-    { label: '+10 min', delta: 600 },
-    { label: '+1 hour', delta: 3600 },
-    { label: '+1 day', delta: spd },
-    { label: '+1 week', delta: cal.weekLength() * spd },
+    { label: t('timeline:advanceTime.plusMinutes', { count: 1 }), delta: 60 },
+    { label: t('timeline:advanceTime.plusMinutes', { count: 10 }), delta: 600 },
+    { label: t('timeline:advanceTime.plusHours', { count: 1 }), delta: 3600 },
+    { label: t('timeline:advanceTime.plusDays', { count: 1 }), delta: spd },
+    { label: t('timeline:advanceTime.plusWeeks', { count: 1 }), delta: cal.weekLength() * spd },
   ];
 
   const popoverWidth = 300;
@@ -136,7 +138,7 @@ export function AdvanceTimePopover({
 
   return createPortal(
     <div ref={popoverRef} className="advance-time-popover" style={style}>
-      <div className="atp-title">Advance Time</div>
+      <div className="atp-title">{t('timeline:advanceTime.title')}</div>
       <div className="atp-current">{formatExpanded(cal.fromEpochSeconds(pendingSecs))}</div>
       <div className="atp-quick-row">
         {quickDeltas.map(({ label, delta }) => (
@@ -146,23 +148,23 @@ export function AdvanceTimePopover({
         ))}
       </div>
       <div className="atp-row">
-        <label className="atp-label">Set directly</label>
+        <label className="atp-label">{t('timeline:advanceTime.setDirectly')}</label>
         <input
           className={`atp-input${inputError ? ' is-error' : ''}`}
           type="text"
           value={inputValue}
-          placeholder="+5h, +2d or 4726-05-04T09:30"
+          placeholder={t('timeline:advanceTime.inputPlaceholder')}
           onChange={(e) => handleInput(e.target.value)}
         />
       </div>
       <div className="atp-actions">
-        <button onClick={onClose}>Cancel</button>
+        <button onClick={onClose}>{t('common:cancel')}</button>
         <button
           className="is-primary"
           onClick={() => void handleSave()}
           disabled={inputError || saving}
         >
-          Save
+          {t('common:save')}
         </button>
       </div>
     </div>,

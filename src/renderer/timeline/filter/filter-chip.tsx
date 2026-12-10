@@ -3,6 +3,7 @@ import type { Filter } from './types';
 import { filterSummary } from './logic';
 import { TagEditor } from './tag-editor';
 import { DateEditor } from './date-editor';
+import { useTranslation } from '../../i18n';
 
 export interface FilterChipProps {
   filter: Filter;
@@ -32,26 +33,37 @@ export function FilterChip({
   onUpdate,
   onDoneEditing,
 }: FilterChipProps) {
+  const { t } = useTranslation();
   return (
     <div className={`filter-chip-row${filter.enabled ? '' : ' is-disabled'}`}>
       <input
         type="checkbox"
         checked={filter.enabled}
-        title={filter.enabled ? 'Disable' : 'Enable'}
+        title={filter.enabled ? t('events:filter.disable') : t('events:filter.enable')}
         onChange={onToggle}
       />
-      <button type="button" className="filter-chip-summary" title="Edit" onClick={onEditClick}>
+      <button
+        type="button"
+        className="filter-chip-summary"
+        title={t('common:edit')}
+        onClick={onEditClick}
+      >
         {filterSummary(filter, entityTagLabelMap)}
       </button>
       <button
         type="button"
         className={`filter-chip-icon filter-chip-pin${filter.pinned ? ' is-active' : ''}`}
-        title={filter.pinned ? 'Unpin' : 'Pin (persist across sessions)'}
+        title={filter.pinned ? t('events:filter.unpin') : t('events:filter.pin')}
         onClick={onPin}
       >
         {filter.pinned ? '★' : '☆'}
       </button>
-      <button type="button" className="filter-chip-icon" title="Remove" onClick={onRemove}>
+      <button
+        type="button"
+        className="filter-chip-icon"
+        title={t('common:remove')}
+        onClick={onRemove}
+      >
         ×
       </button>
       {isEditing &&

@@ -4,6 +4,7 @@ import type { TagTrack } from '../../../../shared/relationships';
 import type { TableRow } from '../../domain/categorical';
 import { tagHistory } from '../../domain/categorical-history';
 import { openDeclaringFile } from '../../domain/step-open-target';
+import { useTranslation } from '../../../i18n';
 
 export interface TagHistoryProps {
   row: TableRow;
@@ -18,6 +19,7 @@ export interface TagHistoryProps {
 
 /** An open row's changes, newest first, inline below it: date, gained or lost, and a link to what declared it. */
 export function TagHistory(props: TagHistoryProps) {
+  const { t } = useTranslation();
   const { row, track, now, titleByPath, labelFor, entityIndex, onOpenEvent, onOpenById } = props;
   const entries = useMemo(
     () => tagHistory(row.ledger, track, row.option, now, titleByPath, labelFor),
@@ -28,7 +30,9 @@ export function TagHistory(props: TagHistoryProps) {
       {entries.map((entry) => (
         <div key={entry.key} className="rel-cat-entry">
           <span className="rel-cat-entry-date">{entry.dateLabel}</span>
-          <span className={`rel-cat-entry-change is-${entry.change}`}>{entry.change}</span>
+          <span className={`rel-cat-entry-change is-${entry.change}`}>
+            {t(`relationships:categorical.${entry.change}`)}
+          </span>
           <button
             type="button"
             className="rel-cat-entry-link"
@@ -44,7 +48,7 @@ export function TagHistory(props: TagHistoryProps) {
           </button>
           {entry.mirroredFrom && (
             <span className="rel-cat-entry-mirror">
-              (mirrored from {entry.mirroredFrom}&apos;s side)
+              {t('relationships:categorical.mirroredFrom', { name: entry.mirroredFrom })}
             </span>
           )}
         </div>

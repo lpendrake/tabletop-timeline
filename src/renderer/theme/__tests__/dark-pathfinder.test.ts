@@ -43,7 +43,7 @@ describe('darkPathfinder', () => {
 
   it('has a "Default (weekday)" preset as the first event color option', () => {
     expect(darkPathfinder.timeline.eventColorPresets[0]).toEqual({
-      label: 'Default (weekday)',
+      id: 'default',
       value: '',
     });
   });

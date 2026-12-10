@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n';
 import { createNote, type CreatedNote } from './create-note';
 import type { EntityIndexEntry } from '../../types/global';
 
@@ -46,7 +47,10 @@ export async function createNoteInFolder({
   if (result.status === 'exists') {
     return {
       status: 'exists',
-      message: `A note called "${result.existing.title}" already exists in ${noteFolder}`,
+      message: t('notes:newNote.existsInFolder', {
+        title: result.existing.title,
+        folder: noteFolder,
+      }),
     };
   }
   return { status: 'created', note: result.note };

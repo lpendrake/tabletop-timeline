@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   COLUMN_LIMITS,
-  COLUMN_TITLES,
+  columnTitle,
   DEFAULT_COLUMN_WIDTHS,
   KEY_RESIZE_STEP,
   columnTemplate,
@@ -89,7 +89,7 @@ describe('numeric columns', () => {
   });
 
   it('every visible column has a title', () => {
-    expect(visibleColumns(true).map((c) => COLUMN_TITLES[c])).toEqual([
+    expect(visibleColumns(true).map((c) => columnTitle(c))).toEqual([
       'Entries',
       'Last change',
       'Standing with',

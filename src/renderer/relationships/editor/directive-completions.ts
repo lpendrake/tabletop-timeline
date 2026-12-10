@@ -19,7 +19,6 @@ import {
   type Completion,
   type CompletionContext,
   type CompletionResult,
-  type CompletionSection,
 } from '@codemirror/autocomplete';
 import { MapMode, Prec, type EditorState, type Extension, type Text } from '@codemirror/state';
 import { EditorView, ViewPlugin, keymap, type Command, type ViewUpdate } from '@codemirror/view';
@@ -48,12 +47,15 @@ import {
   observersHoldingTag,
   rankLabelled,
   pinnedDefaultHolder,
+  sectionName,
   sectionNotes,
   shouldOfferCreateOption,
   unionHeldTags,
   type NoteUsage,
+  type NoteSection,
   type SectionedNote,
 } from '../domain/directive-values';
+import { t } from '../../../shared/i18n';
 
 /** At most this many notes are listed; typing narrows the rest. */
 const NOTE_LIMIT = 50;
@@ -119,13 +121,13 @@ function pick(
   value: string,
   label: string,
   detail?: string,
-  section?: CompletionSection,
+  section?: NoteSection,
   onPicked?: (view: EditorView) => void,
 ): Completion {
   return completionReactivates({
     label,
     detail,
-    section,
+    section: section && { name: sectionName(section), rank: section.rank },
     apply: (view, completion, from, to) => {
       writeAndAdvance(view, completion, from, to, value);
       onPicked?.(view);
@@ -148,15 +150,15 @@ function noteCompletions(
     const label = option.label ?? option.path;
     const detail =
       role === 'holder' && option.id === defaultHolderId
-        ? 'default holder'
+        ? t('relationships:editor.defaultHolder')
         : option.id === currentNoteId
-          ? 'this note'
+          ? t('relationships:editor.thisNote')
           : undefined;
     const plain = pick(noteRoleValue(option.id), label, detail, section ?? undefined);
     if (!offerDefault) return [plain];
     const makeDefault = pick(
       noteRoleValue(option.id),
-      `Use ${label} and make it the default holder`,
+      t('relationships:editor.useAndMakeDefault', { name: label }),
       undefined,
       section ?? undefined,
       () => {
@@ -243,7 +245,9 @@ function createCompletion(
 ): Completion {
   const label = query.trim();
   const completion: Completion = completionReactivates({
-    label: mutual ? `Create "${label}" (symmetrical)` : `Create "${label}"`,
+    label: mutual
+      ? t('relationships:editor.createSymmetrical', { name: label })
+      : t('relationships:editor.create', { name: label }),
     apply: (view, picked, from) => {
       // The host may take a while (it writes the track file); keep hold of
       // this blank's position through any edits made meanwhile.

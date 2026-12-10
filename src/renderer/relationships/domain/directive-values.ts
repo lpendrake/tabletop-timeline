@@ -8,6 +8,7 @@ import type { ActionKind, Role, ResolvedTrack } from '../../../shared/relationsh
 import type { PickerOption } from '../../shared/searchable-picker';
 import { compareRanked, rankEntityMatch, type MatchRank } from '../../shared/entity-match';
 import { rankMatch } from '../../shared/search/rank';
+import { t } from '../../../shared/i18n';
 
 function numericStep(track: ResolvedTrack): number {
   return track.kind === 'numeric' ? track.step || 1 : 1;
@@ -122,10 +123,15 @@ interface RankedOption {
 export type NoteUsage = ReadonlyMap<string, number | null>;
 
 /** The holder/observer list's first section: notes the track already uses. */
-export const USED_SECTION = { name: 'Used on this track', rank: 0 } as const;
+export const USED_SECTION = { key: 'used', rank: 0 } as const;
 /** The holder/observer list's second section: every other note. */
-export const UNUSED_SECTION = { name: 'Not used on this track', rank: 1 } as const;
+export const UNUSED_SECTION = { key: 'unused', rank: 1 } as const;
 export type NoteSection = typeof USED_SECTION | typeof UNUSED_SECTION;
+
+/** The heading a section shows above its notes, in the current language. */
+export function sectionName(section: NoteSection): string {
+  return t(`relationships:noteSection.${section.key}`);
+}
 
 /** Nearest first; an undated proximity (`null`) after every dated one. */
 export function compareProximity(a: number | null, b: number | null): number {

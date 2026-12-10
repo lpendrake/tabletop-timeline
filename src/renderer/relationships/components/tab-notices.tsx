@@ -1,14 +1,16 @@
 import type { InvalidDirectiveEntry } from '../../../shared/relationships';
-import { emptyStateParts, tabBodyNotice, type TabBodyNotice } from '../domain/tabs';
+import { tabBodyNotice, type TabBodyNotice } from '../domain/tabs';
 import type { ViewGroup } from '../domain/view-rows';
+import { Trans, useTranslation } from '../../i18n';
 
 function EmptyState({ trackName }: { trackName: string }) {
-  const [before, slash, after] = emptyStateParts(trackName);
   return (
     <div className="rel-empty">
-      {before}
-      <code>{slash}</code>
-      {after}
+      <Trans
+        ns="relationships"
+        i18nKey="tabs.emptyTrack"
+        components={{ slash: <code>/</code>, track: <>{trackName}</> }}
+      />
     </div>
   );
 }
@@ -33,10 +35,11 @@ export function TabNotice(props: {
 
 /** Invalid directives declared on the active track. */
 export function TrackProblems({ problems }: { problems: readonly InvalidDirectiveEntry[] }) {
+  const { t } = useTranslation();
   if (problems.length === 0) return null;
   return (
     <div className="rel-problems rel-track-problems">
-      <h4 className="rel-problems-title">Problems in this track</h4>
+      <h4 className="rel-problems-title">{t('relationships:problems.inTrack')}</h4>
       <ul>
         {problems.map((p) => (
           <li key={`${p.path}#${p.ordinal ?? p.from}`}>

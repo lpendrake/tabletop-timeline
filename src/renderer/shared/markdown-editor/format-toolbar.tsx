@@ -1,4 +1,5 @@
 import { type EditorView } from '@codemirror/view';
+import { useTranslation } from '../../i18n';
 import {
   boldCommand,
   italicCommand,
@@ -33,6 +34,7 @@ function run(viewRef: React.MutableRefObject<EditorView | null>, cmd: (v: Editor
 }
 
 export function FormatToolbar({ viewRef, isEditable, footerSlot }: FormatToolbarProps) {
+  const { t } = useTranslation();
   return (
     <div className="format-toolbar">
       {/* Centre: formatting groups — only shown for editable surfaces */}
@@ -42,22 +44,24 @@ export function FormatToolbar({ viewRef, isEditable, footerSlot }: FormatToolbar
             <div className="ftb-group">
               <button
                 className="ftb-btn"
-                title="Bold (Ctrl+B)"
+                title={t('editor:formatToolbar.bold')}
                 onClick={() => run(viewRef, boldCommand)}
               >
                 {' '}
+                {/* eslint-disable-next-line no-restricted-syntax -- not text */}
                 <b>B</b>
               </button>
               <button
                 className="ftb-btn"
-                title="Italic (Ctrl+I)"
+                title={t('editor:formatToolbar.italic')}
                 onClick={() => run(viewRef, italicCommand)}
               >
+                {/* eslint-disable-next-line no-restricted-syntax -- not text */}
                 <i>I</i>
               </button>
               <button
                 className="ftb-btn"
-                title="Inline code (Ctrl+`)"
+                title={t('editor:formatToolbar.inlineCode')}
                 onClick={() => run(viewRef, codeCommand)}
               >
                 {' '}
@@ -65,9 +69,10 @@ export function FormatToolbar({ viewRef, isEditable, footerSlot }: FormatToolbar
               </button>
               <button
                 className="ftb-btn"
-                title="Strikethrough (Ctrl+Shift+S)"
+                title={t('editor:formatToolbar.strikethrough')}
                 onClick={() => run(viewRef, strikeCommand)}
               >
+                {/* eslint-disable-next-line no-restricted-syntax -- not text */}
                 <s>S</s>
               </button>
             </div>
@@ -77,7 +82,7 @@ export function FormatToolbar({ viewRef, isEditable, footerSlot }: FormatToolbar
             <div className="ftb-group">
               <button
                 className="ftb-btn"
-                title="Cycle heading"
+                title={t('editor:formatToolbar.cycleHeading')}
                 onClick={() => run(viewRef, headingCommand)}
               >
                 {' '}
@@ -85,7 +90,7 @@ export function FormatToolbar({ viewRef, isEditable, footerSlot }: FormatToolbar
               </button>
               <button
                 className="ftb-btn"
-                title="Bullet list"
+                title={t('editor:formatToolbar.bulletList')}
                 onClick={() => run(viewRef, bulletListCommand)}
               >
                 {' '}
@@ -93,7 +98,7 @@ export function FormatToolbar({ viewRef, isEditable, footerSlot }: FormatToolbar
               </button>
               <button
                 className="ftb-btn"
-                title="Ordered list"
+                title={t('editor:formatToolbar.orderedList')}
                 onClick={() => run(viewRef, orderedListCommand)}
               >
                 {' '}
@@ -101,7 +106,7 @@ export function FormatToolbar({ viewRef, isEditable, footerSlot }: FormatToolbar
               </button>
               <button
                 className="ftb-btn"
-                title="Blockquote"
+                title={t('editor:formatToolbar.blockquote')}
                 onClick={() => run(viewRef, blockquoteCommand)}
               >
                 {' '}
@@ -114,7 +119,7 @@ export function FormatToolbar({ viewRef, isEditable, footerSlot }: FormatToolbar
             <div className="ftb-group">
               <button
                 className="ftb-btn"
-                title="Insert link"
+                title={t('editor:formatToolbar.insertLink')}
                 onClick={() => run(viewRef, insertLinkCommand)}
               >
                 {' '}
@@ -122,7 +127,7 @@ export function FormatToolbar({ viewRef, isEditable, footerSlot }: FormatToolbar
               </button>
               <button
                 className="ftb-btn"
-                title="Insert table"
+                title={t('editor:formatToolbar.insertTable')}
                 onClick={() => run(viewRef, insertTableCommand)}
               >
                 {' '}
@@ -130,7 +135,7 @@ export function FormatToolbar({ viewRef, isEditable, footerSlot }: FormatToolbar
               </button>
               <button
                 className="ftb-btn"
-                title="Insert code block"
+                title={t('editor:formatToolbar.insertCodeBlock')}
                 onClick={() => run(viewRef, insertCodeBlockCommand)}
               >
                 &lt;/&gt;

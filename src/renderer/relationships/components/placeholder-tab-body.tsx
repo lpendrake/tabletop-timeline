@@ -20,6 +20,7 @@ import { GroupHeader } from './group-header';
 import { activateOnKey, DragHandle, dropTargetProps, openRowMoveMenu } from './row-controls';
 import { TabNotice, TrackProblems } from './tab-notices';
 import './placeholder-tab-body.css';
+import { useTranslation } from '../../i18n';
 
 export interface PlaceholderTabBodyProps {
   groups: ViewGroup[];
@@ -51,6 +52,7 @@ function EntryItem(props: {
   onOpenById: (id: string) => void;
   onOpenEvent: (filename: string) => void;
 }) {
+  const { t } = useTranslation();
   const { entry, label, query, entityIndex, onOpenById, onOpenEvent } = props;
   const openTitle = (e: MouseEvent) => {
     e.stopPropagation();
@@ -73,7 +75,9 @@ function EntryItem(props: {
       <span className="rel-entry-reason">
         <HighlightText text={entry.reason} query={query} />
       </span>
-      {entry.mirrored && <span className="rel-entry-mirrored">(mirrored)</span>}
+      {entry.mirrored && (
+        <span className="rel-entry-mirrored">{t('relationships:history.mirrored')}</span>
+      )}
     </li>
   );
 }

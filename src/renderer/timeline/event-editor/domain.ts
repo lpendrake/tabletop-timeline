@@ -12,6 +12,7 @@ import {
   resolveEntityTagLabel,
 } from '../../../shared/entity-tags';
 import { extractH1 } from '../../../shared/frontmatter';
+import { t } from '../../../shared/i18n';
 
 export interface EditorBuffer {
   title: string;
@@ -134,11 +135,11 @@ export function bufferToFrontmatter(buf: EditorBuffer): EventFrontmatter {
 }
 
 export function validateBuffer(buf: EditorBuffer): string | null {
-  if (!effectiveTitle(buf)) return 'Title is required.';
-  if (!buf.date.trim()) return 'Date is required.';
+  if (!effectiveTitle(buf)) return t('events:validation.titleRequired');
+  if (!buf.date.trim()) return t('events:validation.dateRequired');
   const cal = CalendarProvider.get();
   const parsed = cal.tryParse(buf.date.trim());
-  if (!parsed) return `Date is not valid for this calendar: "${buf.date.trim()}"`;
+  if (!parsed) return t('events:validation.dateInvalid', { date: buf.date.trim() });
   return null;
 }
 

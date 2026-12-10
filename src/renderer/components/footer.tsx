@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { useTranslation } from '../i18n';
 
-export type ViewType = 'notes' | 'timeline' | 'relationships';
+export const VIEW_TYPES = ['notes', 'timeline', 'relationships'] as const;
+export type ViewType = (typeof VIEW_TYPES)[number];
 
 interface FooterProps {
   currentView: ViewType;
@@ -17,13 +19,8 @@ export function Footer({
   onOpenSettings,
   settingsOpen,
 }: FooterProps) {
+  const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
-
-  const viewNames: Record<ViewType, string> = {
-    notes: 'Notes',
-    timeline: 'Timeline',
-    relationships: 'Relationships',
-  };
 
   return (
     <div
@@ -61,7 +58,7 @@ export function Footer({
       >
         <div style={{ fontSize: '18px' }}>☰</div>
         <div style={{ fontWeight: 600, fontSize: '14px', minWidth: '80px' }}>
-          {viewNames[currentView]}
+          {t(`app:views.${currentView}`)}
         </div>
       </div>
 
@@ -89,7 +86,7 @@ export function Footer({
               width: '200px',
             }}
           >
-            {(Object.keys(viewNames) as ViewType[]).map((v) => (
+            {VIEW_TYPES.map((v) => (
               <button
                 key={v}
                 onClick={() => {
@@ -116,7 +113,7 @@ export function Footer({
                   if (currentView !== v) e.currentTarget.style.background = 'transparent';
                 }}
               >
-                {viewNames[v]}
+                {t(`app:views.${v}`)}
               </button>
             ))}
 
@@ -152,7 +149,7 @@ export function Footer({
                 e.currentTarget.style.background = 'transparent';
               }}
             >
-              ⚙ Settings
+              {t('app:footer.settings')}
             </button>
 
             <button
@@ -181,7 +178,7 @@ export function Footer({
                 e.currentTarget.style.color = 'var(--theme-text-muted)';
               }}
             >
-              ← Back to Campaigns
+              {t('app:footer.backToCampaigns')}
             </button>
           </div>
         </>

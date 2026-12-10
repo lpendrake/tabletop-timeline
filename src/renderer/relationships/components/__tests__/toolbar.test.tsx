@@ -34,6 +34,7 @@ function makePicker(n = 3): HolderPickerModel {
   return {
     show: true,
     label: 'Holder',
+    searchLabel: 'Search holders',
     allLabel: 'All holders',
     holders,
     pinned: [

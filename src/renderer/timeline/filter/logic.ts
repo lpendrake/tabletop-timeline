@@ -3,6 +3,7 @@ import { CalendarProvider } from '../calendar/provider';
 import { computeSessionLabel } from '../render/session-bands';
 import type { DateField, TagFilter, DateFilter, Filter, FilterState } from './types';
 import { resolveEntityTagLabel, isSessionTag } from '../../../shared/entity-tags';
+import { t } from '../../../shared/i18n';
 
 export interface TagInfo {
   raw: string;
@@ -93,15 +94,18 @@ function toUTCDateOnly(isoOrRFC: string): string {
 
 export function filterSummary(f: Filter, entityTagLabels?: Map<string, string>): string {
   if (f.type === 'tag') {
-    if (f.tags.length === 0) return '(no tags selected)';
-    const displayTags = f.tags.map((t) => resolveEntityTagLabel(t, entityTagLabels).display);
-    return 'Tags: ' + displayTags.join(' OR ');
+    if (f.tags.length === 0) return t('events:filter.summary.noTags');
+    const displayTags = f.tags.map((tag) => resolveEntityTagLabel(tag, entityTagLabels).display);
+    return t('events:filter.summary.tags', {
+      count: displayTags.length,
+      list: displayTags.join(t('events:filter.summary.tagSeparator')),
+    });
   }
-  const label = f.field === 'in-game' ? 'In-game' : f.field === 'session' ? 'Session' : 'Created';
-  if (!f.from && !f.to) return `${label}: (any)`;
-  if (f.from && f.to) return `${label}: ${f.from} → ${f.to}`;
-  if (f.from) return `${label}: ≥ ${f.from}`;
-  return `${label}: ≤ ${f.to}`;
+  const field = t(`events:filter.field.${f.field}`);
+  if (!f.from && !f.to) return t('events:filter.summary.any', { field });
+  if (f.from && f.to) return t('events:filter.summary.range', { field, from: f.from, to: f.to });
+  if (f.from) return t('events:filter.summary.from', { field, from: f.from });
+  return t('events:filter.summary.to', { field, to: f.to });
 }
 
 export function newFilterId(): string {

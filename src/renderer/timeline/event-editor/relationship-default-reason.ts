@@ -1,5 +1,5 @@
 import { effectiveTitle, type EditorBuffer } from './domain';
-import { NOTE_DEFAULT_REASON } from '../../../shared/relationships';
+import { noteDefaultReason } from '../../../shared/relationships';
 
 /**
  * The default `reason` relationship directives show and fall back to for
@@ -9,5 +9,5 @@ import { NOTE_DEFAULT_REASON } from '../../../shared/relationships';
  * was opened.
  */
 export function eventRelationshipDefaultReason(buf: EditorBuffer): string {
-  return effectiveTitle(buf) || NOTE_DEFAULT_REASON;
+  return effectiveTitle(buf) || noteDefaultReason();
 }

@@ -1,6 +1,9 @@
 import { useCallback, useState } from 'react';
 import type { ColorPreset } from '../../theme/types';
 import { useContextMenuBehavior } from '../../shared/context-menu';
+import { useTranslation } from '../../i18n';
+
+type Translate = ReturnType<typeof useTranslation>['t'];
 
 interface ColorSelectProps {
   presets: ColorPreset[];
@@ -17,9 +20,13 @@ function swatchFor(preset: ColorPreset, weekdayColor: string | null, customColor
   return preset.value;
 }
 
-function selectedLabel(presets: ColorPreset[], value: string): string {
+function presetLabel(preset: ColorPreset, t: Translate): string {
+  return t(`events:colours.${preset.id}`);
+}
+
+function selectedLabel(presets: ColorPreset[], value: string, t: Translate): string {
   const found = presets.find((p) => p.value === value);
-  return found?.label ?? value;
+  return found ? presetLabel(found, t) : value;
 }
 
 interface PopoverProps {
@@ -43,13 +50,14 @@ function ColorSelectPopover({
   onSelect,
   onClose,
 }: PopoverProps) {
+  const { t } = useTranslation();
   const { menuRef, pos } = useContextMenuBehavior(anchorX, anchorY, onClose);
 
   return (
     <div
       ref={menuRef}
       role="listbox"
-      aria-label="Color options"
+      aria-label={t('events:colourSelect.options')}
       className="event-editor-color-popover"
       style={{ left: pos.x, top: pos.y }}
     >
@@ -73,7 +81,7 @@ function ColorSelectPopover({
               style={{ background: swatch }}
               aria-hidden="true"
             />
-            <span className="event-editor-color-option-label">{preset.label}</span>
+            <span className="event-editor-color-option-label">{presetLabel(preset, t)}</span>
             {isSelected && (
               <span className="event-editor-color-option-check" aria-hidden="true">
                 ✓
@@ -94,6 +102,7 @@ export function ColorSelect({
   onChange,
   ariaLabel,
 }: ColorSelectProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState({ x: 0, y: 0 });
 
@@ -124,12 +133,12 @@ export function ColorSelect({
       <button
         type="button"
         className="event-editor-color-trigger"
-        aria-label={ariaLabel ?? 'Select colour'}
+        aria-label={ariaLabel ?? t('events:colourSelect.selectLabel')}
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={handleTriggerClick}
       >
-        <span className="event-editor-color-trigger-label">{selectedLabel(presets, value)}</span>
+        <span className="event-editor-color-trigger-label">{selectedLabel(presets, value, t)}</span>
         <span className="event-editor-color-trigger-chevron" aria-hidden="true">
           ▾
         </span>

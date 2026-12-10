@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { installPseudoLocale } from '../../../../shared/i18n/__tests__/pseudo-locale';
 import {
   computeSessionBandsFromSessions,
   computeSessionLabel,
   computeSessionPills,
-  formatRealRange,
+  sessionTagsForSeconds,
   formatGameRange,
   RAIL_H,
   RAIL_OFFSET,
@@ -402,33 +403,22 @@ describe('computeSessionPills', () => {
   });
 });
 
-// ---- formatRealRange ----
+// ---- session tags stay English ----
 
-describe('formatRealRange', () => {
-  it('formats a real-world date range with day, month, year and times', () => {
-    const result = formatRealRange('2024-01-15T19:00:00', '2024-01-15T23:00:00');
-    expect(result).toContain('Jan');
-    expect(result).toContain('15');
-    expect(result).toContain('2024');
-    expect(result).toContain('7:00pm');
-    expect(result).toContain('11:00pm');
+describe('session tags', () => {
+  let restore: (() => Promise<void>) | undefined;
+  afterEach(async () => {
+    await restore?.();
+    restore = undefined;
   });
 
-  it('returns a fallback string for invalid dates', () => {
-    const result = formatRealRange('not-a-date', 'also-invalid');
-    expect(result).toBe('not-a-date – also-invalid');
-  });
-
-  it('handles midnight (12:00am) correctly', () => {
-    const result = formatRealRange('2024-06-01T00:00:00', '2024-06-01T01:00:00');
-    expect(result).toContain('12:00am');
-    expect(result).toContain('1:00am');
-  });
-
-  it('handles noon (12:00pm) correctly', () => {
-    const result = formatRealRange('2024-06-01T12:00:00', '2024-06-01T13:00:00');
-    expect(result).toContain('12:00pm');
-    expect(result).toContain('1:00pm');
+  it('Session tags written to events stay English in any language', async () => {
+    const session = makeSession({ id: 's1', realStart: '2024-01-05T19:00:00' });
+    restore = await installPseudoLocale();
+    const tags = sessionTagsForSeconds(refSeconds(), [session]);
+    expect(tags).toEqual(['sesh:Jan 5']);
+    expect(computeSessionLabel(session, [session])).toBe('Jan 5');
+    expect(tags.join('')).not.toContain('⟦');
   });
 });
 

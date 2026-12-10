@@ -6,6 +6,7 @@
  * name can grow for long entity names, band fits a one-word label, value fits a signed number.
  * The drag handle is fixed and not part of this model.
  */
+import { t } from '../../../shared/i18n';
 
 /** Display order, left to right; the single source of truth for the column list. */
 const COLUMN_ORDER = ['entries', 'last', 'name', 'band', 'value'] as const;
@@ -13,14 +14,10 @@ const COLUMN_ORDER = ['entries', 'last', 'name', 'band', 'value'] as const;
 export type NumericColumn = (typeof COLUMN_ORDER)[number];
 export type ColumnWidths = Readonly<Record<NumericColumn, number>>;
 
-/** Title shown over each column and sorted by when clicked. */
-export const COLUMN_TITLES: Readonly<Record<NumericColumn, string>> = {
-  entries: 'Entries',
-  last: 'Last change',
-  name: 'Standing with',
-  band: 'Band',
-  value: 'Value',
-};
+/** Title shown over a column and sorted by when clicked. */
+export function columnTitle(column: NumericColumn): string {
+  return t(`relationships:columns.${column}`);
+}
 
 /** Pixels a column grows or shrinks per Left/Right press on its resize grip. */
 export const KEY_RESIZE_STEP = 8;

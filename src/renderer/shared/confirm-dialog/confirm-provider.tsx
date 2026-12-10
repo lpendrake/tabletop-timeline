@@ -60,8 +60,8 @@ export function ConfirmDialogProvider({
       setDialog({
         title: options.title,
         message: options.message,
-        confirmLabel: options.confirmLabel ?? 'OK',
-        cancelLabel: options.cancelLabel ?? 'Cancel',
+        confirmLabel: options.confirmLabel,
+        cancelLabel: options.cancelLabel,
         danger: options.danger,
         mode: 'confirm',
       });
@@ -82,7 +82,7 @@ export function ConfirmDialogProvider({
       setDialog({
         title: options.title,
         message: options.message,
-        okLabel: options.okLabel ?? 'OK',
+        okLabel: options.okLabel,
         mode: 'alert',
       });
     });

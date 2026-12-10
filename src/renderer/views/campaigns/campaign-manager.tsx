@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Campaign } from '../../../types/global';
 import { ThemeProvider } from '../../theme';
+import { useTranslation } from '../../i18n';
+import { LanguagePicker } from './language-picker';
 import { useConfirm } from '../../shared/confirm-dialog/confirm-provider';
 import type { AvailableUpdate } from '../../../shared/app-update';
 import { startUpdate, updateButtonLabel, updateHint } from './update-action';
@@ -26,6 +28,7 @@ export function CampaignManager({
   rootDir,
 }: CampaignManagerProps) {
   const bs = ThemeProvider.get().bootstrap;
+  const { t } = useTranslation();
   const { alert } = useConfirm();
 
   const [isCreating, setIsCreating] = useState(false);
@@ -55,8 +58,8 @@ export function CampaignManager({
       setNewDesc('');
     } else {
       await alert({
-        title: 'Unable to create campaign',
-        message: result.error ?? 'Failed to create campaign.',
+        title: t('campaigns:manager.createFailedTitle'),
+        message: result.error ?? t('campaigns:manager.createFailedMessage'),
       });
     }
   };
@@ -115,10 +118,13 @@ export function CampaignManager({
           >
             <div>
               <h2 style={{ margin: '0 0 6px 0', fontSize: '20px', fontWeight: 700 }}>
-                Update available
+                {t('campaigns:manager.updateAvailable')}
               </h2>
               <div style={{ fontSize: '13px', color: bs.textDim }}>
-                v{appVersion} → v{updateInfo.version}
+                {t('campaigns:manager.versionChange', {
+                  from: appVersion,
+                  to: updateInfo.version,
+                })}
               </div>
             </div>
 
@@ -162,7 +168,7 @@ export function CampaignManager({
                   cursor: installing ? 'not-allowed' : 'pointer',
                 }}
               >
-                Later
+                {t('campaigns:manager.later')}
               </button>
               <button
                 onClick={handleUpdate}
@@ -201,16 +207,20 @@ export function CampaignManager({
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
           <img
             src={tttIconUrl}
+            // eslint-disable-next-line no-restricted-syntax -- product name
             alt="TableTop Timeline"
             style={{ height: '160px', width: 'auto', flexShrink: 0 }}
           />
           <div>
+            {/* eslint-disable-next-line no-restricted-syntax -- product name */}
             <div style={{ fontSize: '60px', fontWeight: 700, lineHeight: 1.2 }}>
               TableTop Timeline
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '3px' }}>
               {appVersion && (
-                <span style={{ fontSize: '20px', color: bs.hoverBorder }}>v{appVersion}</span>
+                <span style={{ fontSize: '20px', color: bs.hoverBorder }}>
+                  {t('campaigns:manager.version', { version: appVersion })}
+                </span>
               )}
               {updateInfo && (
                 <button
@@ -226,33 +236,36 @@ export function CampaignManager({
                     lineHeight: '1.6',
                   }}
                 >
-                  Update available
+                  {t('campaigns:manager.updateAvailable')}
                 </button>
               )}
             </div>
             <div style={{ fontSize: '20px', color: bs.dimLabel, marginTop: '3px' }}>
-              <span style={{ color: bs.hoverBorder }}>Workspace: </span>
+              <span style={{ color: bs.hoverBorder }}>{t('campaigns:manager.workspace')}</span>
               <span style={{ color: bs.dimLabel }}>{rootDir}</span>
             </div>
           </div>
         </div>
-        <button
-          onClick={onChangeDir}
-          style={{
-            background: 'transparent',
-            border: `1px solid ${bs.cardBorder}`,
-            color: bs.textMuted,
-            padding: '8px 16px',
-            borderRadius: '6px',
-            fontSize: '13px',
-            cursor: 'pointer',
-            transition: 'all 0.2s',
-          }}
-          onMouseOver={(e) => (e.currentTarget.style.borderColor = bs.hoverBorder)}
-          onMouseOut={(e) => (e.currentTarget.style.borderColor = bs.cardBorder)}
-        >
-          Change Directory
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0 }}>
+          <LanguagePicker />
+          <button
+            onClick={onChangeDir}
+            style={{
+              background: 'transparent',
+              border: `1px solid ${bs.cardBorder}`,
+              color: bs.textMuted,
+              padding: '8px 16px',
+              borderRadius: '6px',
+              fontSize: '13px',
+              cursor: 'pointer',
+              transition: 'all 0.2s',
+            }}
+            onMouseOver={(e) => (e.currentTarget.style.borderColor = bs.hoverBorder)}
+            onMouseOut={(e) => (e.currentTarget.style.borderColor = bs.cardBorder)}
+          >
+            {t('campaigns:manager.changeDirectory')}
+          </button>
+        </div>
       </header>
 
       {/* Main Content */}
@@ -298,17 +311,21 @@ export function CampaignManager({
           {!isCreating ? (
             <div style={{ textAlign: 'center' }}>
               <div style={{ fontSize: '32px', marginBottom: '12px' }}>✨</div>
-              <div style={{ fontWeight: 600, color: bs.text }}>Start New Campaign</div>
+              <div style={{ fontWeight: 600, color: bs.text }}>
+                {t('campaigns:manager.startNewCampaign')}
+              </div>
               <div style={{ fontSize: '13px', color: bs.textDim, marginTop: '4px' }}>
-                Create a fresh story world
+                {t('campaigns:manager.startNewCampaignHint')}
               </div>
             </div>
           ) : (
             <form onSubmit={handleCreate}>
-              <h3 style={{ margin: '0 0 16px 0', fontSize: '18px' }}>New Campaign</h3>
+              <h3 style={{ margin: '0 0 16px 0', fontSize: '18px' }}>
+                {t('campaigns:manager.newCampaign')}
+              </h3>
               <input
                 autoFocus
-                placeholder="Campaign Name"
+                placeholder={t('campaigns:manager.campaignName')}
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 style={{
@@ -323,7 +340,7 @@ export function CampaignManager({
                 }}
               />
               <textarea
-                placeholder="Brief description..."
+                placeholder={t('campaigns:manager.campaignDescription')}
                 value={newDesc}
                 onChange={(e) => setNewDesc(e.target.value)}
                 style={{
@@ -354,7 +371,7 @@ export function CampaignManager({
                     cursor: 'pointer',
                   }}
                 >
-                  Create
+                  {t('common:create')}
                 </button>
                 <button
                   type="button"
@@ -370,7 +387,7 @@ export function CampaignManager({
                     cursor: 'pointer',
                   }}
                 >
-                  Cancel
+                  {t('common:cancel')}
                 </button>
               </div>
             </form>
@@ -419,7 +436,7 @@ export function CampaignManager({
                   overflow: 'hidden',
                 }}
               >
-                {campaign.description || 'No description provided.'}
+                {campaign.description || t('campaigns:manager.noDescription')}
               </p>
             </div>
             <div style={{ fontSize: '11px', color: bs.hoverBorder, fontFamily: 'monospace' }}>

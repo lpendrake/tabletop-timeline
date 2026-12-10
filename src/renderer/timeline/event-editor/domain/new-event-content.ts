@@ -1,3 +1,5 @@
+import { t } from '../../../../shared/i18n';
+
 // When a template is provided (non-empty, non-whitespace), every occurrence of
 // the literal token <title> in the template is replaced by the event title, and
 // the cursor is placed at the end of the resulting body.
@@ -27,5 +29,5 @@ export function buildNewEventContent(
 }
 
 export function duplicateEventMessage(title: string): string {
-  return `An event titled "${title}" already exists at that time — pick a different title.`;
+  return t('events:validation.duplicateEvent', { title });
 }

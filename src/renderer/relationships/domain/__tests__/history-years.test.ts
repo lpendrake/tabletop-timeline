@@ -7,7 +7,6 @@ import {
 } from '../../../../shared/relationships';
 import {
   UNDATED_YEAR_KEY,
-  UNDATED_YEAR_LABEL,
   currentYear,
   groupHistoryByYear,
   isYearOpen,
@@ -48,7 +47,7 @@ describe('history-years', () => {
     expect(years[2].entries.map((e) => e.runningValue)).toEqual([3, 2]);
     expect(years[2]).toMatchObject({ from: 1, to: 3, count: 2 });
     expect(yearLabel(years[0])).toBe('4725');
-    expect(yearLabel(years[3])).toBe(UNDATED_YEAR_LABEL);
+    expect(yearLabel(years[3])).toBe('Undated notes');
   });
 
   it('marks a year scheduled only when every entry is still ahead', () => {

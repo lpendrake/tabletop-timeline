@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n/index.js';
 import type { WebContents } from 'electron';
 
 export type LoadingTask = (
@@ -51,7 +52,7 @@ const SUMMARY_LIST_CAP = 5;
 export function summarizeList(heading: string, lines: string[]): string {
   const shown = lines.slice(0, SUMMARY_LIST_CAP);
   if (lines.length > SUMMARY_LIST_CAP) {
-    shown.push(`...and ${lines.length - SUMMARY_LIST_CAP} more`);
+    shown.push(t('main:loading.andMore', { count: lines.length - SUMMARY_LIST_CAP }));
   }
   return [heading, ...shown].join('\n');
 }

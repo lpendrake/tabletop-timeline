@@ -4,6 +4,7 @@ import type { EventListItem, Session } from '../data/types';
 import type { DateFilter, Filter, FilterState, TagFilter } from './types';
 import { newFilterId, nowForField } from './logic';
 import { FilterChip } from './filter-chip';
+import { useTranslation } from '../../i18n';
 import './filter-panel.css';
 
 export interface FilterPanelProps {
@@ -31,6 +32,7 @@ export function FilterPanel({
   onPin,
   onUpdate,
 }: FilterPanelProps) {
+  const { t } = useTranslation();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const addBtnRef = useRef<HTMLButtonElement>(null);
@@ -92,18 +94,18 @@ export function FilterPanel({
               setAddMenuOpen((open) => !open);
             }}
           >
-            + Add filter
+            {t('events:filter.addFilter')}
           </button>
           {addMenuOpen && (
             <ul className="filter-add-menu">
               <li>
                 <button type="button" onClick={addTagFilter}>
-                  Tag filter
+                  {t('events:filter.tagFilter')}
                 </button>
               </li>
               <li>
                 <button type="button" onClick={addDateFilter}>
-                  Date range
+                  {t('events:filter.dateRange')}
                 </button>
               </li>
             </ul>

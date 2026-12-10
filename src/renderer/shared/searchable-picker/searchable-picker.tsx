@@ -5,6 +5,7 @@ import {
   moveHighlight,
   type PickerOption,
 } from './picker-model';
+import { useTranslation } from '../../i18n';
 import { HighlightedText } from '../search/highlighted-text';
 import './searchable-picker.css';
 
@@ -42,13 +43,14 @@ export function SearchablePicker({
   inputRef,
   onPick,
   onCancel,
-  emptyText = 'No matches',
+  emptyText,
   ariaLabel,
   pinned,
-  pinnedLabel = 'Pinned',
-  allLabel = 'All',
+  pinnedLabel,
+  allLabel,
   highlightMatches,
 }: SearchablePickerProps) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [highlight, setHighlight] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
@@ -129,7 +131,9 @@ export function SearchablePicker({
         onKeyDown={onKeyDown}
       />
       <div className="searchable-picker-list" role="listbox" ref={listRef}>
-        {results.length === 0 && <div className="searchable-picker-empty">{emptyText}</div>}
+        {results.length === 0 && (
+          <div className="searchable-picker-empty">{emptyText ?? t('common:noMatches')}</div>
+        )}
         {groups.map((group) => (
           <Fragment key={group.key}>
             {showHeaders && (

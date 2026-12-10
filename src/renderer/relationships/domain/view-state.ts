@@ -11,6 +11,7 @@ import {
   allLabel,
   holdersForTrack,
   pickerLabel,
+  pickerSearchLabel,
   pinnedHolders,
   resolveSelectedHolder,
   showHolderPicker,
@@ -30,6 +31,7 @@ import type { ViewGroup } from './view-rows';
 export interface HolderPickerModel {
   show: boolean;
   label: string;
+  searchLabel: string;
   allLabel: string;
   holders: HolderEntry[];
   pinned: HolderEntry[];
@@ -60,6 +62,7 @@ export function buildHolderPicker(input: {
   return {
     show: !categorical && showHolderPicker(holders),
     label: pickerLabel(kind),
+    searchLabel: pickerSearchLabel(kind),
     allLabel: allLabel(kind),
     holders,
     pinned: pinnedHolders({ kind, total, defaultHolderId, holders }),
@@ -69,16 +72,19 @@ export function buildHolderPicker(input: {
   };
 }
 
-/** The empty picker model used when there is no active track. */
-export const EMPTY_HOLDER_PICKER: HolderPickerModel = {
-  show: false,
-  label: 'Holder',
-  allLabel: 'All holders',
-  holders: [],
-  pinned: [],
-  selectedId: ALL_HOLDERS,
-  selectedCount: 0,
-};
+/** A fresh empty picker model used when there is no active track. */
+export function emptyHolderPicker(): HolderPickerModel {
+  return {
+    show: false,
+    label: pickerLabel('numeric'),
+    searchLabel: pickerSearchLabel('numeric'),
+    allLabel: allLabel('numeric'),
+    holders: [],
+    pinned: [],
+    selectedId: ALL_HOLDERS,
+    selectedCount: 0,
+  };
+}
 
 /** Scopes enabled for a kind, given the scopes the user has switched off. */
 export function enabledScopesFor(
