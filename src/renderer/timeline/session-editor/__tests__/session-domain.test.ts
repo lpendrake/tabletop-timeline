@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ThemeProvider } from '../../../theme';
 import { CalendarProvider } from '../../calendar/provider';
 import {
@@ -293,9 +293,25 @@ describe('emptyBuffer', () => {
 // --- buildSavedSession ---
 
 describe('buildSavedSession', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('generates a new id when isNew=true', () => {
     const saved = buildSavedSession(makeBuffer(), [], true);
     expect(saved.id).toBeTruthy();
+  });
+
+  it('gives a new session an id no existing session has', () => {
+    // Four Math.random() calls produce 'aaaa', the next four 'bbbb'.
+    vi.spyOn(Math, 'random')
+      .mockReturnValueOnce(0)
+      .mockReturnValueOnce(0)
+      .mockReturnValueOnce(0)
+      .mockReturnValueOnce(0)
+      .mockReturnValue(0.03);
+    const saved = buildSavedSession(makeBuffer(), [makeSession({ id: 'aaaa' })], true);
+    expect(saved.id).toBe('bbbb');
   });
 
   it('preserves the buffer id when isNew=false', () => {
