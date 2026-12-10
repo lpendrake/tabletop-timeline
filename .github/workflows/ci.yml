@@ -35,45 +35,14 @@ jobs:
       - name: Build
         run: npm run package:test
 
-  package-mac:
-    runs-on: macos-latest
-    timeout-minutes: 20
-    env:
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-      # electron-builder skips signing on pull requests to protect real certificates; ad-hoc
-      # signing uses none, so sign exactly as releases do.
-      CSC_FOR_PULL_REQUEST: true
-
-    permissions:
-      contents: read
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: 'npm'
-          cache-dependency-path: package-lock.json
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build
-        run: npm run package:test
-
-      - name: Install and launch the app
-        run: bash scripts/smoke-test-mac-app.sh release/*.dmg
-
   e2e:
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest]
-    timeout-minutes: 15
+    # The macOS leg also packages, installs and launches the app (about 2 more minutes).
+    timeout-minutes: 25
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
@@ -95,6 +64,7 @@ jobs:
         run: npm ci
 
       - name: End-to-end tests
+        id: e2e
         run: npm run e2e
 
       - name: Upload screenshots
@@ -104,6 +74,22 @@ jobs:
           name: e2e-screenshots-${{ runner.os }}
           path: e2e/output/
           if-no-files-found: ignore
+
+      # The packaged app is checked on the macOS leg rather than in its own job, so a pull request
+      # waits for one macOS runner instead of two. It still runs when the end-to-end tests fail, so
+      # both results are reported.
+      - name: Package the app
+        id: package
+        if: runner.os == 'macOS' && (success() || steps.e2e.outcome == 'failure')
+        env:
+          # electron-builder skips signing on pull requests to protect real certificates; ad-hoc
+          # signing uses none, so sign exactly as releases do.
+          CSC_FOR_PULL_REQUEST: true
+        run: npm run package:test
+
+      - name: Install and launch the packaged app
+        if: steps.package.outcome == 'success'
+        run: bash scripts/smoke-test-mac-app.sh release/*.dmg
 
   audit:
     name: npm audit (advisory)
