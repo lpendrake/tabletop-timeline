@@ -176,20 +176,25 @@ maxVisibleRows anchor>`, the declarative
 
 ## Building an item list
 
-Items are plain data (see `types.ts`), not JSX:
+Items are plain data (see `types.ts`), not JSX. Labels and keywords come from `t()`, called when the list is built (when the menu opens), never at module load. Search matches the translated label and keywords, so translate `keywords` too: keep them in one message, words separated by `,`, `，` or `、`, and split it with `splitKeywords`:
 
 ```ts
 const items: ContextMenuItem[] = [
-  { kind: 'action', label: 'Edit', onSelect: () => edit(id) },
-  { kind: 'action', label: 'Delete', onSelect: () => remove(id), variant: 'danger' },
+  { kind: 'action', label: t('common:edit'), onSelect: () => edit(id) },
+  { kind: 'action', label: t('common:delete'), onSelect: () => remove(id), variant: 'danger' },
   { kind: 'separator' },
-  { kind: 'header', label: 'Export' },
+  { kind: 'header', label: t('notes:menu.export') },
   {
     kind: 'submenu',
-    label: 'Copy as…',
+    label: t('notes:menu.copyAs'),
     items: [
-      { kind: 'action', label: 'Markdown link', onSelect: () => copyMd(id) },
-      { kind: 'action', label: 'Plain path', onSelect: () => copyPath(id) },
+      {
+        kind: 'action',
+        label: t('notes:menu.markdownLink'),
+        keywords: splitKeywords(t('notes:menu.markdownLinkKeywords')),
+        onSelect: () => copyMd(id),
+      },
+      { kind: 'action', label: t('notes:menu.plainPath'), onSelect: () => copyPath(id) },
     ],
   },
 ];

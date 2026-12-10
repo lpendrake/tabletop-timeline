@@ -1,3 +1,4 @@
+import { useTranslation } from '../../i18n';
 import { ContextMenu } from '../../shared/context-menu';
 import type { ContextMenuItem } from '../../shared/context-menu';
 import type { FileKind } from '../types';
@@ -41,6 +42,7 @@ export function NoteContextMenu({
   onOpenInExplorer,
   onCopyLink,
 }: Props) {
+  const { t } = useTranslation();
   const path = target.kind !== 'topfolder' ? target.path : undefined;
   const parentDir = target.kind === 'dir' ? target.path : undefined;
 
@@ -48,10 +50,14 @@ export function NoteContextMenu({
 
   if (target.kind !== 'file') {
     items.push(
-      { kind: 'action', label: 'New Note', onSelect: () => onNewFile(target.folder, parentDir) },
       {
         kind: 'action',
-        label: 'New Folder',
+        label: t('notes:contextMenu.newNote'),
+        onSelect: () => onNewFile(target.folder, parentDir),
+      },
+      {
+        kind: 'action',
+        label: t('notes:contextMenu.newFolder'),
         onSelect: () => onNewFolder(target.folder, parentDir),
       },
       { kind: 'separator' },
@@ -60,13 +66,13 @@ export function NoteContextMenu({
 
   items.push({
     kind: 'action',
-    label: 'Rename',
+    label: t('common:rename'),
     onSelect: () => onRename(target.folder, path ?? ''),
   });
 
   items.push({
     kind: 'action',
-    label: target.kind === 'topfolder' ? 'Delete Folder' : 'Delete',
+    label: target.kind === 'topfolder' ? t('notes:contextMenu.deleteFolder') : t('common:delete'),
     onSelect: () => onDelete(target.folder, path, target.kind),
     variant: 'danger',
   });
@@ -76,22 +82,22 @@ export function NoteContextMenu({
       { kind: 'separator' },
       {
         kind: 'action',
-        label: 'Edit Tag Label',
+        label: t('common:editTagLabel'),
         onSelect: () => onEditTagLabel?.(target.folder, target.path),
       },
       {
         kind: 'action',
-        label: 'Edit Link Label',
+        label: t('common:editLinkLabel'),
         onSelect: () => onEditLinkLabel?.(target.folder, target.path),
       },
       {
         kind: 'action',
-        label: 'Open in file explorer',
+        label: t('common:openInFileExplorer'),
         onSelect: () => onOpenInExplorer(target.folder, target.path),
       },
       {
         kind: 'action',
-        label: 'Copy Link',
+        label: t('common:copyLink'),
         onSelect: () => onCopyLink(target),
       },
     );

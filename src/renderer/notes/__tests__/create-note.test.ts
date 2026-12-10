@@ -6,6 +6,7 @@ vi.mock('../data', () => ({
 
 import { notesData } from '../data';
 import { createNote } from '../create-note';
+import { installPseudoLocale } from '../../../shared/i18n/__tests__/pseudo-locale';
 
 const createNoteFile = notesData.createNoteFile as ReturnType<typeof vi.fn>;
 const saveNote = notesData.saveNote as ReturnType<typeof vi.fn>;
@@ -85,5 +86,20 @@ describe('createNote', () => {
       'Title must contain letters or numbers',
     );
     expect(createNoteFile).not.toHaveBeenCalled();
+  });
+
+  it("A new note file contains only the user's title, whatever the language", async () => {
+    createNoteFile.mockResolvedValue({ ok: true });
+    const restore = await installPseudoLocale();
+    try {
+      await createNote({ campaignPath, folder: 'Lore', title: 'Bob the Brave' });
+    } finally {
+      await restore();
+    }
+
+    const [path, content] = createNoteFile.mock.calls[0] as [string, string];
+    expect(path).toBe('/campaign/notes/Lore/bob-the-brave.md');
+    expect(content).not.toContain('⟦');
+    expect(content).toMatch(/^---\nid: \w+\ntitle: Bob the Brave\n---\n# Bob the Brave\n\n$/);
   });
 });

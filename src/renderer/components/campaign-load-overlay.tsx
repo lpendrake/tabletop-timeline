@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { ThemeProvider } from '../theme';
+import { useTranslation } from '../i18n';
 import './campaign-load-overlay.css';
 
 type Phase = 'idle' | 'loading' | 'mask-fading' | 'morphing' | 'notification' | 'error';
@@ -19,6 +20,7 @@ export function CampaignLoadOverlay({
   messages,
   onDismissNotification,
 }: CampaignLoadOverlayProps) {
+  const { t } = useTranslation();
   const [phase, setPhase] = useState<Phase>('idle');
   const boxRef = useRef<HTMLDivElement>(null);
   const fromRect = useRef<DOMRect | null>(null);
@@ -102,7 +104,7 @@ export function CampaignLoadOverlay({
         {isLoadingPhase && (
           <>
             <h2 className="campaign-load-title" style={{ color: bs.primary }}>
-              Loading Your Universe
+              {t('app:loadOverlay.title')}
             </h2>
             <div
               className="campaign-load-bar-track"
@@ -130,7 +132,7 @@ export function CampaignLoadOverlay({
               style={{ backgroundColor: bs.success }}
             />
             <div className="campaign-load-notification-text">
-              <span style={{ color: bs.text }}>Campaign loaded</span>
+              <span style={{ color: bs.text }}>{t('app:loadOverlay.campaignLoaded')}</span>
               {messages.flatMap((msg, i) =>
                 msg.split('\n').map((line, j) => (
                   <span key={`${i}-${j}`} style={{ color: bs.textMuted }}>
@@ -143,7 +145,7 @@ export function CampaignLoadOverlay({
               className="campaign-load-notification-dismiss"
               style={{ color: bs.textMuted }}
               onClick={onDismissNotification}
-              aria-label="Dismiss"
+              aria-label={t('common:dismiss')}
             >
               ×
             </button>
@@ -156,12 +158,12 @@ export function CampaignLoadOverlay({
               className="campaign-load-notification-dot"
               style={{ backgroundColor: bs.danger }}
             />
-            <span style={{ color: bs.text }}>{errorMessage ?? 'Failed to load campaign'}</span>
+            <span style={{ color: bs.text }}>{errorMessage ?? t('app:loadOverlay.failed')}</span>
             <button
               className="campaign-load-notification-dismiss"
               style={{ color: bs.textMuted }}
               onClick={onDismissNotification}
-              aria-label="Dismiss"
+              aria-label={t('common:dismiss')}
             >
               ×
             </button>

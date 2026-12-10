@@ -8,6 +8,14 @@
 import { compareRanked, rankMatch, type MatchRank } from '../search/rank';
 import type { ContextMenuItem } from './types';
 
+/** Splits a translated keywords message (separated by `,`, `，` or `、`) into `ContextMenuItem.keywords`. */
+export function splitKeywords(message: string): string[] {
+  return message
+    .split(/[,，、]/)
+    .map((word) => word.trim())
+    .filter(Boolean);
+}
+
 type ActionItem = Extract<ContextMenuItem, { kind: 'action' }>;
 
 /** A leaf `action` item that matched the query, reachable while searching. */

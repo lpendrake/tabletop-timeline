@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from '../../i18n';
 import { SettingRow } from './controls/setting-row';
 import { SearchablePicker } from '../../shared/searchable-picker';
 import { notesData } from '../../notes/data';
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export function DefaultHolderRow({ campaignPath }: Props) {
+  const { t } = useTranslation();
   const [entityIndex, setEntityIndex] = useState<EntityIndexEntry[]>([]);
   const [holderId, setHolderId] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -44,8 +46,8 @@ export function DefaultHolderRow({ campaignPath }: Props) {
 
   return (
     <SettingRow
-      label="Default Reputation Holder"
-      description="The holder pre-filled when a relationship directive's holder blank is left unset."
+      label={t('settings:general.defaultHolder')}
+      description={t('settings:general.defaultHolderDescription')}
     >
       <div className="default-holder-row">
         {pickerOpen ? (
@@ -53,20 +55,20 @@ export function DefaultHolderRow({ campaignPath }: Props) {
             options={notesToPickerOptions(entityIndex)}
             value={holderId}
             autoFocus
-            placeholder="Search notes…"
+            placeholder={t('settings:general.searchNotes')}
             onPick={(option) => handlePick(option.id)}
             onCancel={() => setPickerOpen(false)}
-            ariaLabel="Default reputation holder"
+            ariaLabel={t('settings:general.defaultHolderAriaLabel')}
           />
         ) : (
           <>
-            <span className="default-holder-row__value">{label ?? 'None'}</span>
+            <span className="default-holder-row__value">{label ?? t('settings:general.none')}</span>
             <button type="button" className="settings-button" onClick={() => setPickerOpen(true)}>
-              Choose…
+              {t('settings:general.choose')}
             </button>
             {label && (
               <button type="button" className="settings-button" onClick={handleClear}>
-                Clear
+                {t('settings:general.clear')}
               </button>
             )}
           </>

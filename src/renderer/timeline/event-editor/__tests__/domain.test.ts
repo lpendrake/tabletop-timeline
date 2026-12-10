@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { installPseudoLocale } from '../../../../shared/i18n/__tests__/pseudo-locale';
+import { duplicateEventMessage } from '../domain/new-event-content';
 import {
   emptyBuffer,
   bufferFromEvent,
@@ -796,5 +798,25 @@ describe('weekdayColorForDateText', () => {
     expect(a).not.toBeNull();
     expect(b).not.toBeNull();
     expect(a).not.toBe(b);
+  });
+});
+
+describe('Event validation and duplicate-event messages are translated', () => {
+  let restore: (() => Promise<void>) | undefined;
+  afterEach(async () => {
+    await restore?.();
+    restore = undefined;
+  });
+
+  it('wraps the validation and duplicate messages under the pseudo-locale', async () => {
+    restore = await installPseudoLocale();
+    expect(validateBuffer(buf({ title: '', body: '' }))).toBe('⟦Title is required.⟧');
+    expect(validateBuffer(buf({ date: '' }))).toBe('⟦Date is required.⟧');
+    expect(validateBuffer(buf({ date: 'nope' }))).toBe(
+      '⟦Date is not valid for this calendar: "nope"⟧',
+    );
+    expect(duplicateEventMessage('Ambush')).toBe(
+      '⟦An event titled "Ambush" already exists at that time — pick a different title.⟧',
+    );
   });
 });

@@ -1,0 +1,22 @@
+{
+  "languageName": "English",
+  "cancel": "Cancel",
+  "ok": "OK",
+  "close": "Close",
+  "delete": "Delete",
+  "save": "Save",
+  "edit": "Edit",
+  "rename": "Rename",
+  "discard": "Discard",
+  "remove": "Remove",
+  "dismiss": "Dismiss",
+  "create": "Create",
+  "noMatches": "No matches",
+  "copyLink": "Copy Link",
+  "editTagLabel": "Edit Tag Label",
+  "editLinkLabel": "Edit Link Label",
+  "openInFileExplorer": "Open in file explorer",
+  "goTo": "Go to",
+  "loading": "Loading…",
+  "saving": "Saving…"
+}

@@ -1,3 +1,4 @@
+import { useTranslation } from '../../i18n';
 import { folderColor, tabKey, type FileState, type OpenTab } from '../types.ts';
 
 interface EditorTabsProps {
@@ -16,6 +17,7 @@ function titleForTab(tab: OpenTab): string {
  * middle-click or × button to close. The dirty marker is sourced
  * from `openFiles[tabKey].dirty`. */
 export function EditorTabs({ tabs, activeTab, openFiles, onSelect, onClose }: EditorTabsProps) {
+  const { t } = useTranslation();
   if (tabs.length === 0) return null;
   return (
     <div className="tabs-bar">
@@ -45,7 +47,7 @@ export function EditorTabs({ tabs, activeTab, openFiles, onSelect, onClose }: Ed
                 e.stopPropagation();
                 onClose(tab);
               }}
-              title="Close"
+              title={t('common:close')}
             >
               ×
             </button>

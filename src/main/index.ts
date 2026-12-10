@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { windowManager } from './windowManager.js';
 import { registerIpcHandlers } from './ipcHandlers.js';
 import { registerCalendarIpcHandlers } from './calendar-ipc-handlers.js';
+import { registerLanguageIpcHandlers } from './language-ipc-handlers.js';
 import { checkForUpdates, registerAppUpdates } from './app-update.js';
 import { FileWatcher } from './fileWatcher.js';
 import { getCampaignPath, setCampaignPath } from './campaign-state.js';
@@ -15,6 +16,8 @@ import { buildRelationshipIndex } from './relationships-index.js';
 import { getRelationshipsStore } from './relationships-store.js';
 import type { RelationshipFileInput } from './relationships-store.js';
 import { readRootDir } from './settings/root-dir.js';
+import { readLanguage } from './settings/language-settings.js';
+import { i18n, t } from '../shared/i18n/index.js';
 import { readTrackLibrary } from './settings/relationship-tracks.js';
 import { EMPTY_TRACK_LIBRARY } from '../shared/relationships/index.js';
 
@@ -46,6 +49,7 @@ function closeCampaign(): void {
 
 registerIpcHandlers();
 registerCalendarIpcHandlers();
+registerLanguageIpcHandlers();
 registerAppUpdates();
 
 /** Checking again for each new window lets a window reopened from the macOS Dock show the update notice. */
@@ -54,7 +58,9 @@ function openMainWindow(): void {
   checkForUpdates();
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  await i18n.changeLanguage(readLanguage());
+
   // URL shape: notes-asset://current/notes/<folder>/assets/<file>
   protocol.handle('notes-asset', (request) => {
     if (!getCampaignPath()) {
@@ -85,18 +91,18 @@ app.whenReady().then(() => {
     const loader = new CampaignLoader([
       ...buildMigrationTasks(resolvedPath),
       {
-        name: 'Building entity index',
+        name: t('main:loading.buildingEntityIndex'),
         task: async (onProgress) => {
           relationshipInputs = [];
           const skipped: SkippedFile[] = [];
           entityIndex = buildEntityIndex(resolvedPath, onProgress, relationshipInputs, skipped);
-          const indexed = `${entityIndex.length} files indexed`;
+          const indexed = t('main:loading.filesIndexed', { count: entityIndex.length });
           const skippedSummary = summarizeSkipped(skipped);
           return skippedSummary ? `${indexed}\n${skippedSummary}` : indexed;
         },
       },
       {
-        name: 'Building relationship index',
+        name: t('main:loading.buildingRelationshipIndex'),
         task: async (onProgress) => {
           const rootDir = readRootDir();
           const library = rootDir ? readTrackLibrary(rootDir) : EMPTY_TRACK_LIBRARY;

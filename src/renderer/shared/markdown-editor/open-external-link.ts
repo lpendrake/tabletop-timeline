@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n';
 import type { ConfirmOptions } from '../confirm-dialog/confirm-provider';
 
 /** Asks before leaving the app, then opens `url` in the default browser only if confirmed. */
@@ -7,10 +8,9 @@ export async function openExternalWithConfirm(
   openExternal: (url: string) => Promise<unknown>,
 ): Promise<void> {
   const confirmed = await confirm({
-    title: 'Open link in your browser?',
-    message: `You're leaving TableTop Timeline to open this link in your default browser:\n${url}`,
-    confirmLabel: 'Open link',
-    cancelLabel: 'Cancel',
+    title: t('editor:openExternalLink.title'),
+    message: t('editor:openExternalLink.message', { url }),
+    confirmLabel: t('editor:openExternalLink.confirm'),
   });
   if (!confirmed) return;
   try {

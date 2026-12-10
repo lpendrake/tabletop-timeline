@@ -38,4 +38,14 @@ describe('NoticeView', () => {
     act(() => root.render(<NoticeView notice={null} trackName="Tags" />));
     expect(container.innerHTML).toBe('');
   });
+
+  it('NoticeView shows a track name with markup characters exactly as written', () => {
+    const name = 'Love <3 & <b>x</b>';
+    act(() => root.render(<NoticeView notice={{ kind: 'empty-track' }} trackName={name} />));
+    expect(container.textContent).toBe(
+      `No ${name} changes yet. Type / in an event or note and choose Relationships › ${name}.`,
+    );
+    expect(container.querySelector('.rel-empty code')?.textContent).toBe('/');
+    expect(container.querySelector('b')).toBeNull();
+  });
 });

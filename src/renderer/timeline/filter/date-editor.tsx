@@ -1,5 +1,6 @@
 import type { DateField, DateFilter, Filter } from './types';
 import { nowForField } from './logic';
+import { useTranslation } from '../../i18n';
 
 export interface DateEditorProps {
   filter: DateFilter;
@@ -9,6 +10,7 @@ export interface DateEditorProps {
 }
 
 export function DateEditor({ filter, inGameNow, onUpdate, onDone }: DateEditorProps) {
+  const { t } = useTranslation();
   const today = new Date().toISOString().slice(0, 10);
 
   function handleFieldChange(field: DateField) {
@@ -32,15 +34,16 @@ export function DateEditor({ filter, inGameNow, onUpdate, onDone }: DateEditorPr
               checked={filter.field === f}
               onChange={() => handleFieldChange(f)}
             />
-            {f === 'in-game' ? 'In-game' : f === 'session' ? 'Session' : 'Created'}
+            {t(`events:filter.field.${f}`)}
           </label>
         ))}
       </div>
       <label className="filter-date-label">
-        From
+        {t('events:filter.from')}
         <input
           type="text"
           className="filter-date-input"
+          // eslint-disable-next-line no-restricted-syntax -- not text
           placeholder="YYYY-MM-DD"
           defaultValue={filter.from ?? ''}
           onBlur={(e) => onUpdate({ ...filter, from: e.target.value.trim() || null })}
@@ -53,10 +56,11 @@ export function DateEditor({ filter, inGameNow, onUpdate, onDone }: DateEditorPr
         />
       </label>
       <label className="filter-date-label">
-        To
+        {t('events:filter.to')}
         <input
           type="text"
           className="filter-date-input"
+          // eslint-disable-next-line no-restricted-syntax -- not text
           placeholder="YYYY-MM-DD"
           defaultValue={filter.to ?? ''}
           onBlur={(e) => onUpdate({ ...filter, to: e.target.value.trim() || null })}
@@ -69,7 +73,7 @@ export function DateEditor({ filter, inGameNow, onUpdate, onDone }: DateEditorPr
         />
       </label>
       <button type="button" className="filter-editor-done" onClick={onDone}>
-        Done
+        {t('events:filter.done')}
       </button>
     </div>
   );

@@ -17,7 +17,6 @@ describe('openExternalWithConfirm', () => {
       expect.objectContaining({
         title: 'Open link in your browser?',
         confirmLabel: 'Open link',
-        cancelLabel: 'Cancel',
       }),
     );
   });

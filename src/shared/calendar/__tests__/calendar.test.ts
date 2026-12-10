@@ -443,10 +443,10 @@ describe('Test 7 — Intercalary placement and dayOfYear', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Test 8 — eraFor, ordinal, resolveLeapRule, registry
+// Test 8 — eraFor, resolveLeapRule, registry
 // ---------------------------------------------------------------------------
 
-describe('Test 8 — eraFor, ordinal, resolveLeapRule, registry', () => {
+describe('Test 8 — eraFor, resolveLeapRule, registry', () => {
   const cal = createCalendar(birthrightSpec);
 
   // eraFor
@@ -480,28 +480,6 @@ describe('Test 8 — eraFor, ordinal, resolveLeapRule, registry', () => {
     expect(gCal.eraFor(-999999).suffix).toBe('AR');
     expect(gCal.eraFor(0).suffix).toBe('AR');
     expect(gCal.eraFor(9999).suffix).toBe('AR');
-  });
-
-  // ordinal
-  it.each([
-    [1, '1st'],
-    [2, '2nd'],
-    [3, '3rd'],
-    [4, '4th'],
-    [10, '10th'],
-    [11, '11th'],
-    [12, '12th'],
-    [13, '13th'],
-    [21, '21st'],
-    [22, '22nd'],
-    [23, '23rd'],
-    [100, '100th'],
-    [101, '101st'],
-    [111, '111th'],
-    [112, '112th'],
-  ])('ordinal(%i) === %s', (n, expected) => {
-    const gCal = createCalendar(golarionSpec);
-    expect(gCal.ordinal(n)).toBe(expected);
   });
 
   // resolveLeapRule

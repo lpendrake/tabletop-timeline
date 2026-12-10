@@ -4,6 +4,7 @@
 import type { DeltaOp, TrackValue } from '../../../shared/relationships/model';
 import type { ResolvedTrack } from '../../../shared/relationships/resolve';
 import type { HistoryEntry } from './view-rows';
+import { intlLocale } from '../../i18n/intl-locale';
 
 const MINUS = '−';
 /** Joins the parts of a one-line summary. */
@@ -31,10 +32,24 @@ export function tidy(n: number): number {
   return Number(n.toPrecision(TIDY_DIGITS)) + 0;
 }
 
-/** A number as display text: float noise removed, negatives with U+2212 (`−16`). */
+const numberFormats = new Map<string, Intl.NumberFormat>();
+
+/** One number format per locale: no digit grouping, so a value never gains separators it did not have. */
+function magnitudeFormat(): Intl.NumberFormat {
+  const locale = intlLocale();
+  let format = numberFormats.get(locale);
+  if (!format) {
+    format = new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 20 });
+    numberFormats.set(locale, format);
+  }
+  return format;
+}
+
+/** A number as display text in the user's number format: float noise removed, negatives with U+2212 (`−16`). */
 export function formatNumber(n: number): string {
   const tidied = tidy(n);
-  return tidied < 0 ? `${MINUS}${Math.abs(tidied)}` : String(tidied);
+  const magnitude = magnitudeFormat().format(Math.abs(tidied));
+  return tidied < 0 ? `${MINUS}${magnitude}` : magnitude;
 }
 
 /** A number with an explicit sign, `+18` or `−16` (U+2212); zero is a bare `0`. */

@@ -4,6 +4,8 @@ Cross-cutting helpers used by both the renderer and any future main-process code
 
 Front matter is parsed and stringified only through `matter.ts` (`parseMatter` / `stringifyMatter`), which accepts YAML and JSON headers only and rejects every other language (notably `---js`); importing `gray-matter` anywhere else is a lint error.
 
+`i18n/` holds the message files and the shared translation instance (see `i18n/AGENTS.md`). Shared code may call the shared `t` from `i18n/`, at call time only, never at module scope.
+
 ## Entity tags (system-generated tags)
 
 **Intent:** when a user links an entity (NPC, location, plot thread, etc.) inside an event body, the

@@ -25,6 +25,8 @@ vi.mock('../../../theme', () => ({
 // ---- Imports after mocks ----
 
 import { SessionEditorModal } from '../session-editor-modal';
+import { installPseudoLocale } from '../../../../shared/i18n/__tests__/pseudo-locale';
+import { untranslatedText } from '../../../i18n/__tests__/untranslated-text';
 import type { Session } from '../../data/types';
 import type { SessionEditorMode } from '../session-domain';
 
@@ -149,5 +151,72 @@ describe('SessionEditorModal', () => {
 
     expect(confirmMock).toHaveBeenCalledTimes(1);
     expect(onDelete).not.toHaveBeenCalled();
+  });
+});
+
+describe('Every visible string in the event editor, new-event modal, session editor and filter chips is translated', () => {
+  let restore: (() => Promise<void>) | undefined;
+
+  beforeEach(() => {
+    confirmMock.mockReset().mockResolvedValue(true);
+    setup();
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      await restore?.();
+    });
+    restore = undefined;
+    teardown();
+  });
+
+  it('the session editor', async () => {
+    renderEdit();
+    await act(async () => {
+      restore = await installPseudoLocale();
+    });
+    expect(
+      untranslatedText(document.body, {
+        // Format examples and the colour swatches' hex labels.
+        allow: ['4726-05-04T13:30', '4726-05-04T18:00', /^#[0-9a-f]{6}$/],
+      }),
+    ).toEqual([]);
+  });
+});
+
+describe('Deleting a session asks one translated confirmation', () => {
+  let restore: (() => Promise<void>) | undefined;
+
+  beforeEach(() => {
+    confirmMock.mockReset().mockResolvedValue(true);
+    setup();
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      await restore?.();
+    });
+    restore = undefined;
+    teardown();
+  });
+
+  it('asks once, in the current language, before deleting', async () => {
+    const { onDelete } = renderEdit();
+    await act(async () => {
+      restore = await installPseudoLocale();
+    });
+    await act(async () => {
+      findButton('⟦Delete⟧')!.click();
+    });
+    await flush();
+
+    expect(confirmMock).toHaveBeenCalledTimes(1);
+    expect(confirmMock).toHaveBeenCalledWith({
+      title: '⟦Delete session⟧',
+      message: '⟦Delete this session (ses-abc1)? This cannot be undone.⟧',
+      confirmLabel: '⟦Delete⟧',
+      danger: true,
+    });
+    expect(onDelete).toHaveBeenCalledTimes(1);
   });
 });

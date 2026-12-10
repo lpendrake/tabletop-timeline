@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/index.js';
 import type { Migration } from '../migration.js';
 import { appendMigrationLog } from '../migration-log.js';
 
@@ -11,13 +12,16 @@ import { appendMigrationLog } from '../migration-log.js';
  * body with real file I/O and adjust the summary string accordingly.
  */
 export const sampleMigration: Migration = {
-  name: 'Sample migration',
+  get name() {
+    return t('main:migrations.sample.name');
+  },
   targetVersion: 1,
   run: (campaignPath, onProgress) => {
     onProgress(1, 1);
     appendMigrationLog(campaignPath, '0001-sample-migration', {
+      // eslint-disable-next-line no-restricted-syntax -- written to disk
       noop: { detail: 'sample migration ran; no changes made' },
     });
-    return 'no changes';
+    return t('main:migrations.noChanges');
   },
 };

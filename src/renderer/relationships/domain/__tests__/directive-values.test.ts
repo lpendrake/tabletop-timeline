@@ -10,6 +10,7 @@ import {
   observersHoldingTag,
   compareProximity,
   matchNoteOptions,
+  sectionName,
   sectionNotes,
   pinnedDefaultHolder,
   rankLabelled,
@@ -157,7 +158,7 @@ describe('sectionNotes (pure)', () => {
   const ids = (input: Parameters<typeof sectionNotes>[0]) =>
     sectionNotes(input).map((n) => n.option.id);
   const sections = (input: Parameters<typeof sectionNotes>[0]) =>
-    sectionNotes(input).map((n) => n.section?.name ?? null);
+    sectionNotes(input).map((n) => (n.section ? sectionName(n.section) : null));
 
   it('lists used notes above unused ones, in their own sections', () => {
     const usage = new Map([['d4', DAY]]);

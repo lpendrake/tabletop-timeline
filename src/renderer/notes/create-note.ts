@@ -3,6 +3,7 @@ import { slugify } from './domain/slugify';
 import { existingNoteFromIndex } from './domain/existing-note-from-index';
 import { joinFrontmatter } from '../../shared/frontmatter';
 import { generateShortId } from '../../shared/ids';
+import { t } from '../../shared/i18n';
 import type { EntityIndexEntry } from '../../types/global';
 
 export interface CreatedNote {
@@ -51,7 +52,7 @@ export async function createNote({
   const trimmedTitle = title.trim();
   const slug = slugify(trimmedTitle);
   if (!slug) {
-    throw new Error('Title must contain letters or numbers');
+    throw new Error(t('notes:newNote.titleInvalid'));
   }
 
   const existingIds = entityIndex ? new Set(entityIndex.map((e) => e.id)) : undefined;
@@ -72,7 +73,7 @@ export async function createNote({
     };
   }
   if (result.reason !== 'exists') {
-    throw new Error(result.message ?? 'Failed to create note');
+    throw new Error(result.message ?? t('notes:newNote.createFailed'));
   }
 
   const notesRelativePath = `notes/${relativePath}`;

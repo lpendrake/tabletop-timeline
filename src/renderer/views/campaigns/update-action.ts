@@ -1,19 +1,17 @@
 import type { UpdateInstall } from '../../../shared/app-update';
+import { t } from '../../../shared/i18n';
 
 /** The slice of `window.fsApi` an update click needs. */
 export type UpdateApi = Pick<Window['fsApi'], 'installUpdate' | 'openExternal'>;
 
 /** Shown on platforms where the update is downloaded from its release page. */
-export const RELEASE_PAGE_HINT =
-  'Download the new disk image, then replace TableTop Timeline in Applications.';
-
 export function updateHint(install: UpdateInstall): string | null {
-  return install.kind === 'release-page' ? RELEASE_PAGE_HINT : null;
+  return install.kind === 'release-page' ? t('campaigns:update.releasePageHint') : null;
 }
 
 export function updateButtonLabel(install: UpdateInstall, installing: boolean): string {
-  if (install.kind === 'release-page') return 'Open download page';
-  return installing ? 'Downloading…' : 'Download & Install';
+  if (install.kind === 'release-page') return t('campaigns:update.openDownloadPage');
+  return installing ? t('campaigns:update.downloading') : t('campaigns:update.downloadAndInstall');
 }
 
 /** Installs in the app, or opens the release page in the browser. */

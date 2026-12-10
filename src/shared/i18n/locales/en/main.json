@@ -1,0 +1,49 @@
+{
+  "loading": {
+    "buildingEntityIndex": "Building entity index",
+    "buildingRelationshipIndex": "Building relationship index",
+    "filesIndexed_one": "{{count}} file indexed",
+    "filesIndexed_other": "{{count}} files indexed",
+    "filesSkipped_one": "{{count}} file skipped:",
+    "filesSkipped_other": "{{count}} files skipped:",
+    "andMore": "...and {{count}} more"
+  },
+  "campaign": {
+    "alreadyExists": "A campaign with this name already exists",
+    "unknownError": "An unknown error occurred"
+  },
+  "calendars": {
+    "cannotSaveSystemId": "Cannot save: \"{{id}}\" is a system calendar id.",
+    "cannotDeleteSystemId": "Cannot delete: \"{{id}}\" is a system calendar id."
+  },
+  "migrations": {
+    "ran": "Ran migration {{version}}: {{name}}\nresult: {{summary}}",
+    "noChanges": "no changes",
+    "sample": {
+      "name": "Sample migration"
+    },
+    "epochSeconds": {
+      "name": "Add epoch seconds to events and state",
+      "events_one": "{{count}} event",
+      "events_other": "{{count}} events",
+      "state": "state",
+      "sessions_one": "{{count}} session",
+      "sessions_other": "{{count}} sessions",
+      "added": "added epochSeconds to {{parts}}",
+      "cannotParseDateInEventFile": "0002-add-epoch-seconds: cannot parse date \"{{date}}\" in event file \"{{filename}}\"",
+      "cannotParseDateInState": "0002-add-epoch-seconds: cannot parse date \"{{date}}\" in state.json {{field}}",
+      "cannotParseDateInSession": "0002-add-epoch-seconds: cannot parse date \"{{date}}\" in sessions.json session \"{{id}}\" {{field}}",
+      "missingDate": "0002-add-epoch-seconds: event file \"{{filename}}\" has no \"date\" field"
+    },
+    "renameFiles": {
+      "name": "Rename event files to day-of-year scheme",
+      "renamed_one": "renamed {{count}} event file",
+      "renamed_other": "renamed {{count}} event files",
+      "intercalaryDate": "0003-rename-event-files: cannot build filename for intercalary date (epochSeconds={{epochSeconds}})",
+      "missingEpochSeconds": "0003-rename-event-files: event file \"{{filename}}\" has no \"epochSeconds\" field — run migration 0002 first",
+      "unparseableFilename": "0003-rename-event-files: cannot parse old filename format \"{{filename}}\"",
+      "unsafeFilename": "0003-rename-event-files: generated filename \"{{filename}}\" fails safety check",
+      "collision": "0003-rename-event-files: target filename \"{{filename}}\" already exists — collision detected"
+    }
+  }
+}

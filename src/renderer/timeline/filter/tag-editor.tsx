@@ -3,6 +3,7 @@ import type { EventListItem } from '../data/types';
 import type { Filter, TagFilter } from './types';
 import { collectAllTags } from './logic';
 import { resolveEntityTagLabel } from '../../../shared/entity-tags';
+import { useTranslation } from '../../i18n';
 
 export interface TagEditorProps {
   filter: TagFilter;
@@ -13,11 +14,13 @@ export interface TagEditorProps {
 }
 
 export function TagEditor({ filter, events, entityTagLabelMap, onUpdate, onDone }: TagEditorProps) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const allTags = collectAllTags(events, entityTagLabelMap);
   const results = allTags
     .filter(
-      (t) => !filter.tags.includes(t.raw) && t.display.toLowerCase().includes(query.toLowerCase()),
+      (tag) =>
+        !filter.tags.includes(tag.raw) && tag.display.toLowerCase().includes(query.toLowerCase()),
     )
     .slice(0, 8);
 
@@ -35,7 +38,9 @@ export function TagEditor({ filter, events, entityTagLabelMap, onUpdate, onDone 
               <button
                 type="button"
                 className="filter-chip-remove"
-                onClick={() => onUpdate({ ...filter, tags: filter.tags.filter((t) => t !== raw) })}
+                onClick={() =>
+                  onUpdate({ ...filter, tags: filter.tags.filter((tag) => tag !== raw) })
+                }
               >
                 ×
               </button>
@@ -46,7 +51,7 @@ export function TagEditor({ filter, events, entityTagLabelMap, onUpdate, onDone 
       <input
         type="text"
         className="filter-tag-input"
-        placeholder="Search tags…"
+        placeholder={t('events:filter.searchTags')}
         autoFocus
         value={query}
         onChange={(e) => setQuery(e.target.value)}
@@ -68,7 +73,7 @@ export function TagEditor({ filter, events, entityTagLabelMap, onUpdate, onDone 
         </ul>
       )}
       <button type="button" className="filter-editor-done" onClick={onDone}>
-        Done
+        {t('events:filter.done')}
       </button>
     </div>
   );

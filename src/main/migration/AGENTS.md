@@ -26,7 +26,7 @@ migration/
 
 ```ts
 interface Migration {
-  name: string;          // User-visible task name in the load overlay; title-case prose
+  name: string; // User-visible task name in the load overlay; a getter returning t('main:migrations.<x>.name')
   targetVersion: number; // Positive integer; unique across all migrations
   run: (
     campaignPath: string,
@@ -40,10 +40,10 @@ interface Migration {
 - `run` **must throw** if it encounters data it cannot convert — never silently skip.
   Throwing causes `CampaignLoader` to emit `campaign:loadError` and surfaces the
   problem to the user without corrupting the campaign's recorded version.
-- `run` **must return a short human-readable summary string** describing what it did.
-  This string is displayed to the user in the post-load notification (e.g.
-  `"renamed 3 files"`, `"updated 12 frontmatter entries"`). Return `"no changes"` for
-  a no-op migration.
+- `run` **must return a short human-readable, translated summary string** describing
+  what it did (`t('main:migrations.…')`). This string is displayed to the user in the
+  post-load notification (e.g. "renamed 3 files", "updated 12 frontmatter entries").
+  Return `t('main:migrations.noChanges')` for a no-op migration.
 
 ## Two reporting mechanisms (independent of each other)
 
@@ -51,7 +51,7 @@ interface Migration {
 
 The string returned by `run` is collected by the framework and surfaced to the user
 after loading completes. It describes the migration at a high level. Use concise,
-user-friendly prose.
+user-friendly prose, translated with `t()`.
 
 ### 2. Action log (per-migration NDJSON file)
 
@@ -70,6 +70,8 @@ appendMigrationLog(campaignPath, '0002-my-migration', {
 - **Always pass campaign-relative paths** (e.g. `'events/some-event.md'`), never
   absolute paths or full file contents — keep entries small and root-relative.
 - The `logName` argument should be the migration's file stem, e.g. `'0002-my-migration'`.
+- Log entries are written to disk, so they stay English and are never translated. Where the
+  i18n guard flags the text, add `// eslint-disable-next-line no-restricted-syntax -- written to disk`.
 
 These two mechanisms are independent: the summary string goes through the framework's
 return value; the log file is written directly by the migration via `appendMigrationLog`.
@@ -108,10 +110,16 @@ The sample migration (`0001-sample-migration.ts`) demonstrates both.
    `0001-sample-migration.ts` as the template.
    - Choose the next integer for `targetVersion` (look at `LATEST_VERSION` in
      `registry.ts`).
-   - Make `run` idempotent and throw on unrecoverable data.
-   - Return a summary string (e.g. `"renamed 3 files"` or `"no changes"`).
+   - Define `name` as a getter calling `t('main:migrations.<x>.name')`; add the keys
+     (name, summary, errors) under `migrations.<x>` in
+     `src/shared/i18n/locales/en/main.json`.
+   - Make `run` idempotent and throw on unrecoverable data. Translate user-facing error
+     messages with `t()`, one full-sentence message per case (no sentences built from
+     translated fragments).
+   - Return a translated summary string (e.g. "renamed 3 files" or `t('main:migrations.noChanges')`).
    - Call `appendMigrationLog(campaignPath, 'NNNN-my-migration', entry)` for each
-     discrete action to leave a debuggable NDJSON trail.
+     discrete action to leave a debuggable NDJSON trail. Log entries stay English (add the
+     `-- written to disk` disable comment where the guard flags them).
 2. Import your migration in `registry.ts` and append it to the `MIGRATIONS` array.
    The sort in `registry.ts` ensures order — but keeping the array in ascending order
    by convention is clearer.
@@ -123,6 +131,10 @@ The sample migration (`0001-sample-migration.ts`) demonstrates both.
 
 - File names: kebab-case `.ts` (no React, no Electron APIs — pure Node.js file I/O).
 - Relative imports use `.js` extensions (NodeNext ESM).
+- User-facing text (`name`, summaries, thrown errors) comes from `main.json` via the shared
+  `t` (`../../../shared/i18n/index.js`); call it when the text is produced, never at module
+  scope, which is why `name` is a getter. Text written to disk (migration-log entries) stays
+  English.
 - Use `readJsonObject` / `writeJsonObject` from `../settings/settings-json.js` for all
   `settings.json` access — never call `fs` directly for that file.
 - Do not modify files outside `src/main/migration/` from within a migration; if

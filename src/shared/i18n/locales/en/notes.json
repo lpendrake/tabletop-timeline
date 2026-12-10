@@ -1,0 +1,86 @@
+{
+  "sidebar": {
+    "filterPlaceholder": "filter notes…",
+    "newIn": "New in {{folder}}/",
+    "loading": "loading…",
+    "folderNamePlaceholder": "folder-name",
+    "newNoteTitlePlaceholder": "new-note-title",
+    "newFolder": "+ new folder"
+  },
+  "breadcrumb": {
+    "savedAt": "saved {{time}}",
+    "clean": "saved",
+    "dirty": "unsaved",
+    "saving": "saving…",
+    "saved": "saved ✓"
+  },
+  "metaPanel": {
+    "heading": "Metadata"
+  },
+  "view": {
+    "fileTypeNotSupported": "File type not supported",
+    "loading": "Loading...",
+    "selectNote": "Select a note to start writing",
+    "toggleMetadata": "Toggle metadata panel",
+    "meta": "Meta",
+    "toggleEditorMode": "Toggle editor mode",
+    "live": "Live",
+    "source": "Source"
+  },
+  "toasts": {
+    "saveFailed": "Failed to save {{key}}",
+    "loadNoteFailed": "Failed to load {{key}}: {{detail}}",
+    "bootstrapFailed": "Failed to bootstrap notes: {{detail}}",
+    "loadFolderFailed": "Failed to load {{folder}}: {{detail}}",
+    "folderExists": "Folder \"{{name}}\" already exists",
+    "createFolderFailed": "Failed to create folder: {{detail}}",
+    "createFailed": "Failed to create: {{detail}}",
+    "createDirectoryFailed": "Failed to create directory: {{detail}}",
+    "deleted": "Deleted {{path}}",
+    "deletedFolder": "Deleted folder {{name}}",
+    "deleteFailed": "Delete failed: {{detail}}",
+    "renamed": "Renamed to {{path}}",
+    "renameFailed": "Rename failed: {{detail}}",
+    "moved": "Moved to {{path}}",
+    "moveFailed": "Move failed: {{detail}}",
+    "noteNotFound": "Note not found: {{id}}",
+    "cannotNavigateToEvent": "Cannot navigate to event from here",
+    "openLinkedNoteFailed": "Failed to open linked note",
+    "entityNotFound": "Could not find entity for this note",
+    "linkNotResolved": "Could not resolve link: {{url}}",
+    "renamedFolder": "Renamed folder to {{name}}",
+    "renameFolderFailed": "Folder rename failed: {{detail}}"
+  },
+  "confirm": {
+    "discardTitle": "Discard unsaved changes?",
+    "discardMessage": "\"{{path}}\" has unsaved changes.",
+    "deleteNoteTitle": "Delete note?",
+    "deleteNoteMessage": "\"{{path}}\" will be moved to the trash.",
+    "deleteFolderTitle": "Delete folder?",
+    "deleteFolderMessage": "\"{{folder}}\" and all its contents will be moved to the trash."
+  },
+  "contextMenu": {
+    "newNote": "New Note",
+    "newFolder": "New Folder",
+    "deleteFolder": "Delete Folder"
+  },
+  "newNote": {
+    "heading": "New Note",
+    "titleLabel": "Title",
+    "titleInvalid": "Title must contain letters or numbers",
+    "currentFolder": "Folder: {{folder}}",
+    "folderSearchPlaceholder": "Search folders…",
+    "folderAriaLabel": "Folder",
+    "rootFolder": "notes/ (root)",
+    "conflict": "A note called \"{{title}}\" already exists in {{folder}}:",
+    "existsInFolder": "A note called \"{{title}}\" already exists in {{folder}}",
+    "createFailed": "Failed to create note"
+  },
+  "editorMenu": {
+    "newNote": "New note…",
+    "keywords": "create, note, link"
+  },
+  "peek": {
+    "error": "Error: {{detail}}"
+  }
+}

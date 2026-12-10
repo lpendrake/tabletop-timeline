@@ -47,6 +47,7 @@ import {
 import type { EntityIndexEntry } from '../../../types/global';
 import { applyEntityDelta } from '../../../shared/entity-labels';
 import type { ContextMenuTarget } from '../components/note-context-menu';
+import { t } from '../../../shared/i18n';
 
 interface NotesControllerOptions {
   campaignId: string;
@@ -139,7 +140,7 @@ export function useNotesController({
             }));
           })
           .catch((err) => {
-            pushToast(`Failed to load ${key}: ${String(err)}`, true);
+            pushToast(t('notes:toasts.loadNoteFailed', { key, detail: String(err) }), true);
             setOpenFiles((p) => ({
               ...p,
               [key]: { content: '', frontmatter: '', dirty: false, loading: false },
@@ -188,7 +189,7 @@ export function useNotesController({
           ensureLoaded(tab.folder, tab.path);
         }
       } catch (err) {
-        pushToast(`Failed to bootstrap notes: ${String(err)}`, true);
+        pushToast(t('notes:toasts.bootstrapFailed', { detail: String(err) }), true);
       }
     };
     bootstrap();
@@ -284,7 +285,7 @@ export function useNotesController({
       const entries = await scanFolderContentsForCampaign(folder, entityIndex);
       setFolderFiles((prev) => ({ ...prev, [folder]: entries }));
     } catch (err) {
-      pushToast(`Failed to load ${folder}: ${String(err)}`, true);
+      pushToast(t('notes:toasts.loadFolderFailed', { folder, detail: String(err) }), true);
       setFolderFiles((prev) => ({ ...prev, [folder]: [] }));
     }
   }
@@ -305,7 +306,7 @@ export function useNotesController({
     const trimmed = name.trim();
     if (!trimmed) return;
     if (folders.includes(trimmed)) {
-      pushToast(`Folder "${trimmed}" already exists`);
+      pushToast(t('notes:toasts.folderExists', { name: trimmed }));
       return;
     }
     try {
@@ -315,7 +316,7 @@ export function useNotesController({
       setFolderFiles((prev) => ({ ...prev, [trimmed]: [] }));
       setOpenFolderPaths((prev) => new Set([...prev, trimmed]));
     } catch (err) {
-      pushToast(`Failed to create folder: ${String(err)}`, true);
+      pushToast(t('notes:toasts.createFolderFailed', { detail: String(err) }), true);
     }
   }
 
@@ -348,9 +349,9 @@ export function useNotesController({
     const file = openFiles[key];
     if (file?.dirty) {
       setConfirm({
-        title: 'Discard unsaved changes?',
-        message: `"${tab.path}" has unsaved changes.`,
-        confirmLabel: 'Discard',
+        title: t('notes:confirm.discardTitle'),
+        message: t('notes:confirm.discardMessage', { path: tab.path }),
+        confirmLabel: t('common:discard'),
         danger: true,
         onConfirm: () => doCloseTab(tab),
       });
@@ -403,7 +404,7 @@ export function useNotesController({
       const filePath = ctx.subdir ? `${ctx.subdir}/${note.filename}` : note.filename;
       await openFile(ctx.folder, filePath);
     } catch (err) {
-      pushToast(`Failed to create: ${String(err)}`, true);
+      pushToast(t('notes:toasts.createFailed', { detail: String(err) }), true);
     }
   }
 
@@ -433,25 +434,25 @@ export function useNotesController({
         return next;
       });
     } catch (err) {
-      pushToast(`Failed to create directory: ${String(err)}`, true);
+      pushToast(t('notes:toasts.createDirectoryFailed', { detail: String(err) }), true);
     }
   }
 
   async function handleDeleteFile(folder: string, path: string) {
     const fullPath = `${campaignPath}/notes/${folder}/${path}`;
     setConfirm({
-      title: 'Delete note?',
-      message: `"${path}" will be moved to the trash.`,
-      confirmLabel: 'Delete',
+      title: t('notes:confirm.deleteNoteTitle'),
+      message: t('notes:confirm.deleteNoteMessage', { path }),
+      confirmLabel: t('common:delete'),
       danger: true,
       onConfirm: async () => {
         try {
           await notesData.deleteNote(fullPath);
           setFolderFiles((prev) => removeFileFromFolderFiles(prev, folder, path));
           dispatch({ type: 'close', folder, path });
-          pushToast(`Deleted ${folder}/${path}`);
+          pushToast(t('notes:toasts.deleted', { path: `${folder}/${path}` }));
         } catch (err) {
-          pushToast(`Delete failed: ${String(err)}`, true);
+          pushToast(t('notes:toasts.deleteFailed', { detail: String(err) }), true);
         }
       },
     });
@@ -460,9 +461,9 @@ export function useNotesController({
   async function handleDeleteFolder(folder: string) {
     const fullPath = `${campaignPath}/notes/${folder}`;
     setConfirm({
-      title: 'Delete folder?',
-      message: `"${folder}" and all its contents will be moved to the trash.`,
-      confirmLabel: 'Delete',
+      title: t('notes:confirm.deleteFolderTitle'),
+      message: t('notes:confirm.deleteFolderMessage', { folder }),
+      confirmLabel: t('common:delete'),
       danger: true,
       onConfirm: async () => {
         try {
@@ -470,9 +471,9 @@ export function useNotesController({
           setFolders((prev) => prev.filter((f) => f !== folder));
           setFolderFiles((prev) => removeFolderFromFolderFiles(prev, folder));
           dispatch({ type: 'close-folder', folder });
-          pushToast(`Deleted folder ${folder}`);
+          pushToast(t('notes:toasts.deletedFolder', { name: folder }));
         } catch (err) {
-          pushToast(`Delete failed: ${String(err)}`, true);
+          pushToast(t('notes:toasts.deleteFailed', { detail: String(err) }), true);
         }
       },
     });
@@ -493,9 +494,9 @@ export function useNotesController({
       setOpenFiles((prev) => renameFileInOpenFiles(prev, folder, path, newPath));
       dispatch({ type: 'rename-file', folder, oldPath: path, newPath });
 
-      pushToast(`Renamed to ${newPath}`);
+      pushToast(t('notes:toasts.renamed', { path: newPath }));
     } catch (err) {
-      pushToast(`Rename failed: ${String(err)}`, true);
+      pushToast(t('notes:toasts.renameFailed', { detail: String(err) }), true);
     }
   }
 
@@ -514,35 +515,35 @@ export function useNotesController({
       const newFullPath = `${campaignPath}/notes/${destFolder}/${newPath}`;
       await notesData.renameNote(oldFullPath, newFullPath);
 
-      pushToast(`Moved to ${destFolder}/${newPath}`);
+      pushToast(t('notes:toasts.moved', { path: `${destFolder}/${newPath}` }));
     } catch (err) {
-      pushToast(`Move failed: ${String(err)}`, true);
+      pushToast(t('notes:toasts.moveFailed', { detail: String(err) }), true);
     }
   }
 
   function handleOpenLink(id: string) {
     const resolved = resolveLinkById(entityIndex, id);
     if (resolved.kind === 'not-found') {
-      pushToast(`Note not found: ${id}`, true);
+      pushToast(t('notes:toasts.noteNotFound', { id }), true);
       return;
     }
     if (resolved.kind === 'event') {
       if (!onOpenEvent) {
-        pushToast('Cannot navigate to event from here', true);
+        pushToast(t('notes:toasts.cannotNavigateToEvent'), true);
         return;
       }
       onOpenEvent(resolved.filename);
       return;
     }
     openFile(resolved.folder, resolved.path).catch(() =>
-      pushToast(`Failed to open linked note`, true),
+      pushToast(t('notes:toasts.openLinkedNoteFailed'), true),
     );
   }
 
   function handleOpenLabelEditor(folder: string, path: string, target: 'tagLabel' | 'linkLabel') {
     const entityId = findEntityIdByNotePath(entityIndex, folder, path);
     if (!entityId) {
-      pushToast('Could not find entity for this note', true);
+      pushToast(t('notes:toasts.entityNotFound'), true);
       return;
     }
     setLabelEditorTarget({ entityId, target });
@@ -551,7 +552,7 @@ export function useNotesController({
   function openMarkdownLink(rawUrl: string) {
     const match = resolveMarkdownHref(entityIndex, rawUrl);
     if (!match) {
-      pushToast(`Could not resolve link: ${rawUrl}`, true);
+      pushToast(t('notes:toasts.linkNotResolved', { url: rawUrl }), true);
       return;
     }
     handleOpenLink(match.id);
@@ -576,9 +577,9 @@ export function useNotesController({
       setOpenFiles((prev) => renameFolderInOpenFiles(prev, oldFolderName, trimmed));
       dispatch({ type: 'rename-folder', oldFolder: oldFolderName, newFolder: trimmed });
 
-      pushToast(`Renamed folder to ${trimmed}`);
+      pushToast(t('notes:toasts.renamedFolder', { name: trimmed }));
     } catch (err) {
-      pushToast(`Folder rename failed: ${String(err)}`, true);
+      pushToast(t('notes:toasts.renameFolderFailed', { detail: String(err) }), true);
     }
   }
 
