@@ -13,6 +13,7 @@ import {
 } from '../../../../shared/relationships';
 import { generateShortId } from '../../../../shared/ids';
 import { moveItem } from './list-order';
+import { t } from '../../../../shared/i18n';
 
 /**
  * A track being edited. Numbers are strings so half-typed input is valid draft state;
@@ -67,6 +68,8 @@ export interface CategoricalDraft extends BaseDraft {
 
 export type TrackDraft = NumericDraft | OrdinalDraft | CategoricalDraft;
 
+// A new track's defaults are saved into the workspace's track library and its templates into
+// notes and events, so they stay the same in every UI language.
 const DEFAULT_TEMPLATES: Record<ActionKind, string> = {
   adjust: '{holder} changes by {amount} with {observer} — {reason}',
   set: '{holder} is set to {value} with {observer} — {reason}',
@@ -74,16 +77,13 @@ const DEFAULT_TEMPLATES: Record<ActionKind, string> = {
   remove: '{holder} loses {option} with {observer} — {reason}',
 };
 
-const ACTION_KIND_LABELS: Record<ActionKind, string> = {
-  adjust: 'Adjust',
-  set: 'Set',
-  add: 'Add',
-  remove: 'Remove',
-};
-
+// eslint-disable-next-line no-restricted-syntax -- written to disk
 const NEW_BAND_LABEL = 'New band';
+// eslint-disable-next-line no-restricted-syntax -- written to disk
 const NEW_RUNG_LABEL = 'New rung';
+// eslint-disable-next-line no-restricted-syntax -- written to disk
 const NEW_OPTION_LABEL = 'New option';
+// eslint-disable-next-line no-restricted-syntax -- written to disk
 const NEW_ACTION_LABEL = 'New action';
 
 /** The action kinds a track of this kind can have. */
@@ -93,7 +93,10 @@ export function actionKindsFor(trackKind: TrackKind): ActionKind[] {
 
 /** The action kinds a track of this kind can have, as selector options. */
 export function actionKindOptions(trackKind: TrackKind): { value: ActionKind; label: string }[] {
-  return actionKindsFor(trackKind).map((value) => ({ value, label: ACTION_KIND_LABELS[value] }));
+  return actionKindsFor(trackKind).map((value) => {
+    const label = t(`settings:actionKinds.${value}`);
+    return { value, label };
+  });
 }
 
 /** Whether an action's kind can no longer change because it was saved. */
@@ -106,6 +109,7 @@ function takenKeys(items: readonly { key: string }[], saved: readonly string[]):
   return new Set([...items.map((item) => item.key), ...saved]);
 }
 
+/** A new track's actions; like the other defaults, saved as written in every UI language. */
 function defaultActions(kind: TrackKind): ActionSpec[] {
   const labels: Record<ActionKind, [string, string]> = {
     adjust: ['change', 'Change'],
@@ -125,6 +129,7 @@ function defaultActions(kind: TrackKind): ActionSpec[] {
 export function newDraft(kind: TrackKind, library: TrackLibrary): TrackDraft {
   const base: BaseDraft = {
     id: generateShortId(takenTrackIds(library)),
+    // eslint-disable-next-line no-restricted-syntax -- written to disk
     name: 'New track',
     actions: defaultActions(kind),
     savedKeys: { actions: [], items: [] },
@@ -145,7 +150,9 @@ export function newDraft(kind: TrackKind, library: TrackLibrary): TrackDraft {
   }
   if (kind === 'ordinal') {
     const rungs = [
+      // eslint-disable-next-line no-restricted-syntax -- written to disk
       { key: 'rung-1', label: 'Rung 1' },
+      // eslint-disable-next-line no-restricted-syntax -- written to disk
       { key: 'rung-2', label: 'Rung 2' },
     ];
     return { ...base, kind, rungs, initial: rungs[0].key };
@@ -153,6 +160,7 @@ export function newDraft(kind: TrackKind, library: TrackLibrary): TrackDraft {
   return {
     ...base,
     kind,
+    // eslint-disable-next-line no-restricted-syntax -- written to disk
     options: [{ key: 'option', label: 'Option', mutual: false }],
     lockedOptionKeys: [],
   };

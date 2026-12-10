@@ -9,6 +9,7 @@ import {
   previewTrackSpec,
   type PreviewSample,
 } from '../../domain/track-preview';
+import { useTranslation } from '../../../../i18n';
 
 interface Props {
   draft: TrackDraft;
@@ -29,6 +30,7 @@ export function TemplatePreview({
   entityLabels,
   templateError,
 }: Props) {
+  const { t } = useTranslation();
   // Extensions are rebuilt only when what the preview renders changes, not on every keystroke.
   const specKey = useMemo(() => {
     const spec = previewTrackSpec(draft, actionKey);
@@ -48,17 +50,26 @@ export function TemplatePreview({
   const wikiLinks = useMemo(() => ({ entityLabels }), [entityLabels]);
 
   if (!specKey) {
-    return <p className="track-editor__help">{templateError ?? 'No preview for this action.'}</p>;
+    return (
+      <p className="track-editor__help">{templateError ?? t('settings:trackEditor.noPreview')}</p>
+    );
   }
   const { filled, empty } = previewDirectives(draft, actionKey, sample);
   return (
     <div className="track-editor__previews">
-      <figure className="track-editor__preview" aria-label="Filled preview">
-        <figcaption className="track-editor__preview-caption">Filled</figcaption>
+      <figure
+        className="track-editor__preview"
+        aria-label={t('settings:trackEditor.filledPreview')}
+      >
+        <figcaption className="track-editor__preview-caption">
+          {t('settings:trackEditor.filled')}
+        </figcaption>
         <MarkdownPreview content={filled} wikiLinks={wikiLinks} liveExtensions={extensions} />
       </figure>
-      <figure className="track-editor__preview" aria-label="Empty preview">
-        <figcaption className="track-editor__preview-caption">Empty</figcaption>
+      <figure className="track-editor__preview" aria-label={t('settings:trackEditor.emptyPreview')}>
+        <figcaption className="track-editor__preview-caption">
+          {t('settings:trackEditor.empty')}
+        </figcaption>
         <MarkdownPreview content={empty} wikiLinks={wikiLinks} liveExtensions={extensions} />
       </figure>
     </div>

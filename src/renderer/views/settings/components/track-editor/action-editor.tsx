@@ -6,6 +6,7 @@ import { templateHelp, type PreviewSample } from '../../domain/track-preview';
 import type { TrackDraftEditor } from '../../use-track-draft';
 import { LabelledField } from './labelled-field';
 import { TemplatePreview } from './template-preview';
+import { useTranslation } from '../../../../i18n';
 
 interface Props {
   draft: TrackDraft;
@@ -26,6 +27,7 @@ export function ActionEditor({
   sample,
   entityLabels,
 }: Props) {
+  const { t } = useTranslation();
   const { shownErrors: errors } = editor;
   const labelPath = `action:${action.key}:label`;
   const kindPath = `action:${action.key}:kind`;
@@ -36,7 +38,7 @@ export function ActionEditor({
       <LabelledField
         scope={draft.id}
         path={labelPath}
-        label={`Action ${number} label`}
+        label={t('settings:trackEditor.actionLabel', { number })}
         error={errors.get(labelPath)}
       >
         {(binding) => (
@@ -53,7 +55,7 @@ export function ActionEditor({
       <LabelledField
         scope={draft.id}
         path={kindPath}
-        label={`Action ${number} kind`}
+        label={t('settings:trackEditor.actionKind', { number })}
         error={errors.get(kindPath)}
       >
         {(binding) => (
@@ -71,7 +73,7 @@ export function ActionEditor({
       <LabelledField
         scope={draft.id}
         path={templatePath}
-        label={`Action ${number} template`}
+        label={t('settings:trackEditor.actionTemplate', { number })}
         error={errors.get(templatePath)}
       >
         {(binding) => (

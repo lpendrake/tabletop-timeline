@@ -7,6 +7,7 @@ import {
   type TrackSpec,
 } from '../../../../shared/relationships';
 import type { BandDraft, TrackDraft } from './track-draft';
+import { t } from '../../../../shared/i18n';
 
 /**
  * Human messages by field path: `name`, `min`, `max`, `initial`, `step`, `rungs`, `actions`,
@@ -69,7 +70,7 @@ function candidateFromDraft(draft: TrackDraft): Candidate {
     const parsed = parseNumber(text);
     if (parsed === undefined || (parsed === null && blank === 'required')) {
       unreadable[field] = true;
-      addError(errors, path, 'Enter a number.');
+      addError(errors, path, t('settings:trackErrors.enterNumber'));
       return null;
     }
     return parsed;
@@ -131,18 +132,19 @@ function isSuppressed(code: SpecErrorCode, unreadable: Unreadable): boolean {
 }
 
 function templateMessage(code: TemplateErrorCode, role: string): string {
+  const blank = `{${role}}`;
   switch (code) {
     case 'invalid-kind-for-track':
-      return "This kind of action isn't available on this kind of track.";
+      return t('settings:trackErrors.kindNotAvailable');
     case 'missing-role':
     case 'duplicate-role':
-      return `Template needs {${role}} exactly once.`;
+      return t('settings:trackErrors.blankOnce', { blank });
     case 'missing-reason':
-      return 'Every template needs {reason}.';
+      return t('settings:trackErrors.reasonRequired');
     case 'unknown-role':
-      return `Template can't use {${role}}: it isn't a known blank.`;
+      return t('settings:trackErrors.unknownBlank', { blank });
     case 'role-not-used-by-kind':
-      return `Template can't use {${role}} for this kind of action.`;
+      return t('settings:trackErrors.blankNotForKind', { blank });
   }
 }
 
@@ -153,10 +155,10 @@ function labelOf(items: readonly { key: string; label: string }[], key: string):
 function boundsMessage(draft: TrackDraft): string {
   const min = draft.kind === 'numeric' ? draft.min.trim() : '';
   const max = draft.kind === 'numeric' ? draft.max.trim() : '';
-  if (min !== '' && max !== '') return `Initial value must be between ${min} and ${max}.`;
-  if (min !== '') return `Initial value must be at least ${min}.`;
-  if (max !== '') return `Initial value must be at most ${max}.`;
-  return 'Initial value is out of range.';
+  if (min !== '' && max !== '') return t('settings:trackErrors.initialBetween', { min, max });
+  if (min !== '') return t('settings:trackErrors.initialAtLeast', { min });
+  if (max !== '') return t('settings:trackErrors.initialAtMost', { max });
+  return t('settings:trackErrors.initialOutOfRange');
 }
 
 type Described = [path: string, message: string][];
@@ -183,33 +185,46 @@ function describeError(error: SpecError, draft: TrackDraft): Described {
 
   switch (code) {
     case 'duplicate-action-key':
-      return [[`action:${key}:label`, 'Duplicates another action.']];
+      return [[`action:${key}:label`, t('settings:trackErrors.duplicateAction')]];
     case 'duplicate-band-key':
-      return [[`band:${key}:label`, 'Duplicates another band.']];
+      return [[`band:${key}:label`, t('settings:trackErrors.duplicateBand')]];
     case 'duplicate-rung-key':
-      return [[`rung:${key}`, 'Duplicates another rung.']];
+      return [[`rung:${key}`, t('settings:trackErrors.duplicateRung')]];
     case 'duplicate-option-key':
-      return [[`option:${key}`, 'Duplicates another option.']];
+      return [[`option:${key}`, t('settings:trackErrors.duplicateOption')]];
     case 'duplicate-action-label':
       return [
         [
           `action:${key}:label`,
-          `Another action is already called “${labelOf(draft.actions, key).trim()}”.`,
+          t('settings:trackErrors.duplicateActionLabel', {
+            label: labelOf(draft.actions, key).trim(),
+          }),
         ],
       ];
     case 'duplicate-band-label':
       return [
-        [`band:${key}:label`, `Another band is already called “${labelOf(bands, key).trim()}”.`],
+        [
+          `band:${key}:label`,
+          t('settings:trackErrors.duplicateBandLabel', { label: labelOf(bands, key).trim() }),
+        ],
       ];
     case 'duplicate-rung-label':
-      return [[`rung:${key}`, `Another rung is already called “${labelOf(rungs, key).trim()}”.`]];
+      return [
+        [
+          `rung:${key}`,
+          t('settings:trackErrors.duplicateRungLabel', { label: labelOf(rungs, key).trim() }),
+        ],
+      ];
     case 'duplicate-option-label':
       return [
-        [`option:${key}`, `Another option is already called “${labelOf(options, key).trim()}”.`],
+        [
+          `option:${key}`,
+          t('settings:trackErrors.duplicateOptionLabel', { label: labelOf(options, key).trim() }),
+        ],
       ];
     case 'empty-label': {
       // The code does not say which list the item is in, so check them all.
-      const message = 'Give this a name.';
+      const message = t('settings:trackErrors.emptyLabel');
       const described: Described = [];
       if (draft.actions.some((a) => a.key === key && a.label.trim() === '')) {
         described.push([`action:${key}:label`, message]);
@@ -225,54 +240,58 @@ function describeError(error: SpecError, draft: TrackDraft): Described {
     }
     case 'band-out-of-order': {
       const previous = bands[bandIndex - 1];
-      const prevText = previous
-        ? `${previous.label} (${previous.start.trim()})`
-        : 'the band before it';
+      const bandWithStart = (label: string, start: string) =>
+        t('settings:trackErrors.bandWithStart', { label, start });
       return [
         [
           `band:${key}:start`,
-          `Band starts must go up: ${prevText} comes before ${band?.label ?? key} (${band?.start.trim() ?? ''}).`,
+          t('settings:trackErrors.bandOutOfOrder', {
+            previous: previous
+              ? bandWithStart(previous.label, previous.start.trim())
+              : t('settings:trackErrors.bandBefore'),
+            band: bandWithStart(band?.label ?? key, band?.start.trim() ?? ''),
+          }),
         ],
       ];
     }
     case 'band-start-below-min':
-      return [[`band:${key}:start`, `A band can't start below the minimum (${min}).`]];
+      return [[`band:${key}:start`, t('settings:trackErrors.bandBelowMin', { min })]];
     case 'band-start-above-max':
-      return [[`band:${key}:start`, `A band can't start above the maximum (${max}).`]];
+      return [[`band:${key}:start`, t('settings:trackErrors.bandAboveMax', { max })]];
     case 'first-band-must-start-at-min':
-      return [[`band:${key}:start`, 'The first band must start at the minimum.']];
+      return [[`band:${key}:start`, t('settings:trackErrors.firstBandAtMin')]];
     case 'min-above-max':
-      return [['min', "The minimum can't be above the maximum."]];
+      return [['min', t('settings:trackErrors.minAboveMax')]];
     case 'no-rungs':
-      return [['rungs', 'Add at least one rung.']];
+      return [['rungs', t('settings:trackErrors.noRungs')]];
     case 'unknown-initial-rung':
-      return [['initial', 'Pick the rung to start on.']];
+      return [['initial', t('settings:trackErrors.unknownInitialRung')]];
     case 'empty-name':
-      return [['name', 'Give the track a name.']];
+      return [['name', t('settings:trackErrors.emptyName')]];
     case 'no-actions':
-      return [['actions', 'Add at least one action.']];
+      return [['actions', t('settings:trackErrors.noActions')]];
     case 'initial-out-of-range':
       return [['initial', boundsMessage(draft)]];
     case 'step-not-positive':
-      return [['step', 'Step must be more than 0.']];
+      return [['step', t('settings:trackErrors.stepNotPositive')]];
     case 'deleted-id':
-      return [['track', 'This track was deleted and its id cannot be reused.']];
+      return [['track', t('settings:trackErrors.deletedId')]];
     case 'built-in':
-      return [['track', "Built-in tracks can't be changed."]];
+      return [['track', t('settings:trackErrors.builtIn')]];
     case 'built-in-name-changed':
-      return [['name', "A built-in track's name can't be changed."]];
+      return [['name', t('settings:trackErrors.builtInNameChanged')]];
     case 'built-in-actions-changed':
-      return [['actions', "A built-in track's actions can't be changed."]];
+      return [['actions', t('settings:trackErrors.builtInActionsChanged')]];
     case 'built-in-option-changed':
-      return [[`option:${key}`, "A built-in option can't be changed or removed."]];
+      return [[`option:${key}`, t('settings:trackErrors.builtInOptionChanged')]];
     case 'kind-changed':
-      return [['track', "A saved track's kind can't be changed."]];
+      return [['track', t('settings:trackErrors.kindChanged')]];
     case 'action-kind-changed':
-      return [[`action:${key}:kind`, "A saved action's kind can't be changed."]];
+      return [[`action:${key}:kind`, t('settings:trackErrors.actionKindChanged')]];
     case 'unknown-track':
-      return [['track', 'This track no longer exists.']];
+      return [['track', t('settings:trackErrors.unknownTrack')]];
     case 'no-workspace':
-      return [['track', "No workspace folder is set, so the track can't be saved."]];
+      return [['track', t('settings:trackErrors.noWorkspace')]];
     default: {
       const _exhaustive: never = code;
       return _exhaustive;
@@ -289,7 +308,7 @@ export function fieldErrorsFrom(errors: readonly SpecError[], draft: TrackDraft)
   for (const error of errors) {
     const described = describeError(error, draft);
     if (described.length === 0) {
-      addError(fieldErrors, 'track', "This track can't be saved as it is.");
+      addError(fieldErrors, 'track', t('settings:trackErrors.cannotSave'));
     }
     for (const [path, message] of described) addError(fieldErrors, path, message);
   }

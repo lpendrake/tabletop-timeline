@@ -10,6 +10,7 @@ import { TextField } from '../../controls/text-field';
 import type { TrackDraft } from '../../domain/track-draft';
 import { resolvePreviewSample, type PreviewSample } from '../../domain/track-preview';
 import { useTrackDraft } from '../../use-track-draft';
+import { useTranslation } from '../../../../i18n';
 import '../../controls/controls.css';
 import './track-editor.css';
 import { ActionEditor } from './action-editor';
@@ -46,6 +47,7 @@ export function TrackEditor({
   onCancel,
   onDirtyChange,
 }: Props) {
+  const { t } = useTranslation();
   const editor = useTrackDraft({ initial, onSave, onDirtyChange });
   const preview = useMemo(() => resolvePreviewSample(sample, entityLabels), [sample, entityLabels]);
   const { draft, shownErrors: errors } = editor;
@@ -53,10 +55,13 @@ export function TrackEditor({
   return (
     // A fieldset so every field is disabled while a save is in flight.
     <fieldset className="track-editor" disabled={editor.saving}>
-      <p className="track-editor__note">
-        Changes to a track apply in every campaign in this workspace.
-      </p>
-      <LabelledField scope={draft.id} path="name" label="Name" error={errors.get('name')}>
+      <p className="track-editor__note">{t('settings:trackEditor.note')}</p>
+      <LabelledField
+        scope={draft.id}
+        path="name"
+        label={t('settings:trackEditor.name')}
+        error={errors.get('name')}
+      >
         {(binding) => (
           <TextField
             id={binding.id}
@@ -76,19 +81,19 @@ export function TrackEditor({
       )}
       {draft.kind === 'ordinal' && <RungEditor draft={draft} editor={editor} />}
       {draft.kind === 'categorical' && <OptionEditor draft={draft} editor={editor} />}
-      <section className="track-editor__section" aria-label="Actions">
-        <h4 className="track-editor__heading">Actions</h4>
+      <section className="track-editor__section" aria-label={t('settings:trackEditor.actions')}>
+        <h4 className="track-editor__heading">{t('settings:trackEditor.actions')}</h4>
         <ReorderableList<ActionSpec>
           items={draft.actions}
           getKey={(action) => action.key}
-          itemLabel={(action) => action.label || 'action'}
+          itemLabel={(action) => action.label || t('settings:trackEditor.actionFallback')}
           reorderable={!actionsLocked}
           onMove={editor.moveAction}
           onRemove={
             actionsLocked ? undefined : (index) => editor.removeAction(draft.actions[index].key)
           }
           onAdd={actionsLocked ? undefined : editor.addAction}
-          addLabel="Add action"
+          addLabel={t('settings:trackEditor.addAction')}
           renderItem={(action, index) => (
             <ActionEditor
               draft={draft}
@@ -115,10 +120,10 @@ export function TrackEditor({
           disabled={editor.errors.size > 0 || editor.saving}
           onClick={() => void editor.save()}
         >
-          Save
+          {t('common:save')}
         </button>
         <button type="button" className="settings-button" onClick={onCancel}>
-          Cancel
+          {t('common:cancel')}
         </button>
       </div>
     </fieldset>

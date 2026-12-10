@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import {
-  campaignCountPhrase,
   deleteConfirmation,
   editorAfterSave,
   editorPlacement,
@@ -25,9 +24,8 @@ const note = (id: string, type: EntityIndexEntry['type'] = 'note'): EntityIndexE
 
 describe('track settings copy', () => {
   it('campaign counts read naturally in the singular and plural', () => {
-    expect(campaignCountPhrase(1)).toBe('1 campaign');
-    expect(campaignCountPhrase(2)).toBe('2 campaigns');
     expect(saveWarningMessage(1)).toContain('Used by 1 campaign.');
+    expect(saveWarningMessage(2)).toContain('Used by 2 campaigns.');
     expect(deleteConfirmation('Favour', 2).message).toContain('In use by 2 campaigns');
     expect(deleteConfirmation('Favour', 0).message).toBe('No campaign uses this track.');
   });

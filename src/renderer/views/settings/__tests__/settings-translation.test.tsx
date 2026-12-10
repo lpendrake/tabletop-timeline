@@ -107,9 +107,11 @@ describe('Settings translation', () => {
           'Darkfinder',
           'Lightfinder',
           ...DUMMY_TEMPLATES.map((tpl) => tpl.name),
+          'PF2E Reputation',
+          'Attitude',
+          'Relationship tags',
         ],
-        // The Relationship tracks section is translated in the next commit.
-        skip: ['.cm-content', '#relationship-tracks'],
+        skip: ['.cm-content'],
       }),
     ).toEqual([]);
   });

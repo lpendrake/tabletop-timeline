@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { DragEvent, ReactNode } from 'react';
 import { dropPosition, type DropPosition } from '../../../relationships/domain/view-order';
 import { dropIndex, parseDragIndex } from '../domain/list-order';
+import { useTranslation } from '../../../i18n';
 import './reorderable-list.css';
 
 /** Custom MIME type so drags that do not come from a settings list are ignored. */
@@ -38,6 +39,7 @@ export function ReorderableList<T>({
   onAdd,
   itemLabel,
 }: Props<T>) {
+  const { t } = useTranslation();
   const [hover, setHover] = useState<Hover | null>(null);
   const move = reorderable ? onMove : undefined;
 
@@ -96,7 +98,7 @@ export function ReorderableList<T>({
                 <button
                   type="button"
                   className="reorderable-list__button"
-                  aria-label={`Move ${label} up`}
+                  aria-label={t('settings:controls.moveUp', { item: label })}
                   disabled={index === 0}
                   onClick={() => move(index, index - 1)}
                 >
@@ -105,7 +107,7 @@ export function ReorderableList<T>({
                 <button
                   type="button"
                   className="reorderable-list__button"
-                  aria-label={`Move ${label} down`}
+                  aria-label={t('settings:controls.moveDown', { item: label })}
                   disabled={index === items.length - 1}
                   onClick={() => move(index, index + 1)}
                 >
@@ -117,7 +119,7 @@ export function ReorderableList<T>({
               <button
                 type="button"
                 className="reorderable-list__button"
-                aria-label={`Remove ${label}`}
+                aria-label={t('settings:controls.remove', { item: label })}
                 disabled={canRemove ? !canRemove(item, index) : false}
                 onClick={() => onRemove(index)}
               >

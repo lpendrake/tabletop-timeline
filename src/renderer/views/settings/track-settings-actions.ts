@@ -11,9 +11,9 @@ import { relationshipsData } from '../../relationships/data';
 import type { AlertOptions, ConfirmOptions } from '../../shared/confirm-dialog/confirm-provider';
 import { draftFromSpec, type TrackDraft } from './domain/track-draft';
 import {
-  DELETE_FAILED,
-  DISCARD_CHANGES,
   deleteConfirmation,
+  deleteFailed,
+  discardChanges,
   saveWarningMessage,
   toggleFailed,
 } from './domain/track-settings';
@@ -34,7 +34,7 @@ function outcomeOf(result: LibraryEditResult): SaveOutcome {
 
 /** Whether it is fine to drop unsaved changes: nothing to lose, or the user agrees. */
 export async function confirmDiscard(confirm: Confirm, dirty: boolean): Promise<boolean> {
-  return !dirty || confirm(DISCARD_CHANGES);
+  return !dirty || confirm(discardChanges());
 }
 
 /** Saves a track, first warning with the campaign count when an existing track is used by any. */
@@ -85,7 +85,7 @@ export async function deleteWithWarning(
   const count = await relationshipsData.countCampaignsUsingTrack(id);
   if (!(await confirm(deleteConfirmation(name, count)))) return false;
   const result = await relationshipsData.deleteTrack(id);
-  if (!result.ok) await alert(DELETE_FAILED);
+  if (!result.ok) await alert(deleteFailed());
   return result.ok;
 }
 

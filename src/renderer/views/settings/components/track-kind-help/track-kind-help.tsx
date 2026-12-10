@@ -3,8 +3,9 @@ import { createPortal } from 'react-dom';
 import type { TrackKind } from '../../../../../shared/relationships';
 import { nextTabIndex } from '../../../../shared/tablist';
 import { registerDialogOpen } from '../../../../shared/dialog-presence';
-import { TRACK_KIND_OPTIONS } from '../../domain/track-settings';
-import { TRACK_KIND_HELP, TRACK_KIND_HELP_INTRO } from '../../domain/track-kind-help';
+import { useTranslation } from '../../../../i18n';
+import { kindLabel, TRACK_KINDS } from '../../domain/track-settings';
+import { trackKindHelp, trackKindHelpIntro } from '../../domain/track-kind-help';
 import '../../../../shared/confirm-dialog/confirm-dialog.css';
 import './track-kind-help.css';
 
@@ -13,7 +14,8 @@ import './track-kind-help.css';
  * dialog in `dialog-presence`, so the settings modal leaves Escape to it.
  */
 function TrackKindHelpDialog({ onClose }: { onClose: () => void }) {
-  const [active, setActive] = useState<TrackKind>(TRACK_KIND_OPTIONS[0].value);
+  const { t } = useTranslation();
+  const [active, setActive] = useState<TrackKind>(TRACK_KINDS[0]);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const idPrefix = useId();
   const titleId = `${idPrefix}-title`;
@@ -34,10 +36,10 @@ function TrackKindHelpDialog({ onClose }: { onClose: () => void }) {
   }, [onClose]);
 
   function onTabKeyDown(e: KeyboardEvent<HTMLButtonElement>, index: number) {
-    const next = nextTabIndex(index, TRACK_KIND_OPTIONS.length, e.key);
+    const next = nextTabIndex(index, TRACK_KINDS.length, e.key);
     if (next === null) return;
     e.preventDefault();
-    setActive(TRACK_KIND_OPTIONS[next].value);
+    setActive(TRACK_KINDS[next]);
     tabRefs.current[next]?.focus();
   }
 
@@ -55,11 +57,15 @@ function TrackKindHelpDialog({ onClose }: { onClose: () => void }) {
         aria-labelledby={titleId}
       >
         <h2 id={titleId} className="confirm-dialog-title">
-          Track kinds
+          {t('settings:trackKindHelp.title')}
         </h2>
-        <p className="track-kind-help__intro">{TRACK_KIND_HELP_INTRO}</p>
-        <div className="track-kind-help__tabs" role="tablist" aria-label="Track kinds">
-          {TRACK_KIND_OPTIONS.map(({ value, label }, i) => {
+        <p className="track-kind-help__intro">{trackKindHelpIntro()}</p>
+        <div
+          className="track-kind-help__tabs"
+          role="tablist"
+          aria-label={t('settings:trackKindHelp.title')}
+        >
+          {TRACK_KINDS.map((value, i) => {
             const selected = value === active;
             return (
               <button
@@ -78,7 +84,7 @@ function TrackKindHelpDialog({ onClose }: { onClose: () => void }) {
                 onClick={() => setActive(value)}
                 onKeyDown={(e) => onTabKeyDown(e, i)}
               >
-                {label}
+                {kindLabel(value)}
               </button>
             );
           })}
@@ -90,11 +96,11 @@ function TrackKindHelpDialog({ onClose }: { onClose: () => void }) {
           tabIndex={0}
           aria-labelledby={tabId(active)}
         >
-          {TRACK_KIND_HELP[active]}
+          {trackKindHelp(active)}
         </p>
         <div className="confirm-dialog-buttons">
           <button type="button" className="confirm-dialog-btn" onClick={onClose}>
-            Close
+            {t('common:close')}
           </button>
         </div>
       </div>
@@ -105,6 +111,7 @@ function TrackKindHelpDialog({ onClose }: { onClose: () => void }) {
 
 /** The "?" button beside the Relationship tracks title, and the dialog it opens. */
 export function TrackKindHelp() {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => {
@@ -118,7 +125,7 @@ export function TrackKindHelp() {
         ref={buttonRef}
         type="button"
         className="track-kind-help__button"
-        aria-label="About track kinds"
+        aria-label={t('settings:trackKindHelp.button')}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >

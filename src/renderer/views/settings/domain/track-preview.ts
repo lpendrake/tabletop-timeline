@@ -12,6 +12,7 @@ import {
 } from '../../../../shared/relationships';
 import type { TrackDraft } from './track-draft';
 import { parseNumber } from './track-draft-validation';
+import { t } from '../../../../shared/i18n';
 
 export interface PreviewSample {
   holder: string;
@@ -22,10 +23,12 @@ export interface PreviewSample {
 export const PLACEHOLDER_SAMPLE: PreviewSample = { holder: '0000', observer: '0001' };
 
 /** What previews call the placeholder notes. */
-const PLACEHOLDER_LABELS: ReadonlyMap<string, string> = new Map([
-  [PLACEHOLDER_SAMPLE.holder, 'Holder'],
-  [PLACEHOLDER_SAMPLE.observer, 'Observer'],
-]);
+function placeholderLabels(): [string, string][] {
+  return [
+    [PLACEHOLDER_SAMPLE.holder, t('settings:trackEditor.sampleHolder')],
+    [PLACEHOLDER_SAMPLE.observer, t('settings:trackEditor.sampleObserver')],
+  ];
+}
 
 /**
  * The sample a preview uses and the labels that name it: the campaign's own sample notes, or the
@@ -38,7 +41,7 @@ export function resolvePreviewSample(
   if (sample) return { sample, labels: entityLabels };
   return {
     sample: PLACEHOLDER_SAMPLE,
-    labels: new Map([...entityLabels, ...PLACEHOLDER_LABELS]),
+    labels: new Map([...entityLabels, ...placeholderLabels()]),
   };
 }
 
@@ -58,7 +61,7 @@ function exampleValues(draft: TrackDraft, sample: PreviewSample): Partial<Record
   const values: Partial<Record<Role, string>> = {
     holder: `[[${sample.holder}]]`,
     observer: `[[${sample.observer}]]`,
-    reason: 'example reason',
+    reason: t('settings:trackEditor.exampleReason'),
   };
   if (draft.kind === 'numeric') {
     const floor = readable(draft.min) ?? -Infinity;
@@ -142,11 +145,13 @@ export function previewLibrary(library: TrackLibrary, spec: TrackSpec): TrackLib
   return { ...library, custom: [...library.custom.filter((t) => t.id !== spec.id), spec] };
 }
 
-const EXAMPLE_PROMPTS: Partial<Record<Role, string>> = {
-  amount: 'Steps',
-  value: 'Value',
-  option: 'Option',
-};
+/** Roles whose blank gets a prompt example in the template help. */
+const EXAMPLE_PROMPT_ROLES = ['amount', 'value', 'option'] as const;
+type ExamplePromptRole = (typeof EXAMPLE_PROMPT_ROLES)[number];
+
+function hasExamplePrompt(role: Role): role is ExamplePromptRole {
+  return (EXAMPLE_PROMPT_ROLES as readonly Role[]).includes(role);
+}
 
 /** One line naming the blanks an action of this kind needs on this kind of track, with a prompt example. */
 export function templateHelp(kind: ActionKind, trackKind: TrackKind): string {
@@ -154,11 +159,16 @@ export function templateHelp(kind: ActionKind, trackKind: TrackKind): string {
   const blanks = roles.map((role) => `{${role}}`);
   const list =
     blanks.length > 1
-      ? `${blanks.slice(0, -1).join(', ')} and ${blanks[blanks.length - 1]}`
+      ? t('settings:trackEditor.blankList', {
+          rest: blanks.slice(0, -1).join(', '),
+          last: blanks[blanks.length - 1],
+        })
       : (blanks[0] ?? '');
-  const promptRole = roles.find((role) => EXAMPLE_PROMPTS[role] !== undefined);
-  const prompt = promptRole
-    ? `; add a prompt with {${promptRole}:${EXAMPLE_PROMPTS[promptRole]}}`
-    : '';
-  return `Use ${list}${prompt}`;
+  const promptRole = roles.find(hasExamplePrompt);
+  if (!promptRole) return t('settings:trackEditor.templateHelp', { blanks: list });
+  const example = t(`settings:trackEditor.examplePrompt.${promptRole}`);
+  return t('settings:trackEditor.templateHelpWithPrompt', {
+    blanks: list,
+    prompt: `{${promptRole}:${example}}`,
+  });
 }

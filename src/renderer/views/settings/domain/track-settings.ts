@@ -8,6 +8,8 @@ import type { EntityIndexEntry } from '../../../../shared/entity-index-entry';
 import { draftFromSpec, type TrackDraft } from './track-draft';
 import type { PreviewSample } from './track-preview';
 import type { TrackRow } from './track-list';
+import { t } from '../../../../shared/i18n';
+import type { ConfirmOptions } from '../../../shared/confirm-dialog/confirm-provider';
 
 /** The open track editor. */
 export interface EditorState {
@@ -16,57 +18,55 @@ export interface EditorState {
   version: number;
 }
 
-const KIND_LABELS: Record<TrackKind, string> = {
-  numeric: 'Numeric',
-  ordinal: 'Ordinal',
-  categorical: 'Tags',
-};
-
-export const TRACK_KIND_OPTIONS: { value: TrackKind; label: string }[] = (
-  Object.keys(KIND_LABELS) as TrackKind[]
-).map((value) => ({ value, label: KIND_LABELS[value] }));
+/** The track kinds in the order they are offered. */
+export const TRACK_KINDS: readonly TrackKind[] = ['numeric', 'ordinal', 'categorical'];
 
 export function kindLabel(kind: TrackKind): string {
-  return KIND_LABELS[kind];
+  return t(`settings:trackKinds.${kind}`);
 }
 
-/** "1 campaign" or "N campaigns". */
-export function campaignCountPhrase(count: number): string {
-  return count === 1 ? '1 campaign' : `${count} campaigns`;
+export function trackKindOptions(): { value: TrackKind; label: string }[] {
+  return TRACK_KINDS.map((value) => ({ value, label: kindLabel(value) }));
 }
 
-export const DISCARD_CHANGES = {
-  title: 'Discard unsaved changes?',
-  message: 'The track has changes that are not saved. Discarding them cannot be undone.',
-  confirmLabel: 'Discard',
-};
+export function discardChanges(): ConfirmOptions {
+  return {
+    title: t('settings:tracks.discardTitle'),
+    message: t('settings:tracks.discardMessage'),
+    confirmLabel: t('common:discard'),
+  };
+}
 
-export const DELETE_FAILED = { message: 'The track could not be deleted.' };
+export function deleteFailed() {
+  return { message: t('settings:tracks.deleteFailed') };
+}
 
 export function toggleFailed(enabled: boolean) {
-  return { message: `The track could not be turned ${enabled ? 'on' : 'off'}.` };
+  return {
+    message: enabled ? t('settings:tracks.turnOnFailed') : t('settings:tracks.turnOffFailed'),
+  };
 }
 
 /** The warning before saving a track other campaigns use. */
 export function saveWarningMessage(count: number): string {
-  return `Used by ${campaignCountPhrase(count)}. This changes the track in every campaign in this workspace.`;
+  return t('settings:tracks.saveWarning', { count });
 }
 
-export function deleteConfirmation(name: string, count: number) {
+export function deleteConfirmation(name: string, count: number): ConfirmOptions {
   return {
     danger: true,
-    title: `Delete “${name}”?`,
+    title: t('settings:tracks.deleteTitle', { name }),
     message:
-      count > 0
-        ? `In use by ${campaignCountPhrase(count)}. Its directives stay in your files and will show as errors.`
-        : 'No campaign uses this track.',
-    confirmLabel: 'Delete',
+      count > 0 ? t('settings:tracks.deleteInUse', { count }) : t('settings:tracks.deleteUnused'),
+    confirmLabel: t('common:delete'),
   };
 }
 
 /** The label of a row's edit button: a built-in (Relationship tags) only has its options to edit. */
 export function editActionLabel(row: TrackRow): string {
-  return row.builtIn ? `Edit options for ${row.name}` : `Edit ${row.name}`;
+  return row.builtIn
+    ? t('settings:tracks.editOptionsAriaLabel', { name: row.name })
+    : t('settings:tracks.editAriaLabel', { name: row.name });
 }
 
 /** The spec the editor opens for a track: the system spec of a built-in, else the custom one. */

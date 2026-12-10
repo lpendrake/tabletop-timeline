@@ -5,6 +5,7 @@ import { TextField } from '../../controls/text-field';
 import type { OrdinalDraft } from '../../domain/track-draft';
 import type { TrackDraftEditor } from '../../use-track-draft';
 import { LabelledField } from './labelled-field';
+import { useTranslation } from '../../../../i18n';
 
 interface Props {
   draft: OrdinalDraft;
@@ -12,25 +13,26 @@ interface Props {
 }
 
 export function RungEditor({ draft, editor }: Props) {
+  const { t } = useTranslation();
   const { shownErrors: errors } = editor;
   const locked = draft.builtIn;
   return (
-    <section className="track-editor__section" aria-label="Rungs">
-      <h4 className="track-editor__heading">Rungs</h4>
+    <section className="track-editor__section" aria-label={t('settings:trackEditor.rungs')}>
+      <h4 className="track-editor__heading">{t('settings:trackEditor.rungs')}</h4>
       <ReorderableList<RungSpec>
         items={draft.rungs}
         getKey={(rung) => rung.key}
-        itemLabel={(rung) => rung.label || 'rung'}
+        itemLabel={(rung) => rung.label || t('settings:trackEditor.rungFallback')}
         reorderable={!locked}
         onMove={locked ? undefined : editor.moveRung}
         onRemove={locked ? undefined : (index) => editor.removeRung(draft.rungs[index].key)}
         onAdd={locked ? undefined : editor.addRung}
-        addLabel="Add rung"
+        addLabel={t('settings:trackEditor.addRung')}
         renderItem={(rung, index) => (
           <LabelledField
             scope={draft.id}
             path={`rung:${rung.key}`}
-            label={`Rung ${index + 1} name`}
+            label={t('settings:trackEditor.rungName', { number: index + 1 })}
             hideLabel
             error={errors.get(`rung:${rung.key}`)}
           >
@@ -48,14 +50,11 @@ export function RungEditor({ draft, editor }: Props) {
         )}
       />
       {errors.has('rungs') && <p className="track-editor__error">{errors.get('rungs')}</p>}
-      <p className="track-editor__help">
-        Reordering rungs changes where existing shifts land: a shift still moves the same number of
-        steps.
-      </p>
+      <p className="track-editor__help">{t('settings:trackEditor.rungsHelp')}</p>
       <LabelledField
         scope={draft.id}
         path="initial"
-        label="Starts at"
+        label={t('settings:trackEditor.startsAt')}
         error={errors.get('initial')}
       >
         {(binding) => (

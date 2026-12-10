@@ -5,6 +5,7 @@ import { Toggle } from '../../controls/toggle';
 import { isOptionLocked, type CategoricalDraft } from '../../domain/track-draft';
 import type { TrackDraftEditor } from '../../use-track-draft';
 import { LabelledField } from './labelled-field';
+import { useTranslation } from '../../../../i18n';
 
 interface Props {
   draft: CategoricalDraft;
@@ -12,25 +13,26 @@ interface Props {
 }
 
 export function OptionEditor({ draft, editor }: Props) {
+  const { t } = useTranslation();
   const { shownErrors: errors } = editor;
   return (
-    <section className="track-editor__section" aria-label="Options">
-      <h4 className="track-editor__heading">Options</h4>
+    <section className="track-editor__section" aria-label={t('settings:trackEditor.options')}>
+      <h4 className="track-editor__heading">{t('settings:trackEditor.options')}</h4>
       <ReorderableList<OptionSpec>
         items={draft.options}
         getKey={(option) => option.key}
-        itemLabel={(option) => option.label || 'option'}
+        itemLabel={(option) => option.label || t('settings:trackEditor.optionFallback')}
         reorderable={false}
         onRemove={(index) => editor.removeOption(draft.options[index].key)}
         canRemove={(option) => !isOptionLocked(draft, option.key)}
         onAdd={editor.addOption}
-        addLabel="Add option"
+        addLabel={t('settings:trackEditor.addOption')}
         renderItem={(option, index) => (
           <div className="track-editor__row">
             <LabelledField
               scope={draft.id}
               path={`option:${option.key}`}
-              label={`Option ${index + 1} label`}
+              label={t('settings:trackEditor.optionLabel', { number: index + 1 })}
               hideLabel
               error={errors.get(`option:${option.key}`)}
             >
@@ -48,7 +50,7 @@ export function OptionEditor({ draft, editor }: Props) {
             <LabelledField
               scope={draft.id}
               path={`option:${option.key}:mutual`}
-              label={`Option ${index + 1} mutual`}
+              label={t('settings:trackEditor.optionMutual', { number: index + 1 })}
               hideLabel
               error={undefined}
             >
@@ -60,7 +62,7 @@ export function OptionEditor({ draft, editor }: Props) {
                     onChange={() => editor.toggleOptionMutual(option.key)}
                     disabled={isOptionLocked(draft, option.key)}
                   />
-                  Mutual
+                  {t('settings:trackEditor.mutual')}
                 </span>
               )}
             </LabelledField>
