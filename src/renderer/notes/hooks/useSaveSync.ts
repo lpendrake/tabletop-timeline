@@ -8,6 +8,8 @@ import {
 } from 'react';
 import { notesData } from '../data';
 import { joinFrontmatter } from '../../../shared/frontmatter';
+import { t } from '../../../shared/i18n';
+import { formatSavedAt } from '../saved-at';
 import type { FileState, NoteEntry } from '../types.ts';
 
 export type SaveStatus = 'dirty' | 'saving' | 'saved' | 'clean';
@@ -64,7 +66,7 @@ export function useSaveSync(deps: UseSaveSyncDeps): UseSaveSyncResult {
 
         setOpenFiles((prev) => ({ ...prev, [key]: { ...prev[key], dirty: false } }));
         setSavingState((prev) => ({ ...prev, [key]: 'saved' }));
-        setSavedAt((prev) => ({ ...prev, [key]: new Date().toLocaleTimeString() }));
+        setSavedAt((prev) => ({ ...prev, [key]: formatSavedAt(new Date()) }));
         setTimeout(() => {
           setSavingState((prev) => (prev[key] === 'saved' ? { ...prev, [key]: 'clean' } : prev));
         }, 1100);
@@ -79,7 +81,7 @@ export function useSaveSync(deps: UseSaveSyncDeps): UseSaveSyncResult {
         });
       } catch (err) {
         console.error('Save failed', err);
-        pushToast(`Failed to save ${key}`);
+        pushToast(t('notes:toasts.saveFailed', { key }));
         setSavingState((prev) => ({ ...prev, [key]: 'dirty' }));
       }
     },

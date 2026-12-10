@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Campaign, EntityIndexEntry } from '../../types/global';
+import { t } from '../../shared/i18n';
 
 export function useCampaigns() {
   const [rootDir, setRootDir] = useState<string | null>(null);
@@ -51,7 +52,7 @@ export function useCampaigns() {
   };
 
   const handleCreateCampaign = async (name: string, description: string) => {
-    if (!rootDir) return { success: false, error: 'No root directory set' };
+    if (!rootDir) return { success: false, error: t('campaigns:errors.noRootDir') };
     const result = await window.fsApi.createCampaign(rootDir, name, description);
     if (result.success) {
       const list = await window.fsApi.scanCampaigns(rootDir);

@@ -8,9 +8,16 @@
  */
 import type { EntityIndexEntry } from '../../../types/global';
 import type { PickerOption } from '../../shared/searchable-picker';
-import { effectiveLinkLabel, UNKNOWN_ENTITY_LABEL } from '../../../shared/entity-labels';
+import { effectiveLinkLabel } from '../../../shared/entity-labels';
+import { t } from '../../../shared/i18n';
 
-export { UNKNOWN_ENTITY_LABEL };
+/**
+ * Neutral fallback shown in place of a raw entity id when no label is
+ * available for it (missing from a label map and not in the entity index).
+ */
+export function unknownEntityLabel(): string {
+  return t('relationships:entity.unknown');
+}
 
 /** Notes (not events or assets) from the entity index, as searchable-picker options. */
 export function notesToPickerOptions(entityIndex: readonly EntityIndexEntry[]): PickerOption[] {
@@ -30,5 +37,5 @@ export function resolveEntityLabel(
   const entry = entityIndex.find((e) => e.id === id);
   if (entry) return effectiveLinkLabel(entry);
 
-  return UNKNOWN_ENTITY_LABEL;
+  return unknownEntityLabel();
 }

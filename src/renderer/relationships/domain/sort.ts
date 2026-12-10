@@ -8,6 +8,7 @@ import type { Ledger, RelationshipDelta } from '../../../shared/relationships/mo
 import type { TrackKind } from '../../../shared/relationships/spec';
 import { compareDeltas } from '../../../shared/relationships/current-value';
 import type { NumericColumn } from './numeric-columns';
+import { t } from '../../../shared/i18n';
 
 export type SortMode = 'mine' | 'recent' | 'alpha';
 
@@ -59,19 +60,17 @@ export function columnSortOf(sort: RowSort, column: SortColumn): SortDir | null 
 /** The accessible name of a column title button: the title, plus the sort direction when it is the sorted column. */
 export function columnTitleLabel(title: string, dir: SortDir | null): string {
   if (dir === null) return title;
-  return `${title}, sorted ${dir === 'asc' ? 'ascending' : 'descending'}`;
+  return t(
+    dir === 'asc'
+      ? 'relationships:columns.sortedAscending'
+      : 'relationships:columns.sortedDescending',
+    { title },
+  );
 }
 
 /** Display label: My order / Recently changed / A–Z. */
 export function sortLabel(mode: SortMode): string {
-  switch (mode) {
-    case 'mine':
-      return 'My order';
-    case 'recent':
-      return 'Recently changed';
-    case 'alpha':
-      return 'A–Z';
-  }
+  return t(`relationships:toolbar.sort.${mode}`);
 }
 
 /** The latest applied delta (`at <= now`; undated count as before all dated) and its `at`, or null when none applied. */

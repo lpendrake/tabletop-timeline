@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { parseMatter, stringifyMatter } from '../shared/matter.js';
 import { generateShortId } from '../shared/ids.js';
+import { t } from '../shared/i18n/index.js';
 import { isExternalUrl } from '../shared/external-url.js';
 import { buildEntityIndex } from './entity-index.js';
 import { registerTimelineIpcHandlers } from './timelineIpcHandlers.js';
@@ -155,7 +156,7 @@ export function registerIpcHandlers() {
         const campaignPath = path.join(rootDir, folderName);
 
         if (fs.existsSync(campaignPath)) {
-          return { success: false, error: 'A campaign with this name already exists' };
+          return { success: false, error: t('main:campaign.alreadyExists') };
         }
 
         // Create directory structure
@@ -198,7 +199,7 @@ ${description}
         console.error('Failed to create campaign:', error);
         return {
           success: false,
-          error: error instanceof Error ? error.message : 'An unknown error occurred',
+          error: error instanceof Error ? error.message : t('main:campaign.unknownError'),
         };
       }
     },

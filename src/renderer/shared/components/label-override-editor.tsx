@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { EntityIndexEntry } from '../../../types/global';
 import { entityIndex } from '../entity-index';
+import { useTranslation } from '../../i18n';
 import { LabelEditorDialog } from './label-editor-dialog';
 
 interface Props {
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export function LabelOverrideEditor({ entityId, target, onClose }: Props) {
+  const { t } = useTranslation();
   const [entry, setEntry] = useState<EntityIndexEntry | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -51,7 +53,7 @@ export function LabelOverrideEditor({ entityId, target, onClose }: Props) {
 
   if (!loaded) return null;
 
-  const title = target === 'tagLabel' ? 'Edit Tag Label' : 'Edit Link Label';
+  const title = target === 'tagLabel' ? t('common:editTagLabel') : t('common:editLinkLabel');
   const seededValue =
     (target === 'tagLabel' ? entry?.tagLabelOverride : entry?.linkLabelOverride) ?? '';
   const placeholder = entry?.title ?? '';

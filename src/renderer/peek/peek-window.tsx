@@ -14,6 +14,7 @@ import { createPortal } from 'react-dom';
 import type { Extension } from '@codemirror/state';
 import { MarkdownPreview } from '../shared/markdown-editor/markdown-preview';
 import { parseMd } from './parse-md';
+import { useTranslation } from '../i18n';
 
 export interface PeekWindowProps {
   path: string;
@@ -93,6 +94,7 @@ export const PeekWindow = forwardRef<PeekWindowHandle, PeekWindowProps>(function
   },
   ref,
 ) {
+  const { t } = useTranslation();
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
   const loadedTitle = loadState.status === 'loaded' ? loadState.title : null;
   // Memoised: a new value would reconfigure the preview.
@@ -247,14 +249,16 @@ export const PeekWindow = forwardRef<PeekWindowHandle, PeekWindowProps>(function
         ) : (
           <span className="peek-path">{path}</span>
         )}
-        <button className="peek-close" aria-label="Close" onClick={handleClose}>
+        <button className="peek-close" aria-label={t('common:close')} onClick={handleClose}>
           ×
         </button>
       </div>
       <div className="peek-body">
-        {loadState.status === 'loading' && <span className="peek-loading">Loading…</span>}
+        {loadState.status === 'loading' && (
+          <span className="peek-loading">{t('common:loading')}</span>
+        )}
         {loadState.status === 'error' && (
-          <span className="peek-error">Error: {loadState.message}</span>
+          <span className="peek-error">{t('notes:peek.error', { detail: loadState.message })}</span>
         )}
         {loadState.status === 'loaded' && (
           <MarkdownPreview

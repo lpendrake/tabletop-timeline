@@ -39,7 +39,7 @@ describe('lightfinder', () => {
 
   it('has "Default (weekday)" as the first event color preset sentinel', () => {
     expect(lightfinder.timeline.eventColorPresets[0]).toEqual({
-      label: 'Default (weekday)',
+      id: 'default',
       value: '',
     });
   });

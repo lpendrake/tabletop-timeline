@@ -5,6 +5,7 @@ import { HolderPicker } from './holder-picker';
 import { SearchBox } from './search-box';
 import { SegmentedControl } from './segmented-control';
 import './toolbar.css';
+import { useTranslation } from '../../i18n';
 
 export type ToolbarProps = Pick<
   RelationshipsViewState,
@@ -26,6 +27,7 @@ export type ToolbarProps = Pick<
 
 /** Holder picker, search and sort on one row, then any extra controls. */
 export function Toolbar(props: ToolbarProps) {
+  const { t } = useTranslation();
   return (
     <div className="rel-toolbar">
       <HolderPicker
@@ -41,7 +43,7 @@ export function Toolbar(props: ToolbarProps) {
         onToggleScope={props.toggleScope}
       />
       <SegmentedControl
-        label="Sort"
+        label={t('relationships:toolbar.sortLabel')}
         options={props.sortModes.map((m) => ({ value: m.mode, label: m.label }))}
         active={isColumnSort(props.sortMode) ? null : props.sortMode}
         onChange={props.setSortMode}

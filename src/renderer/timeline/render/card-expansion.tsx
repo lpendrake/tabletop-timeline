@@ -1,4 +1,5 @@
 import { useRef, useCallback, useMemo, type CSSProperties, type ReactElement } from 'react';
+import { useTranslation } from '../../i18n';
 import { MarkdownPreview } from '../../shared/markdown-editor';
 import { relationshipPreviewExtensions } from '../../relationships/editor/extensions';
 import type { TrackLibrary } from '../../../shared/relationships';
@@ -42,6 +43,7 @@ export function CardExpansion({
   relationshipLibrary,
   title,
 }: CardExpansionProps): ReactElement {
+  const { t } = useTranslation();
   // Ref to the expansion container element (owns the height we resize)
   const expRef = useRef<HTMLDivElement>(null);
 
@@ -150,11 +152,11 @@ export function CardExpansion({
         />
       ) : status === 'error' ? (
         <div className="exp-body">
-          <span className="exp-error">Failed to load event.</span>
+          <span className="exp-error">{t('timeline:card.loadFailed')}</span>
         </div>
       ) : (
         <div className="exp-body">
-          <span className="exp-loading">Loading…</span>
+          <span className="exp-loading">{t('common:loading')}</span>
         </div>
       )}
       {dirs.map((dir) => (

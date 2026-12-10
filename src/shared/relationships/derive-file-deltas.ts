@@ -15,6 +15,7 @@ import { deletedTrackNameIn, resolveTrack } from './registry.js';
 import { interpretDirective, noteIdOf, parseDirectives, roleValue } from './directives/index.js';
 import type { ParsedDirective } from './directives/index.js';
 import type { InvalidDirectiveEntry } from './ipc-types.js';
+import { t } from '../i18n/index.js';
 
 const KEY_SEP = '::';
 
@@ -122,7 +123,7 @@ export function deltasForFile(file: FileToInterpret, ctx: DeriveFileDeltasContex
         trackId: d.trackId,
         from: d.from,
         to: d.to,
-        messages: ['Event has no date'],
+        messages: [t('relationships:directive.eventHasNoDate')],
       });
       continue;
     }

@@ -5,6 +5,7 @@ import type { EditorMode } from './domain';
 import { emptyBuffer, bufferToFrontmatter, deriveFilename } from './domain';
 import { buildNewEventContent, duplicateEventMessage } from './domain/new-event-content';
 import { createEventChecked } from './create-event-checked';
+import { t } from '../../../shared/i18n';
 import { useConfirm } from '../../shared/confirm-dialog/confirm-provider';
 
 export type { EditorMode };
@@ -79,9 +80,9 @@ export function useEventEditor(
     async (item: EventListItem) => {
       const displayName = item.title || item.filename;
       const ok = await confirm({
-        title: 'Move event to trash',
-        message: `Move "${displayName}" to trash?\n\nRecoverable via Settings → Trash.`,
-        confirmLabel: 'Move to Trash',
+        title: t('events:editor.moveToTrashTitle'),
+        message: t('events:editor.moveToTrashMessage', { name: displayName }),
+        confirmLabel: t('events:editor.moveToTrash'),
         danger: true,
       });
       if (!ok) return;

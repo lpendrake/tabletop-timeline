@@ -17,6 +17,7 @@ import {
   type RelationshipDefaults,
   type TrackLibrary,
 } from '../../../shared/relationships';
+import { t } from '../../../shared/i18n';
 
 export interface BuildRelationshipMenuItemsOptions {
   library: TrackLibrary;
@@ -65,7 +66,7 @@ export function buildRelationshipMenuItems(
   return [
     {
       kind: 'submenu',
-      label: 'Relationships',
+      label: t('relationships:editor.menu'),
       items: trackItems,
     },
   ];

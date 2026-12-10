@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
+import { useTranslation } from '../../i18n';
 import './confirm-dialog.css';
 
 export interface ConfirmDialogProps {
@@ -16,14 +17,15 @@ export interface ConfirmDialogProps {
 export function ConfirmDialog({
   title,
   message,
-  confirmLabel = 'OK',
-  cancelLabel = 'Cancel',
-  okLabel = 'OK',
+  confirmLabel,
+  cancelLabel,
+  okLabel,
   danger = false,
   mode,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const { t } = useTranslation();
   const titleId = useId();
   const primaryBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -78,11 +80,11 @@ export function ConfirmDialog({
         <div className="confirm-dialog-buttons">
           {mode === 'confirm' && (
             <button type="button" className="confirm-dialog-btn" onClick={onCancel}>
-              {cancelLabel}
+              {cancelLabel ?? t('common:cancel')}
             </button>
           )}
           <button ref={primaryBtnRef} type="button" className={confirmBtnClass} onClick={onConfirm}>
-            {mode === 'alert' ? okLabel : confirmLabel}
+            {(mode === 'alert' ? okLabel : confirmLabel) ?? t('common:ok')}
           </button>
         </div>
       </div>

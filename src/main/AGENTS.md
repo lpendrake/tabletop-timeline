@@ -34,6 +34,8 @@ set before `app` is ready.
   builds would ask for the keychain password after every update. If the app ever uses
   `safeStorage` or cookies, remove this switch and sign the builds instead.
 
+The UI language is stored in `config.json` under `language`; `readLanguage()` is applied first in `whenReady`.
+
 ## Entity Index
 
 The entity index is an in-memory (on the renderer side) + on-disk (in frontmatter) registry of
@@ -44,13 +46,13 @@ wiki links and inline tags without reading individual files.
 
 ```ts
 interface EntityIndexEntry {
-  id: string;               // stable UUID from frontmatter
-  path: string;             // campaign-relative forward-slash path, e.g. "notes/npcs/elara.md"
-  title: string;            // frontmatter title (falls back to filename stem)
+  id: string; // stable UUID from frontmatter
+  path: string; // campaign-relative forward-slash path, e.g. "notes/npcs/elara.md"
+  title: string; // frontmatter title (falls back to filename stem)
   type: 'note' | 'event' | 'asset';
-  tagLabelOverride?: string;   // overrides title when entity appears as a tag
-  linkLabelOverride?: string;  // overrides title when entity appears as a wiki link
-  tags?: string[];             // frontmatter tags; absent when none defined
+  tagLabelOverride?: string; // overrides title when entity appears as a tag
+  linkLabelOverride?: string; // overrides title when entity appears as a wiki link
+  tags?: string[]; // frontmatter tags; absent when none defined
 }
 ```
 
@@ -66,6 +68,8 @@ stable `id` and `title` if the frontmatter is missing them, writing the file bac
 A `.md` file that cannot be parsed (malformed YAML, or a header language other than YAML/JSON) is
 skipped and logged; pass `skipped` as the fourth argument to collect them, and the "Building entity
 index" task lists them in the "Campaign loaded" summary via `summarizeSkipped`.
+Load-task names and summaries (`summarizeSkipped`, `summarizeList`) are translated with the shared `t`
+(`main:loading.*`).
 
 This full build runs once at campaign open. The result is handed to the renderer via
 `openCampaign`'s return value (`{ success: true; entityIndex: EntityIndexEntry[] }`).
@@ -104,10 +108,10 @@ back, and returns. The file watcher then picks up the write and emits `entity:in
 **Reading an override** uses helpers in `src/shared/entity-labels.ts`:
 
 ```ts
-effectiveTagLabel(entry)   // entry.tagLabelOverride ?? entry.title
-effectiveLinkLabel(entry)  // entry.linkLabelOverride ?? entry.title
-buildEntityLabelMap(index) // Map<id, effectiveLinkLabel>  (used by wiki-link renderer)
-buildEntityTagLabelMap(index) // Map<id, effectiveTagLabel>  (used by tag chips)
+effectiveTagLabel(entry); // entry.tagLabelOverride ?? entry.title
+effectiveLinkLabel(entry); // entry.linkLabelOverride ?? entry.title
+buildEntityLabelMap(index); // Map<id, effectiveLinkLabel>  (used by wiki-link renderer)
+buildEntityTagLabelMap(index); // Map<id, effectiveTagLabel>  (used by tag chips)
 ```
 
 Never access `tagLabelOverride` / `linkLabelOverride` directly — always go through these helpers.
@@ -132,6 +136,7 @@ relationships:saveTrack / deleteTrack / addOption (IPC)
 ```
 
 Renderer side (`src/renderer/app.tsx`):
+
 - `entityIndexRef` (stable ref) holds the live array.
 - `entityLabelMap` / `entityTagLabelMap` (state) drive React re-renders.
 - `onEntityDelta` listener calls `applyEntityDelta` and rebuilds both maps.
@@ -140,11 +145,13 @@ Renderer side (`src/renderer/app.tsx`):
 
 `src/preload/index.cts` exposes these methods on `window.fsApi`:
 
-| Method | IPC channel |
-|---|---|
-| `getEntityIndex()` | `entity:getAll` |
-| `updateEntityLabelOverride(id, target, value)` | `entity:updateLabelOverride` |
-| `onEntityDelta(callback)` | `entity:indexDelta` (event, returns unsubscribe) |
+| Method                                         | IPC channel                                      |
+| ---------------------------------------------- | ------------------------------------------------ |
+| `getEntityIndex()`                             | `entity:getAll`                                  |
+| `updateEntityLabelOverride(id, target, value)` | `entity:updateLabelOverride`                     |
+| `onEntityDelta(callback)`                      | `entity:indexDelta` (event, returns unsubscribe) |
+| `getLanguage()`                                | `settings:getLanguage`                           |
+| `setLanguage(lng)`                             | `settings:setLanguage`                           |
 
 The renderer-side port is `src/renderer/shared/entity-index.ts` — use it instead of calling
 `window.fsApi` directly from renderer code.

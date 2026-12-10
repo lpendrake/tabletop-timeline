@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useTranslation } from '../../i18n';
 import { useContextMenuBehavior } from './use-context-menu-behavior';
 import { computeSubmenuPosition } from './submenu-position';
 import type { SubmenuSide } from './submenu-position';
@@ -73,6 +74,7 @@ export function ContextMenu({
   maxVisibleRows,
   anchor,
 }: ContextMenuProps) {
+  const { t } = useTranslation();
   const [state, setState] = useState<MenuKeyState>(() =>
     initialMenuKeyStateFor(items, searchOnOpen),
   );
@@ -251,7 +253,7 @@ export function ContextMenu({
                 ? 'context-menu-search-input context-menu-search-input--always-active'
                 : 'context-menu-search-input'
             }
-            aria-label="Search menu"
+            aria-label={t('ui:contextMenu.searchMenu')}
             value={query}
             onChange={(e) => handleQueryChange(e.target.value)}
           />
@@ -262,7 +264,7 @@ export function ContextMenu({
                 : 'context-menu-search-echo'
             }
           >
-            {hasNoMatches ? 'No matches' : (currentTargetLabels?.join(' › ') ?? '')}
+            {hasNoMatches ? t('common:noMatches') : (currentTargetLabels?.join(' › ') ?? '')}
           </span>
         </div>
       )}

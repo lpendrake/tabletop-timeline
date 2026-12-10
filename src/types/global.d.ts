@@ -1,5 +1,6 @@
 export {};
 
+import type { Locale } from '../shared/i18n';
 import type {
   CreateEventResult,
   EventFrontmatter,
@@ -39,6 +40,8 @@ declare global {
     fsApi: {
       getRootDir: () => Promise<string | null>;
       setRootDir: (path: string) => Promise<void>;
+      getLanguage: () => Promise<Locale>;
+      setLanguage: (lng: Locale) => Promise<void>;
       scanCampaigns: (rootDir: string) => Promise<Campaign[]>;
       createCampaign: (
         rootDir: string,

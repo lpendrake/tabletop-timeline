@@ -13,7 +13,8 @@ import type { ContextMenuItem } from '../../../context-menu/types';
 
 const showContextMenuMock = vi.fn();
 
-vi.mock('../../../context-menu', () => ({
+vi.mock('../../../context-menu', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../context-menu')>()),
   showContextMenu: (...args: unknown[]) => showContextMenuMock(...args),
 }));
 

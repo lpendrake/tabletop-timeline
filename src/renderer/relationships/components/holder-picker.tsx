@@ -3,6 +3,7 @@ import { SearchablePicker } from '../../shared/searchable-picker';
 import { holderDisplayName, holderPickerOptions } from '../domain/holders';
 import type { HolderPickerModel } from '../domain/view-state';
 import './toolbar.css';
+import { useTranslation } from '../../i18n';
 
 export interface HolderPickerProps {
   picker: HolderPickerModel;
@@ -12,6 +13,7 @@ export interface HolderPickerProps {
 
 /** Button showing the current holder, opening a searchable Pinned/All dropdown beneath it. */
 export function HolderPicker({ picker, labelFor, onSelect }: HolderPickerProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -63,12 +65,12 @@ export function HolderPicker({ picker, labelFor, onSelect }: HolderPickerProps) 
           <SearchablePicker
             options={options}
             pinned={pinned}
-            pinnedLabel="Pinned"
-            allLabel="All"
             highlightMatches
             value={picker.selectedId}
-            placeholder={`Search ${picker.holders.length} entities…`}
-            ariaLabel={`Search ${picker.label.toLowerCase()}s`}
+            placeholder={t('relationships:holderPicker.placeholder', {
+              count: picker.holders.length,
+            })}
+            ariaLabel={picker.searchLabel}
             autoFocus
             onPick={(option) => {
               onSelect(option.id);

@@ -120,7 +120,7 @@ export {
   readableParts,
   knownValueLabel,
   promptFor,
-  NOTE_DEFAULT_REASON,
+  noteDefaultReason,
   validateRoleValue,
   validateTrackValue,
   STRICT_DECIMAL_RE,

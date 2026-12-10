@@ -36,6 +36,7 @@ vi.mock('../entity-index-handlers.js', () => ({
 import { registerIpcHandlers } from '../ipcHandlers.js';
 import { LATEST_VERSION } from '../migration/registry.js';
 import { getCampaignVersion } from '../migration/campaign-version.js';
+import { installPseudoLocale } from '../../shared/i18n/__tests__/pseudo-locale.js';
 import { getRelationshipDefaults } from '../settings/relationship-settings.js';
 
 const tmpDirs: string[] = [];
@@ -51,7 +52,11 @@ beforeEach(() => {
   registerIpcHandlers();
 });
 
-afterEach(() => {
+let restoreLanguage: (() => Promise<void>) | undefined;
+
+afterEach(async () => {
+  await restoreLanguage?.();
+  restoreLanguage = undefined;
   vi.restoreAllMocks();
   for (const dir of tmpDirs) {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -236,5 +241,57 @@ describe('shell:openExternal IPC handler', () => {
 
     expect(await open({}, 'https://example.com')).toBe(true);
     expect(shell.openExternal).toHaveBeenCalledWith('https://example.com');
+  });
+});
+
+describe('text translated or kept English in the main process', () => {
+  it('Creating a campaign that already exists reports a translated error', async () => {
+    const rootDir = makeTmpDir();
+    const create = handlers.get('campaign:create')!;
+    await create({}, rootDir, 'My Campaign', '');
+    restoreLanguage = await installPseudoLocale();
+
+    const result = (await create({}, rootDir, 'My Campaign', '')) as {
+      success: boolean;
+      error?: string;
+    };
+
+    expect(result).toEqual({
+      success: false,
+      error: '⟦A campaign with this name already exists⟧',
+    });
+  });
+
+  it('New campaign files and default folders are written in English in any language', async () => {
+    const rootDir = makeTmpDir();
+    restoreLanguage = await installPseudoLocale();
+
+    const created = (await handlers.get('campaign:create')!(
+      {},
+      rootDir,
+      'My Campaign',
+      'About',
+    )) as {
+      path: string;
+    };
+    const notesDir = path.join(created.path, 'notes');
+    await handlers.get('notes:ensureDirs')!({}, notesDir);
+
+    const party = fs.readFileSync(path.join(notesDir, 'party', 'the-party.md'), 'utf-8');
+    expect(party).toContain('# The Party');
+    expect(party).toContain('- Member 4');
+    const campaignMd = fs.readFileSync(path.join(created.path, 'campaign.md'), 'utf-8');
+    const template = fs.readFileSync(path.join(created.path, 'templates', 'event.md'), 'utf-8');
+    for (const content of [party, campaignMd, template]) {
+      expect(content).not.toContain('⟦');
+    }
+    expect(fs.readdirSync(notesDir).sort()).toEqual([
+      'factions',
+      'locations',
+      'npcs',
+      'party',
+      'player characters',
+      'plots',
+    ]);
   });
 });

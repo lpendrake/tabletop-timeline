@@ -24,11 +24,13 @@
  */
 import { Prec, type Extension } from '@codemirror/state';
 import { EditorView, keymap, type Command } from '@codemirror/view';
+import { t } from '../../../../shared/i18n';
 import {
   showContextMenu,
   type ContextMenuItem,
   type ContextMenuCloseReason,
   type ShowContextMenuOptions,
+  splitKeywords,
 } from '../../context-menu';
 import '../../context-menu/context-menu.css';
 import { copyToClipboard, readFromClipboard } from '../../clipboard';
@@ -134,65 +136,69 @@ export function buildEditorMenuItems(
   items.push(
     {
       kind: 'submenu',
-      label: 'Formatting',
+      label: t('editor:contextMenu.formatting'),
       items: [
         {
           kind: 'submenu',
-          label: 'Heading',
+          label: t('editor:contextMenu.heading'),
           items: [
             {
               kind: 'action',
-              label: 'Heading 1',
-              keywords: ['h1', 'title'],
+              label: t('editor:contextMenu.heading1'),
+              keywords: splitKeywords(t('editor:contextMenu.keywords.heading1')),
               onSelect: () => runFormat(view, toggleHeadingLevel1Command),
             },
             {
               kind: 'action',
-              label: 'Heading 2',
-              keywords: ['h2'],
+              label: t('editor:contextMenu.heading2'),
+              keywords: splitKeywords(t('editor:contextMenu.keywords.heading2')),
               onSelect: () => runFormat(view, toggleHeadingLevel2Command),
             },
             {
               kind: 'action',
-              label: 'Heading 3',
-              keywords: ['h3'],
+              label: t('editor:contextMenu.heading3'),
+              keywords: splitKeywords(t('editor:contextMenu.keywords.heading3')),
               onSelect: () => runFormat(view, toggleHeadingLevel3Command),
             },
           ],
         },
         {
           kind: 'action',
-          label: 'Bold',
-          keywords: ['strong'],
+          label: t('editor:contextMenu.bold'),
+          keywords: splitKeywords(t('editor:contextMenu.keywords.bold')),
           onSelect: () => runFormat(view, boldCommand),
         },
-        { kind: 'action', label: 'Italic', onSelect: () => runFormat(view, italicCommand) },
         {
           kind: 'action',
-          label: 'Code',
-          keywords: ['inline code'],
+          label: t('editor:contextMenu.italic'),
+          onSelect: () => runFormat(view, italicCommand),
+        },
+        {
+          kind: 'action',
+          label: t('editor:contextMenu.code'),
+          keywords: splitKeywords(t('editor:contextMenu.keywords.code')),
           onSelect: () => runFormat(view, codeCommand),
         },
         {
           kind: 'action',
-          label: 'Strikethrough',
+          label: t('editor:contextMenu.strikethrough'),
           onSelect: () => runFormat(view, strikeCommand),
         },
         {
           kind: 'action',
-          label: 'Bullet list',
-          keywords: ['ul'],
+          label: t('editor:contextMenu.bulletList'),
+          keywords: splitKeywords(t('editor:contextMenu.keywords.bulletList')),
           onSelect: () => runFormat(view, bulletListCommand),
         },
         {
           kind: 'action',
-          label: 'Numbered list',
-          keywords: ['ol'],
+          label: t('editor:contextMenu.numberedList'),
+          keywords: splitKeywords(t('editor:contextMenu.keywords.numberedList')),
           onSelect: () => runFormat(view, orderedListCommand),
         },
         {
           kind: 'action',
-          label: 'Blockquote',
+          label: t('editor:contextMenu.blockquote'),
           onSelect: () => runFormat(view, blockquoteCommand),
         },
       ],
@@ -200,14 +206,14 @@ export function buildEditorMenuItems(
     { kind: 'separator' },
     {
       kind: 'action',
-      label: 'Copy',
+      label: t('editor:contextMenu.copy'),
       onSelect: () => {
         void copyToClipboard(resolveCopyTarget(docText, from, to));
       },
     },
     {
       kind: 'action',
-      label: 'Paste',
+      label: t('editor:contextMenu.paste'),
       onSelect: () => {
         readFromClipboard()
           .then((clipboardText) => {
@@ -224,7 +230,7 @@ export function buildEditorMenuItems(
     },
     {
       kind: 'action',
-      label: 'Delete',
+      label: t('common:delete'),
       disabled: !hasSelection,
       onSelect: () => {
         view.dispatch({

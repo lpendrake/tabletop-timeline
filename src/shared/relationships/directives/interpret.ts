@@ -10,6 +10,7 @@ import { requiredRoles } from '../templates.js';
 import { ResolvedAction, ResolvedTrack } from '../resolve.js';
 import { ParsedDirective, missingRoles, noteIdOf, noteRoleValue, roleValue } from './parse.js';
 import { validateRoleValue, validateTrackValue } from './validate-value.js';
+import { t } from '../../i18n/index.js';
 
 export type DirectiveProblemCode =
   | 'unknown-track'
@@ -90,14 +91,18 @@ function checkNoteRole(
   const value = roleValue(d, role) ?? '';
   const noteId = noteIdOf(value);
   if (noteId === null) {
-    problems.push({ role, code: 'unknown-note', message: `Unknown note ${value}` });
+    problems.push({
+      role,
+      code: 'unknown-note',
+      message: t('relationships:directive.unknownNote', { note: value }),
+    });
     return null;
   }
   if (ctx.isKnownNote && !ctx.isKnownNote(noteId)) {
     problems.push({
       role,
       code: 'unknown-note',
-      message: `Unknown note ${noteRoleValue(noteId)}`,
+      message: t('relationships:directive.unknownNote', { note: noteRoleValue(noteId) }),
     });
     return null;
   }
@@ -118,7 +123,10 @@ export function interpretDirective(
         problems: [
           {
             code: 'deleted-track',
-            message: `Relationship track ${deletedName} (${d.trackId}) was deleted`,
+            message: t('relationships:directive.trackDeleted', {
+              track: deletedName,
+              trackId: d.trackId,
+            }),
           },
         ],
       };
@@ -126,7 +134,12 @@ export function interpretDirective(
     return {
       status: 'invalid',
       directive: d,
-      problems: [{ code: 'unknown-track', message: `Relationship track ${d.trackId} not found` }],
+      problems: [
+        {
+          code: 'unknown-track',
+          message: t('relationships:directive.trackNotFound', { trackId: d.trackId }),
+        },
+      ],
     };
   }
 
@@ -138,7 +151,10 @@ export function interpretDirective(
       problems: [
         {
           code: 'unknown-action',
-          message: `Unknown action "${d.actionKey}" for track ${track.name}`,
+          message: t('relationships:directive.unknownAction', {
+            action: d.actionKey,
+            track: track.name,
+          }),
         },
       ],
     };
@@ -152,7 +168,7 @@ export function interpretDirective(
       problems: [
         {
           code: 'not-allowed-in-note',
-          message: "Notes have no order, so this can't be used here. Use an event.",
+          message: t('relationships:directive.notAllowedInNote'),
         },
       ],
     };
@@ -205,7 +221,7 @@ export function interpretDirective(
       problems.push({
         role: 'option',
         code: 'unknown-option',
-        message: `Unknown option "${raw}" for ${track.name}`,
+        message: t('relationships:directive.unknownOption', { option: raw, track: track.name }),
       });
     } else {
       op = { op: action.kind, key: raw };

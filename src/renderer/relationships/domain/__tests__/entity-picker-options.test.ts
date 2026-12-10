@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   notesToPickerOptions,
   resolveEntityLabel,
-  UNKNOWN_ENTITY_LABEL,
+  unknownEntityLabel,
 } from '../entity-picker-options';
 import type { EntityIndexEntry } from '../../../../types/global';
 
@@ -51,7 +51,7 @@ describe('resolveEntityLabel — labels never show raw ids', () => {
 
   it('falls back to a neutral placeholder, never the raw id, when both miss', () => {
     const result = resolveEntityLabel('zzzz-unknown-id', new Map(), []);
-    expect(result).toBe(UNKNOWN_ENTITY_LABEL);
+    expect(result).toBe(unknownEntityLabel());
     expect(result).not.toBe('zzzz-unknown-id');
   });
 });

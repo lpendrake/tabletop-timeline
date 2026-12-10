@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { useTranslation } from '../../i18n';
 import { tabKey, type OpenTab } from '../types.ts';
 import type { SaveStatus } from '../hooks/useSaveSync.ts';
 
@@ -8,19 +9,14 @@ interface BreadcrumbNavProps {
   savedAt: Record<string, string>;
 }
 
-const STATUS_TEXT: Record<SaveStatus, (savedAt?: string) => string> = {
-  clean: (at) => (at ? `saved ${at}` : 'saved'),
-  dirty: () => 'unsaved',
-  saving: () => 'saving…',
-  saved: (at) => (at ? `saved ${at}` : 'saved ✓'),
-};
-
 /** Path breadcrumbs above the editor with a save-status indicator
  * pinned to the right. */
 export function BreadcrumbNav({ activeTab, savingState, savedAt }: BreadcrumbNavProps) {
+  const { t } = useTranslation();
   const key = tabKey(activeTab);
   const status: SaveStatus = savingState[key] ?? 'clean';
   const at = savedAt[key];
+  const showsTime = at && (status === 'clean' || status === 'saved');
   const pathParts = activeTab.path.split('/');
   return (
     <div className="breadcrumbs">
@@ -33,7 +29,9 @@ export function BreadcrumbNav({ activeTab, savingState, savedAt }: BreadcrumbNav
       ))}
       <span className="breadcrumb-sep">/</span>
       <span className="breadcrumb-segment is-leaf">{pathParts[pathParts.length - 1]}</span>
-      <span className={`breadcrumb-status is-${status}`}>{STATUS_TEXT[status](at)}</span>
+      <span className={`breadcrumb-status is-${status}`}>
+        {showsTime ? t('notes:breadcrumb.savedAt', { time: at }) : t(`notes:breadcrumb.${status}`)}
+      </span>
     </div>
   );
 }

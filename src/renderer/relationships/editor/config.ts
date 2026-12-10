@@ -7,7 +7,7 @@
 import { Facet, type EditorState } from '@codemirror/state';
 import {
   EMPTY_TRACK_LIBRARY,
-  NOTE_DEFAULT_REASON,
+  noteDefaultReason,
   type TrackLibrary,
 } from '../../../shared/relationships';
 import type { ExternalSetConflictEntry } from '../domain/external-set-conflicts';
@@ -79,17 +79,19 @@ export interface DirectiveSettings {
 export const NO_CHOICES: RelationshipCompletionOptions = { noteOptions: () => [] };
 
 /** Read-only and note-restricted: what an editor reads when no builder supplied settings. */
-const DEFAULT_SETTINGS: DirectiveSettings = {
-  library: EMPTY_TRACK_LIBRARY,
-  defaultReason: NOTE_DEFAULT_REASON,
-  place: 'note',
-  readOnly: true,
-  externalSetConflicts: [],
-  choices: NO_CHOICES,
-};
+function defaultSettings(): DirectiveSettings {
+  return {
+    library: EMPTY_TRACK_LIBRARY,
+    defaultReason: noteDefaultReason(),
+    place: 'note',
+    readOnly: true,
+    externalSetConflicts: [],
+    choices: NO_CHOICES,
+  };
+}
 
 export const directiveSettings = Facet.define<DirectiveSettings, DirectiveSettings>({
-  combine: (values) => values[0] ?? DEFAULT_SETTINGS,
+  combine: (values) => values[0] ?? defaultSettings(),
 });
 
 /** True when the directive settings differ between two states (a reconfigure supplied new ones). */

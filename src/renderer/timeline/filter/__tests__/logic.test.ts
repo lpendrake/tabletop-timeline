@@ -1,5 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import {
+  installPseudoLocale,
+  installTestLocale,
+} from '../../../../shared/i18n/__tests__/pseudo-locale';
+import { i18n } from '../../../../shared/i18n';
 import type { EventListItem, Session } from '../../data/types';
 import type { DateFilter, TagFilter } from '../types';
 import {
@@ -509,5 +514,33 @@ describe('session filters persistence', () => {
     saveSessionFilters('/campaigns/b', stateB);
     expect(loadSessionFilters('/campaigns/a')!.filters[0]).toMatchObject({ tags: ['a'] });
     expect(loadSessionFilters('/campaigns/b')!.filters[0]).toMatchObject({ tags: ['b'] });
+  });
+});
+
+describe('The filter summary is translated and uses plural rules', () => {
+  it('wraps every summary shape under the pseudo-locale', async () => {
+    const restore = await installPseudoLocale();
+    try {
+      expect(filterSummary(makeTagFilter([]))).toBe('⟦(no tags selected)⟧');
+      expect(filterSummary(makeTagFilter(['a', 'b']))).toBe('⟦Tags: a⟦ OR ⟧b⟧');
+      expect(filterSummary(makeDateFilter({ field: 'creation', from: null, to: null }))).toBe(
+        '⟦⟦Created⟧: (any)⟧',
+      );
+    } finally {
+      await restore();
+    }
+  });
+
+  it('picks the singular or plural message by tag count', async () => {
+    const restore = installTestLocale('de', {
+      events: { filter: { summary: { tags_one: 'Tag: {{list}}', tags_other: 'Tags: {{list}}' } } },
+    });
+    try {
+      await i18n.changeLanguage('de');
+      expect(filterSummary(makeTagFilter(['a']))).toBe('Tag: a');
+      expect(filterSummary(makeTagFilter(['a', 'b']))).toBe('Tags: a OR b');
+    } finally {
+      await restore();
+    }
   });
 });

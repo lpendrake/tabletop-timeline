@@ -69,7 +69,8 @@ export interface LaunchOptions {
 export type AppView = 'timeline' | 'notes' | 'relationships';
 
 export interface AppHandle {
-  app: ElectronApplication;
+  /** The running app; replaced by `relaunch()`. */
+  readonly app: ElectronApplication;
   /** The most recently opened window, so it follows a window reopened after the first closed. */
   readonly page: Page;
   /** Absolute folder `shot` writes into. */
@@ -81,6 +82,10 @@ export interface AppHandle {
    * `<workspaceDir>/<fixture>`; a workspace fixture is copied as `workspaceDir` itself.
    */
   workspaceDir: string;
+  /** Absolute Electron user-data folder, holding `config.json`; kept across `relaunch()`. */
+  userDataDir: string;
+  /** Closes the app and starts it again on the same user-data and workspace folders. */
+  relaunch(): Promise<void>;
   /** Opens the campaign named `name`, or the launched `campaign` (the fixture itself when none) when omitted. */
   openCampaign(name?: string): Promise<void>;
   goToView(view: AppView): Promise<void>;
@@ -187,27 +192,39 @@ export async function launchApp(options: LaunchOptions): Promise<AppHandle> {
 
     // Hosts such as VS Code leak ELECTRON_RUN_AS_NODE, which makes Electron start as plain Node.
     const { ELECTRON_RUN_AS_NODE: _leaked, ...inheritedEnv } = process.env;
-    // Playwright supplies --no-sandbox on Linux.
-    app = await _electron.launch({
-      args: [REPO_ROOT, `--user-data-dir=${userDataDir}`],
-      cwd: REPO_ROOT,
-      env: { ...inheritedEnv, TT_RENDERER: 'dist' } as Record<string, string>,
-    });
-    let page = await app.firstWindow();
-    app.on('window', (opened) => {
-      page = opened;
-    });
-    await applyContentSize(app, page, size);
+    let page!: Page;
+    const start = async (): Promise<ElectronApplication> => {
+      // Playwright supplies --no-sandbox on Linux.
+      const launched = await _electron.launch({
+        args: [REPO_ROOT, `--user-data-dir=${userDataDir}`],
+        cwd: REPO_ROOT,
+        env: { ...inheritedEnv, TT_RENDERER: 'dist' } as Record<string, string>,
+      });
+      app = launched;
+      page = await launched.firstWindow();
+      launched.on('window', (opened) => {
+        page = opened;
+      });
+      await applyContentSize(launched, page, size);
+      return launched;
+    };
+    await start();
 
-    const openApp = app;
     return {
-      app: openApp,
+      get app() {
+        return app!;
+      },
       get page() {
         return page;
       },
       outputDir,
       size,
       workspaceDir,
+      userDataDir,
+      async relaunch() {
+        await app?.close();
+        await start();
+      },
       openCampaign: (name = launchedCampaignName) => openCampaignIn(page, name),
       async goToView(view) {
         await page.keyboard.press(VIEW_KEYS[view]);
@@ -263,7 +280,7 @@ export async function launchApp(options: LaunchOptions): Promise<AppHandle> {
       },
       async close() {
         try {
-          await openApp.close();
+          await app?.close();
         } finally {
           await removeTempDir(tempDir);
         }

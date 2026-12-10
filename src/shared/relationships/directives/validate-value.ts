@@ -7,6 +7,7 @@
  */
 
 import { ResolvedTrack } from '../resolve.js';
+import { t } from '../../i18n/index.js';
 
 /** Strict decimal syntax only — no exponents, no hex, no leading/trailing junk. */
 export const STRICT_DECIMAL_RE = /^[+-]?\d+(\.\d+)?$/;
@@ -34,22 +35,39 @@ export function validateRoleValue(
 ): ValueValidation {
   const trimmed = raw.trim();
   if (!STRICT_DECIMAL_RE.test(trimmed)) {
-    return { ok: false, code: 'wrong-type', message: `"${raw}" is not a number` };
+    return {
+      ok: false,
+      code: 'wrong-type',
+      message: t('relationships:directive.notNumber', { raw }),
+    };
   }
   const n = Number(trimmed);
   if (!Number.isFinite(n)) {
-    return { ok: false, code: 'wrong-type', message: `"${raw}" is not a number` };
+    return {
+      ok: false,
+      code: 'wrong-type',
+      message: t('relationships:directive.notNumber', { raw }),
+    };
   }
   if (requiresInteger(track) && !Number.isInteger(n)) {
-    return { ok: false, code: 'not-integer', message: `${n} must be a whole number` };
+    return {
+      ok: false,
+      code: 'not-integer',
+      message: t('relationships:directive.notWhole', { value: n }),
+    };
   }
   if (role === 'amount') {
-    if (n === 0) return { ok: false, code: 'zero-amount', message: 'Amount cannot be zero' };
+    if (n === 0)
+      return { ok: false, code: 'zero-amount', message: t('relationships:directive.zeroAmount') };
     return { ok: true, value: n };
   }
   // role === 'value'
   if (!track.isValidValue(n)) {
-    return { ok: false, code: 'out-of-range', message: `${n} is out of range for ${track.name}` };
+    return {
+      ok: false,
+      code: 'out-of-range',
+      message: t('relationships:directive.outOfRange', { value: n, track: track.name }),
+    };
   }
   return { ok: true, value: n };
 }
@@ -71,7 +89,11 @@ export function validateTrackValue(
   if (role === 'value' && track.kind === 'ordinal') {
     return track.rungIndex(raw) >= 0
       ? { ok: true, value: raw }
-      : { ok: false, code: 'unknown-rung', message: `Unknown rung "${raw}" for ${track.name}` };
+      : {
+          ok: false,
+          code: 'unknown-rung',
+          message: t('relationships:directive.unknownRung', { rung: raw, track: track.name }),
+        };
   }
   return validateRoleValue(role, raw, track);
 }

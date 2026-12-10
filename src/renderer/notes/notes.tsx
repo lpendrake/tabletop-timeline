@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EditorView } from '@codemirror/view';
 import { EditorSelection } from '@codemirror/state';
+import { useTranslation } from '../i18n';
 import { useNotesController } from './hooks/useNotesController';
 import { folderKeysToReveal } from './domain/folder-expansion';
 import { MarkdownEditor, FormatToolbar, type SavedEditorInstance } from '../shared/markdown-editor';
@@ -15,7 +16,7 @@ import { revealInExplorer } from '../shared/reveal-in-explorer';
 import { buildEntityLink, buildAssetLink } from '../shared/entity-link';
 import { copyToClipboard } from '../shared/clipboard';
 import { useRelationshipEditorConfig } from '../relationships/hooks/use-relationship-editor-config';
-import { NOTE_DEFAULT_REASON } from '../../shared/relationships';
+import { noteDefaultReason } from '../../shared/relationships';
 import { NoteContextMenu } from './components/note-context-menu.tsx';
 import { LabelOverrideEditor } from '../shared/components/label-override-editor';
 import { EditorTabs } from './components/editor-tabs.tsx';
@@ -52,6 +53,7 @@ export function NotesApp({
   onNoteMatchOffsetHandled,
   onOpenEvent,
 }: NotesAppProps) {
+  const { t } = useTranslation();
   const ctrl = useNotesController({ campaignId, campaignPath, onOpenEvent });
   const knownIds = useMemo(() => new Set(ctrl.entityIndex.map((e) => e.id)), [ctrl.entityIndex]);
   const entityLabels = useMemo(() => buildEntityLabelMap(ctrl.entityIndex), [ctrl.entityIndex]);
@@ -84,7 +86,7 @@ export function NotesApp({
   const { liveExtensions: relationshipExtensions, contextMenu: editorContextMenu } =
     useRelationshipEditorConfig({
       entityIndex: ctrl.entityIndex,
-      defaultReason: NOTE_DEFAULT_REASON,
+      defaultReason: noteDefaultReason(),
       onOpenNote: ctrl.handleOpenLink,
       place: 'note',
       activeNote: () =>
@@ -210,7 +212,7 @@ export function NotesApp({
               />
             )}
             {activeTabKey && ctrl.activeTab?.fileKind === 'unsupported' ? (
-              <div className="editor-placeholder">File type not supported</div>
+              <div className="editor-placeholder">{t('notes:view.fileTypeNotSupported')}</div>
             ) : activeTabKey && ctrl.activeFile && ctrl.activeFile.content !== null ? (
               <MarkdownEditor
                 key={activeTabKey}
@@ -236,9 +238,9 @@ export function NotesApp({
                 liveExtensions={relationshipExtensions}
               />
             ) : ctrl.activeTab ? (
-              <div className="editor-placeholder">Loading...</div>
+              <div className="editor-placeholder">{t('notes:view.loading')}</div>
             ) : (
-              <div className="editor-placeholder">Select a note to start writing</div>
+              <div className="editor-placeholder">{t('notes:view.selectNote')}</div>
             )}
           </div>
         </main>
@@ -253,21 +255,21 @@ export function NotesApp({
               {isEditableNote && (
                 <button
                   className={`ftb-btn${metaOpen ? ' is-active' : ''}`}
-                  title="Toggle metadata panel"
+                  title={t('notes:view.toggleMetadata')}
                   onClick={() => setMetaOpen((v) => !v)}
                 >
-                  Meta
+                  {t('notes:view.meta')}
                 </button>
               )}
               <div className="view-switcher">
                 <button
                   className={ctrl.renderMode === 'source' ? 'is-active' : ''}
-                  title="Toggle editor mode"
+                  title={t('notes:view.toggleEditorMode')}
                   onClick={() =>
                     ctrl.handleSetRenderMode(ctrl.renderMode === 'live' ? 'source' : 'live')
                   }
                 >
-                  {ctrl.renderMode === 'live' ? 'Live' : 'Source'}
+                  {ctrl.renderMode === 'live' ? t('notes:view.live') : t('notes:view.source')}
                 </button>
               </div>
             </>
@@ -276,11 +278,11 @@ export function NotesApp({
       </FooterPortal>
 
       <div className="notes-toasts">
-        {ctrl.toasts.map((t) => (
-          <div key={t.id} className={`notes-toast${t.isError ? ' is-error' : ''}`}>
-            {t.message}
-            {t.isError && (
-              <button className="toast-dismiss" onClick={() => ctrl.dismissToast(t.id)}>
+        {ctrl.toasts.map((toast) => (
+          <div key={toast.id} className={`notes-toast${toast.isError ? ' is-error' : ''}`}>
+            {toast.message}
+            {toast.isError && (
+              <button className="toast-dismiss" onClick={() => ctrl.dismissToast(toast.id)}>
                 ×
               </button>
             )}
@@ -299,7 +301,7 @@ export function NotesApp({
             <div className="confirm-title">{ctrl.confirm.title}</div>
             <div className="confirm-msg">{ctrl.confirm.message}</div>
             <div className="confirm-actions">
-              <button onClick={() => ctrl.setConfirm(null)}>Cancel</button>
+              <button onClick={() => ctrl.setConfirm(null)}>{t('common:cancel')}</button>
               <button
                 className={ctrl.confirm.danger ? 'is-danger' : 'is-primary'}
                 onClick={() => {

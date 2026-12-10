@@ -5,6 +5,7 @@ import { nextTabIndex } from '../../shared/tablist';
 import { tabMeta, type TrackTab } from '../domain/tabs';
 import { ProblemsBadge } from './problems-badge';
 import './top-bar.css';
+import { useTranslation } from '../../i18n';
 
 interface TopBarProps {
   tabs: readonly TrackTab[];
@@ -27,6 +28,7 @@ export function TopBar({
   onOpenById,
   onOpenEvent,
 }: TopBarProps) {
+  const { t } = useTranslation();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   function onKeyDown(e: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -39,8 +41,8 @@ export function TopBar({
 
   return (
     <div className="rel-top-bar">
-      <h2 className="rel-top-bar-title">Relationships</h2>
-      <div className="rel-tabs" role="tablist" aria-label="Relationship tracks">
+      <h2 className="rel-top-bar-title">{t('relationships:topBar.title')}</h2>
+      <div className="rel-tabs" role="tablist" aria-label={t('relationships:topBar.tabsLabel')}>
         {tabs.map((tab, i) => {
           const active = tab.trackId === activeTrackId;
           return (
@@ -63,7 +65,9 @@ export function TopBar({
         })}
       </div>
       <div className="rel-top-bar-right">
-        {asOfLabel !== null && <span className="rel-as-of">as of {asOfLabel}</span>}
+        {asOfLabel !== null && (
+          <span className="rel-as-of">{t('relationships:topBar.asOf', { date: asOfLabel })}</span>
+        )}
         <ProblemsBadge
           problems={problems}
           entityIndex={entityIndex}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from '../../i18n';
 import './label-override-editor.css';
 
 interface Props {
@@ -32,6 +33,7 @@ export function LabelEditorDialog({
   onReset,
   onClose,
 }: Props) {
+  const { t } = useTranslation();
   const [value, setValue] = useState(initialValue);
 
   useEffect(() => {
@@ -57,7 +59,12 @@ export function LabelEditorDialog({
       }}
     >
       <div className="label-editor-modal">
-        <button type="button" className="label-editor-close" aria-label="Close" onClick={onClose}>
+        <button
+          type="button"
+          className="label-editor-close"
+          aria-label={t('common:close')}
+          onClick={onClose}
+        >
           ×
         </button>
         <div className="label-editor-content">
@@ -77,14 +84,14 @@ export function LabelEditorDialog({
             <button
               type="button"
               className="label-editor-btn"
-              title="Default is the first heading in the note, or the event title"
+              title={t('ui:labelEditor.resetHint')}
               onClick={onReset}
               disabled={saving}
             >
-              Reset to Default
+              {t('ui:labelEditor.resetToDefault')}
             </button>
             <button type="button" className="label-editor-btn" onClick={onClose} disabled={saving}>
-              Cancel
+              {t('common:cancel')}
             </button>
             <button
               type="button"
@@ -92,7 +99,7 @@ export function LabelEditorDialog({
               onClick={handleSave}
               disabled={saving}
             >
-              {saving ? 'Saving…' : 'Save'}
+              {saving ? t('common:saving') : t('common:save')}
             </button>
           </div>
         </div>

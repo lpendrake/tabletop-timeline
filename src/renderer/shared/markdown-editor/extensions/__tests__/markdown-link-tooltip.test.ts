@@ -22,6 +22,11 @@ describe('linkTooltipAt', () => {
     expect(dom.querySelector('.cm-md-link-tooltip-hint')!.textContent).toBe('Ctrl+click to open');
   });
 
+  it('the hint says ⌘+click on macOS', () => {
+    expect(linkHintText('https://example.com', false, true)).toBe('⌘+click to open');
+    expect(linkHintText('https://example.com', false, false)).toBe('Ctrl+click to open');
+  });
+
   it('the tooltip in a read-only editor says Click to open', () => {
     const dom = render('[Label](https://a.com)', 3, true)!;
     expect(dom.querySelector('.cm-md-link-tooltip-hint')!.textContent).toBe('Click to open');

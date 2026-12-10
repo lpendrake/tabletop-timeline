@@ -1,5 +1,6 @@
 import type { SearchScope } from '../domain/search';
 import './toolbar.css';
+import { useTranslation } from '../../i18n';
 
 export interface SearchBoxProps {
   query: string;
@@ -17,6 +18,7 @@ export function SearchBox({
   scopes,
   onToggleScope,
 }: SearchBoxProps) {
+  const { t } = useTranslation();
   return (
     <div className="rel-search">
       <div className="rel-search-field">
@@ -24,8 +26,8 @@ export function SearchBox({
           type="text"
           className="rel-search-input"
           value={query}
-          placeholder="Search..."
-          aria-label="Search relationships"
+          placeholder={t('relationships:search.placeholder')}
+          aria-label={t('relationships:search.ariaLabel')}
           onChange={(e) => onQueryChange(e.target.value)}
         />
         {query !== '' && (
@@ -34,7 +36,7 @@ export function SearchBox({
             <button
               type="button"
               className="rel-search-clear"
-              aria-label="Clear search"
+              aria-label={t('relationships:search.clear')}
               onClick={() => onQueryChange('')}
             >
               ×

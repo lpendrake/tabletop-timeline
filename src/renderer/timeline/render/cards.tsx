@@ -1,4 +1,5 @@
 import { useCallback, useMemo, type CSSProperties, type ReactElement } from 'react';
+import { useTranslation } from '../../i18n';
 import './cards.css';
 import type { EventListItem } from '../data/types';
 import type { WeekdayColors } from '../../theme';
@@ -204,6 +205,7 @@ function CardItem({
   entityTagLabelMap,
   relationshipLibrary,
 }: CardItemProps): ReactElement {
+  const { t } = useTranslation();
   const handleClick = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
@@ -268,7 +270,7 @@ function CardItem({
             <button
               className="event-card-action-btn event-card-action-btn--danger"
               data-action="delete"
-              title="Delete"
+              title={t('common:delete')}
               onClick={(e) => {
                 e.stopPropagation();
                 void onDeleteClick?.(card.event);
@@ -279,7 +281,7 @@ function CardItem({
             <button
               className="event-card-action-btn event-card-action-btn--primary"
               data-action="edit"
-              title="Edit"
+              title={t('common:edit')}
               onClick={(e) => {
                 e.stopPropagation();
                 onEditClick?.(card.event.filename);
@@ -292,18 +294,18 @@ function CardItem({
         <div className="event-card-date">{formatCardFace(card.parsedDate)}</div>
         {tags && tags.length > 0 && (
           <div className="event-card-tags">
-            {tags.map((t) => {
-              const { display, isEntity } = resolveEntityTagLabel(t, entityTagLabelMap);
-              const canRemove = !!onRemoveTag && isValidCustomTag(t);
+            {tags.map((tag) => {
+              const { display, isEntity } = resolveEntityTagLabel(tag, entityTagLabelMap);
+              const canRemove = !!onRemoveTag && isValidCustomTag(tag);
               return (
                 <span
-                  key={t}
+                  key={tag}
                   className={`event-card-tag${isEntity ? ' entity-tag-chip--resolved' : ''}`}
                   onContextMenu={(e) => {
                     if (!onTagContextMenu) return;
                     e.preventDefault();
                     e.stopPropagation();
-                    onTagContextMenu(card.event.filename, t, e.clientX, e.clientY);
+                    onTagContextMenu(card.event.filename, tag, e.clientX, e.clientY);
                   }}
                 >
                   {display}
@@ -311,10 +313,10 @@ function CardItem({
                     <button
                       type="button"
                       className="event-card-tag-remove"
-                      aria-label={`Remove tag ${t}`}
+                      aria-label={t('timeline:card.removeTag', { tag })}
                       onClick={(e) => {
                         e.stopPropagation();
-                        onRemoveTag!(card.event.filename, t);
+                        onRemoveTag!(card.event.filename, tag);
                       }}
                     >
                       ×

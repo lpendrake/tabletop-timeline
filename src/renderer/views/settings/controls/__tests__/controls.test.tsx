@@ -119,7 +119,9 @@ describe('FilePickerField', () => {
     (window as unknown as { fsApi: unknown }).fsApi = {
       selectFile: vi.fn().mockResolvedValue('/some/path'),
     };
-    act(() => root.render(<FilePickerField value={null} onChange={onChange} />));
+    act(() =>
+      root.render(<FilePickerField value={null} onChange={onChange} buttonLabel="Choose file" />),
+    );
     await act(async () => {
       (container.querySelector('button') as HTMLButtonElement).click();
     });
@@ -133,7 +135,9 @@ describe('FilePickerField', () => {
     (window as unknown as { fsApi: unknown }).fsApi = {
       selectFile: vi.fn().mockResolvedValue(null),
     };
-    act(() => root.render(<FilePickerField value={null} onChange={onChange} />));
+    act(() =>
+      root.render(<FilePickerField value={null} onChange={onChange} buttonLabel="Choose file" />),
+    );
     await act(async () => {
       (container.querySelector('button') as HTMLButtonElement).click();
     });

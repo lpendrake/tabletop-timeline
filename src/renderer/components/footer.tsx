@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { useTranslation } from '../i18n';
 
-export type ViewType = 'notes' | 'timeline' | 'relationships';
+export const VIEW_TYPES = ['notes', 'timeline', 'relationships'] as const;
+export type ViewType = (typeof VIEW_TYPES)[number];
 
 interface FooterProps {
   currentView: ViewType;
@@ -17,13 +19,9 @@ export function Footer({
   onOpenSettings,
   settingsOpen,
 }: FooterProps) {
+  const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
-
-  const viewNames: Record<ViewType, string> = {
-    notes: 'Notes',
-    timeline: 'Timeline',
-    relationships: 'Relationships',
-  };
+  const currentViewName = t(`app:views.${currentView}`);
 
   return (
     <div
@@ -41,7 +39,7 @@ export function Footer({
       {/* Burger & View Switcher */}
       <button
         type="button"
-        aria-label={`Switch view (${viewNames[currentView]})`}
+        aria-label={t('app:footer.switchView', { view: currentViewName })}
         aria-expanded={menuOpen}
         onClick={() => setMenuOpen(!menuOpen)}
         style={{
@@ -68,7 +66,7 @@ export function Footer({
           ☰
         </span>
         <span style={{ fontWeight: 600, fontSize: '14px', minWidth: '80px', textAlign: 'left' }}>
-          {viewNames[currentView]}
+          {currentViewName}
         </span>
       </button>
 
@@ -96,7 +94,7 @@ export function Footer({
               width: '200px',
             }}
           >
-            {(Object.keys(viewNames) as ViewType[]).map((v) => (
+            {VIEW_TYPES.map((v) => (
               <button
                 key={v}
                 onClick={() => {
@@ -123,7 +121,7 @@ export function Footer({
                   if (currentView !== v) e.currentTarget.style.background = 'transparent';
                 }}
               >
-                {viewNames[v]}
+                {t(`app:views.${v}`)}
               </button>
             ))}
 
@@ -159,7 +157,7 @@ export function Footer({
                 e.currentTarget.style.background = 'transparent';
               }}
             >
-              ⚙ Settings
+              {t('app:footer.settings')}
             </button>
 
             <button
@@ -188,7 +186,7 @@ export function Footer({
                 e.currentTarget.style.color = 'var(--theme-text-muted)';
               }}
             >
-              ← Back to Campaigns
+              {t('app:footer.backToCampaigns')}
             </button>
           </div>
         </>

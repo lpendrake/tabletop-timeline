@@ -4,9 +4,9 @@
  */
 import type { TrackValue } from '../../../shared/relationships';
 import type { HistoryEntry } from './view-rows';
+import { t } from '../../../shared/i18n';
 
 export const UNDATED_YEAR_KEY = 'undated';
-export const UNDATED_YEAR_LABEL = 'Undated notes';
 
 /** The in-game year containing an epoch-seconds instant. */
 export type YearOf = (at: number) => number;
@@ -100,19 +100,21 @@ export function groupHistoryByYear(
 }
 
 export function yearLabel(year: Pick<HistoryYear, 'year'>): string {
-  return year.year === null ? UNDATED_YEAR_LABEL : String(year.year);
+  return year.year === null ? t('relationships:history.undatedNotes') : String(year.year);
 }
 
 /** `3 entries`, plus ` · scheduled` when every entry is still ahead. */
 export function yearCountLabel(year: Pick<HistoryYear, 'count' | 'allFuture'>): string {
-  const base = `${year.count} ${year.count === 1 ? 'entry' : 'entries'}`;
-  return year.allFuture ? `${base} · scheduled` : base;
+  const key = year.allFuture
+    ? 'relationships:history.entriesScheduled'
+    : 'relationships:history.entries';
+  return t(key, { count: year.count });
 }
 
 /** `· 2 matches`; null when the year has no search hits. */
 export function yearMatchLabel(year: Pick<HistoryYear, 'hits'>): string | null {
   if (year.hits === 0) return null;
-  return `· ${year.hits} ${year.hits === 1 ? 'match' : 'matches'}`;
+  return t('relationships:history.matches', { count: year.hits });
 }
 
 /** An explicit toggle wins; otherwise a year opens when it has search hits or is open by default. */

@@ -18,6 +18,7 @@ import { TrackKindHelp } from './components/track-kind-help/track-kind-help';
 import { confirmDiscard } from './track-settings-actions';
 import { useConfirm } from '../../shared/confirm-dialog/confirm-provider';
 import { isDialogOpen } from '../../shared/dialog-presence';
+import { useTranslation } from '../../i18n';
 import type { Campaign } from '../../../types/global';
 import './campaign-settings-modal.css';
 
@@ -36,6 +37,7 @@ export function CampaignSettingsModal({
   activeCampaign,
   rootDir,
 }: CampaignSettingsModalProps) {
+  const { t } = useTranslation();
   const { confirm } = useConfirm();
   const trackDirtyRef = useRef(false);
   const handleTrackDirtyChange = useCallback((dirty: boolean) => {
@@ -53,7 +55,7 @@ export function CampaignSettingsModal({
   }, [confirm, close]);
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
   const contentRef = useRef<HTMLDivElement | null>(null);
-  const [activeSection, setActiveSection] = useState<string>(SETTINGS_SECTIONS[0].id);
+  const [activeSection, setActiveSection] = useState<string>(SETTINGS_SECTIONS[0]);
 
   // --- Timeline state ---
   const [showFutureEvents, setShowFutureEvents] = useState(false);
@@ -66,7 +68,7 @@ export function CampaignSettingsModal({
   const [templates, setTemplates] = useState(DUMMY_TEMPLATES);
 
   const updateTemplate = (id: string, content: string) => {
-    setTemplates((prev) => prev.map((t) => (t.id === id ? { ...t, content } : t)));
+    setTemplates((prev) => prev.map((tpl) => (tpl.id === id ? { ...tpl, content } : tpl)));
   };
 
   // --- Keybindings state ---
@@ -93,10 +95,10 @@ export function CampaignSettingsModal({
     if (!el) return;
 
     const handleScroll = () => {
-      for (const section of [...SETTINGS_SECTIONS].reverse()) {
-        const ref = sectionRefs.current[section.id];
+      for (const id of [...SETTINGS_SECTIONS].reverse()) {
+        const ref = sectionRefs.current[id];
         if (ref && ref.getBoundingClientRect().top <= el.getBoundingClientRect().top + 80) {
-          setActiveSection(section.id);
+          setActiveSection(id);
           return;
         }
       }
@@ -123,13 +125,13 @@ export function CampaignSettingsModal({
           {/* Header */}
           <div className="campaign-settings-header">
             <div className="campaign-settings-header__titles">
-              <h2 className="campaign-settings-header__title">Campaign Settings</h2>
+              <h2 className="campaign-settings-header__title">{t('settings:modal.title')}</h2>
               <p className="campaign-settings-header__subtitle">{campaignName}</p>
             </div>
             <button
               type="button"
               className="campaign-settings-close"
-              aria-label="Close"
+              aria-label={t('common:close')}
               onClick={onClose}
             >
               ×
@@ -139,15 +141,15 @@ export function CampaignSettingsModal({
           {/* Body */}
           <div className="campaign-settings-body">
             {/* Sidebar */}
-            <nav className="campaign-settings-sidebar" aria-label="Settings sections">
-              {SETTINGS_SECTIONS.map((section) => (
+            <nav className="campaign-settings-sidebar" aria-label={t('settings:modal.sectionsNav')}>
+              {SETTINGS_SECTIONS.map((id) => (
                 <button
-                  key={section.id}
+                  key={id}
                   type="button"
-                  className={`campaign-settings-sidebar__btn${activeSection === section.id ? ' campaign-settings-sidebar__btn--active' : ''}`}
-                  onClick={() => handleSidebarClick(section.id)}
+                  className={`campaign-settings-sidebar__btn${activeSection === id ? ' campaign-settings-sidebar__btn--active' : ''}`}
+                  onClick={() => handleSidebarClick(id)}
                 >
-                  {section.label}
+                  {t(`settings:sections.${id}`)}
                 </button>
               ))}
             </nav>
@@ -162,7 +164,9 @@ export function CampaignSettingsModal({
                   sectionRefs.current['general'] = el;
                 }}
               >
-                <h3 className="campaign-settings-section__title">General</h3>
+                <h3 className="campaign-settings-section__title">
+                  {t('settings:sections.general')}
+                </h3>
                 <GeneralSection activeCampaign={activeCampaign} />
               </section>
 
@@ -174,10 +178,12 @@ export function CampaignSettingsModal({
                   sectionRefs.current['timeline'] = el;
                 }}
               >
-                <h3 className="campaign-settings-section__title">Timeline</h3>
+                <h3 className="campaign-settings-section__title">
+                  {t('settings:sections.timeline')}
+                </h3>
                 <SettingRow
-                  label="Show future events as dotted"
-                  description="Render events after today with a dashed border on the timeline."
+                  label={t('settings:timeline.futureEvents')}
+                  description={t('settings:timeline.futureEventsDescription')}
                   htmlFor="timeline-future-events"
                 >
                   <Toggle
@@ -187,24 +193,27 @@ export function CampaignSettingsModal({
                   />
                 </SettingRow>
                 <SettingRow
-                  label="Default calendar"
-                  description="The calendar system used for in-game dates."
+                  label={t('settings:timeline.defaultCalendar')}
+                  description={t('settings:timeline.defaultCalendarDescription')}
                   htmlFor="timeline-calendar"
                 >
                   <SelectField
                     id="timeline-calendar"
                     value={defaultCalendar}
                     options={[
+                      // eslint-disable-next-line no-restricted-syntax -- built-in game data
                       { value: 'gregorian', label: 'Gregorian' },
+                      // eslint-disable-next-line no-restricted-syntax -- built-in game data
                       { value: 'golarian', label: 'Golarian' },
+                      // eslint-disable-next-line no-restricted-syntax -- built-in game data
                       { value: 'harptos', label: 'Harptos (Faerûn)' },
                     ]}
                     onChange={setDefaultCalendar}
                   />
                 </SettingRow>
                 <SettingRow
-                  label="Default zoom level"
-                  description="The initial zoom when opening a campaign (0 = zoomed out, 100 = zoomed in)."
+                  label={t('settings:timeline.defaultZoom')}
+                  description={t('settings:timeline.defaultZoomDescription')}
                   htmlFor="timeline-zoom"
                 >
                   <SliderField
@@ -226,7 +235,7 @@ export function CampaignSettingsModal({
                   sectionRefs.current['theme'] = el;
                 }}
               >
-                <h3 className="campaign-settings-section__title">Theme</h3>
+                <h3 className="campaign-settings-section__title">{t('settings:sections.theme')}</h3>
                 <ThemeSection
                   campaigns={campaigns}
                   activeCampaign={activeCampaign}
@@ -242,36 +251,41 @@ export function CampaignSettingsModal({
                   sectionRefs.current['templates'] = el;
                 }}
               >
-                <h3 className="campaign-settings-section__title">Templates</h3>
+                <h3 className="campaign-settings-section__title">
+                  {t('settings:sections.templates')}
+                </h3>
                 <SettingRow
-                  label="Templates folder name"
-                  description="The subfolder within the campaign directory where templates are stored."
+                  label={t('settings:templates.folderName')}
+                  description={t('settings:templates.folderNameDescription')}
                   htmlFor="templates-folder"
                 >
                   <TextField
                     id="templates-folder"
                     value={templatesFolder}
                     onChange={setTemplatesFolder}
+                    // eslint-disable-next-line no-restricted-syntax -- written to disk
                     placeholder="templates"
                   />
                 </SettingRow>
                 <SettingRow
-                  label="Default event template"
-                  description="The template file used when creating a new event."
+                  label={t('settings:templates.defaultEventTemplate')}
+                  description={t('settings:templates.defaultEventTemplateDescription')}
                   htmlFor="templates-default"
                 >
                   <FilePickerField
                     id="templates-default"
                     value={defaultTemplate}
                     onChange={setDefaultTemplate}
-                    buttonLabel="Choose template…"
+                    buttonLabel={t('settings:templates.chooseTemplate')}
                   />
                 </SettingRow>
-                <h4 className="campaign-settings-templates-subheading">Edit templates</h4>
+                <h4 className="campaign-settings-templates-subheading">
+                  {t('settings:templates.editTemplates')}
+                </h4>
                 <Accordion
-                  items={templates.map((t) => ({ id: t.id, title: t.name }))}
+                  items={templates.map((tpl) => ({ id: tpl.id, title: tpl.name }))}
                   renderBody={(id) => {
-                    const tpl = templates.find((t) => t.id === id)!;
+                    const tpl = templates.find((candidate) => candidate.id === id)!;
                     return (
                       <div className="campaign-settings-template-editor">
                         <MarkdownEditor
@@ -293,7 +307,9 @@ export function CampaignSettingsModal({
                 }}
               >
                 <div className="campaign-settings-section__title campaign-settings-section__title-row">
-                  <h3 className="campaign-settings-section__heading">Relationship tracks</h3>
+                  <h3 className="campaign-settings-section__heading">
+                    {t('settings:sections.relationship-tracks')}
+                  </h3>
                   <TrackKindHelp />
                 </div>
                 <RelationshipTracksSection
@@ -310,22 +326,25 @@ export function CampaignSettingsModal({
                   sectionRefs.current['keybindings'] = el;
                 }}
               >
-                <h3 className="campaign-settings-section__title">Keybindings</h3>
+                <h3 className="campaign-settings-section__title">
+                  {t('settings:sections.keybindings')}
+                </h3>
                 <SettingRow
-                  label="Quick-search shortcut"
-                  description="The keyboard shortcut that opens the quick-search panel."
+                  label={t('settings:keybindings.quickSearch')}
+                  description={t('settings:keybindings.quickSearchDescription')}
                   htmlFor="keybindings-search"
                 >
                   <TextField
                     id="keybindings-search"
                     value={quickSearchShortcut}
                     onChange={setQuickSearchShortcut}
+                    // eslint-disable-next-line no-restricted-syntax -- not text
                     placeholder="Ctrl+F"
                   />
                 </SettingRow>
                 <SettingRow
-                  label="Enable Vim-style keys"
-                  description="Use h/j/k/l navigation in lists and the timeline."
+                  label={t('settings:keybindings.vimKeys')}
+                  description={t('settings:keybindings.vimKeysDescription')}
                   htmlFor="keybindings-vim"
                 >
                   <Toggle id="keybindings-vim" checked={vimKeys} onChange={setVimKeys} />
@@ -336,7 +355,7 @@ export function CampaignSettingsModal({
         </div>
       </div>
       <FooterPortal slot="settings">
-        <FooterButton onClick={onClose}>Close</FooterButton>
+        <FooterButton onClick={onClose}>{t('common:close')}</FooterButton>
       </FooterPortal>
     </>
   );

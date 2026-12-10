@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from '../../i18n';
 import { SettingRow } from './controls/setting-row';
 import { SearchablePicker } from '../../shared/searchable-picker';
 import { notesToPickerOptions } from '../../relationships/domain/entity-picker-options';
@@ -6,7 +7,8 @@ import { defaultNoteLabel } from './domain/default-note-label';
 import type { EntityIndexEntry } from '../../../types/global';
 
 interface Props {
-  label: string;
+  /** Which default this row holds; names its label and accessible names. */
+  field: 'holder' | 'observer';
   entityIndex: readonly EntityIndexEntry[];
   noteId: string | null;
   /** A picked note's id, or null when cleared. */
@@ -14,9 +16,14 @@ interface Props {
 }
 
 /** A setting holding one note: its label (or "None"), with Choose… and Clear. */
-export function DefaultNoteRow({ label, entityIndex, noteId, onChange }: Props) {
+export function DefaultNoteRow({ field, entityIndex, noteId, onChange }: Props) {
+  const { t } = useTranslation();
   const [pickerOpen, setPickerOpen] = useState(false);
   const current = defaultNoteLabel(entityIndex, noteId);
+  const label = t(`settings:relationshipDefaults.${field}.label`);
+  const pickerAriaLabel = t(`settings:relationshipDefaults.${field}.pickerAriaLabel`);
+  const chooseAriaLabel = t(`settings:relationshipDefaults.${field}.chooseAriaLabel`);
+  const clearAriaLabel = t(`settings:relationshipDefaults.${field}.clearAriaLabel`);
 
   const handlePick = (id: string) => {
     setPickerOpen(false);
@@ -31,30 +38,32 @@ export function DefaultNoteRow({ label, entityIndex, noteId, onChange }: Props) 
             options={notesToPickerOptions(entityIndex)}
             value={noteId}
             autoFocus
-            placeholder="Search notes…"
+            placeholder={t('settings:relationshipDefaults.searchNotes')}
             onPick={(option) => handlePick(option.id)}
             onCancel={() => setPickerOpen(false)}
-            ariaLabel={`Default ${label.toLowerCase()}`}
+            ariaLabel={pickerAriaLabel}
           />
         ) : (
           <>
-            <span className="default-note-row__value">{current ?? 'None'}</span>
+            <span className="default-note-row__value">
+              {current ?? t('settings:relationshipDefaults.none')}
+            </span>
             <button
               type="button"
               className="settings-button"
-              aria-label={`Choose default ${label.toLowerCase()}`}
+              aria-label={chooseAriaLabel}
               onClick={() => setPickerOpen(true)}
             >
-              Choose…
+              {t('settings:relationshipDefaults.choose')}
             </button>
             {current && (
               <button
                 type="button"
                 className="settings-button"
-                aria-label={`Clear default ${label.toLowerCase()}`}
+                aria-label={clearAriaLabel}
                 onClick={() => onChange(null)}
               >
-                Clear
+                {t('settings:relationshipDefaults.clear')}
               </button>
             )}
           </>

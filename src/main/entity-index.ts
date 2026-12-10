@@ -4,6 +4,7 @@ import { parseNote, stringifyNote, type ParsedNote } from '../shared/frontmatter
 import { ASSET_EXTENSIONS } from '../shared/fileKinds.js';
 import type { EntityIndexEntry } from '../shared/entity-index-entry.js';
 export type { EntityIndexEntry } from '../shared/entity-index-entry.js';
+import { t } from '../shared/i18n/index.js';
 import { summarizeList } from './campaign-loader.js';
 import {
   relationshipInputFromParsedNote,
@@ -24,7 +25,7 @@ export interface SkippedFile {
 export function summarizeSkipped(skipped: SkippedFile[]): string | undefined {
   if (skipped.length === 0) return undefined;
   return summarizeList(
-    `${skipped.length} file${skipped.length === 1 ? '' : 's'} skipped:`,
+    t('main:loading.filesSkipped', { count: skipped.length }),
     skipped.map((f) => `${f.path} (${f.reason})`),
   );
 }

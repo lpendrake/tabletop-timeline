@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n/index.js';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { parseMatter, stringifyMatter } from '../../../shared/matter.js';
@@ -12,16 +13,16 @@ const SAFE_FILENAME_RE = /^[A-Za-z0-9._-]+\.md$/;
 
 const cal = createCalendar(golarionSpec);
 
-function parseEpochSeconds(isoString: string, context: string): number {
+function parseEpochSeconds(isoString: string, cannotParseMessage: string): number {
   const parsed = cal.tryParse(isoString);
-  if (!parsed) {
-    throw new Error(`0002-add-epoch-seconds: cannot parse date "${isoString}" in ${context}`);
-  }
+  if (!parsed) throw new Error(cannotParseMessage);
   return cal.toEpochSeconds(parsed);
 }
 
 export const addEpochSecondsMigration: Migration = {
-  name: 'Add epoch seconds to events and state',
+  get name() {
+    return t('main:migrations.epochSeconds.name');
+  },
   targetVersion: 2,
   run: (campaignPath, onProgress) => {
     const eventsDir = path.join(campaignPath, EVENTS_SUBDIR);
@@ -55,10 +56,13 @@ export const addEpochSecondsMigration: Migration = {
       if (data.epochSeconds === undefined) {
         const dateStr = data.date !== undefined ? String(data.date) : undefined;
         if (!dateStr) {
-          throw new Error(`0002-add-epoch-seconds: event file "${filename}" has no "date" field`);
+          throw new Error(t('main:migrations.epochSeconds.missingDate', { filename }));
         }
 
-        const epochSeconds = parseEpochSeconds(dateStr, `event file "${filename}"`);
+        const epochSeconds = parseEpochSeconds(
+          dateStr,
+          t('main:migrations.epochSeconds.cannotParseDateInEventFile', { date: dateStr, filename }),
+        );
         const newFm = { ...data, epochSeconds };
         const newContent = stringifyMatter(content, newFm, MATTER_OPTS);
         fs.writeFileSync(filePath, newContent, 'utf-8');
@@ -87,7 +91,10 @@ export const addEpochSecondsMigration: Migration = {
       if (newState.in_game_now_seconds === undefined && newState.in_game_now) {
         newState.in_game_now_seconds = parseEpochSeconds(
           newState.in_game_now,
-          'state.json in_game_now',
+          t('main:migrations.epochSeconds.cannotParseDateInState', {
+            date: newState.in_game_now,
+            field: 'in_game_now',
+          }),
         );
         modified = true;
       }
@@ -95,7 +102,10 @@ export const addEpochSecondsMigration: Migration = {
       if (newState.campaign_start_seconds === undefined && newState.campaign_start) {
         newState.campaign_start_seconds = parseEpochSeconds(
           newState.campaign_start,
-          'state.json campaign_start',
+          t('main:migrations.epochSeconds.cannotParseDateInState', {
+            date: newState.campaign_start,
+            field: 'campaign_start',
+          }),
         );
         modified = true;
       }
@@ -123,7 +133,11 @@ export const addEpochSecondsMigration: Migration = {
       if (updated.inGameStartSeconds === undefined && updated.inGameStart) {
         updated.inGameStartSeconds = parseEpochSeconds(
           updated.inGameStart,
-          `sessions.json session "${session.id}" inGameStart`,
+          t('main:migrations.epochSeconds.cannotParseDateInSession', {
+            date: updated.inGameStart,
+            id: session.id,
+            field: 'inGameStart',
+          }),
         );
         changed = true;
       }
@@ -131,7 +145,11 @@ export const addEpochSecondsMigration: Migration = {
       if (updated.inGameEndSeconds === undefined && updated.inGameEnd) {
         updated.inGameEndSeconds = parseEpochSeconds(
           updated.inGameEnd,
-          `sessions.json session "${session.id}" inGameEnd`,
+          t('main:migrations.epochSeconds.cannotParseDateInSession', {
+            date: updated.inGameEnd,
+            id: session.id,
+            field: 'inGameEnd',
+          }),
         );
         changed = true;
       }
@@ -158,18 +176,18 @@ export const addEpochSecondsMigration: Migration = {
 
     const hasChanges = eventChanges > 0 || stateChanged || sessionChanges > 0;
     if (!hasChanges) {
-      return 'no changes';
+      return t('main:migrations.noChanges');
     }
 
     const parts: string[] = [];
     if (eventChanges > 0) {
-      parts.push(`${eventChanges} event${eventChanges === 1 ? '' : 's'}`);
+      parts.push(t('main:migrations.epochSeconds.events', { count: eventChanges }));
     }
-    if (stateChanged) parts.push('state');
+    if (stateChanged) parts.push(t('main:migrations.epochSeconds.state'));
     if (sessionChanges > 0) {
-      parts.push(`${sessionChanges} session${sessionChanges === 1 ? '' : 's'}`);
+      parts.push(t('main:migrations.epochSeconds.sessions', { count: sessionChanges }));
     }
 
-    return `added epochSeconds to ${parts.join(', ')}`;
+    return t('main:migrations.epochSeconds.added', { parts: parts.join(', ') });
   },
 };

@@ -7,6 +7,7 @@ import { DirectoryPicker } from './views/setup/directory-picker';
 import { CampaignManager } from './views/campaigns/campaign-manager';
 import { useCampaigns } from './hooks/useCampaigns';
 import { ThemeProvider } from './theme';
+import { useTranslation } from './i18n';
 import { SearchOverlay } from './components/search-overlay';
 import { CampaignSettingsModal } from './views/settings/campaign-settings-modal';
 import { CampaignLoadOverlay } from './components/campaign-load-overlay';
@@ -35,6 +36,7 @@ import { placeForPath } from './relationships/domain/place-for-path';
 import '../../src/index.css';
 
 export default function App() {
+  const { t } = useTranslation();
   const [currentView, setCurrentView] = useState<ViewType>('timeline');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -229,7 +231,7 @@ export default function App() {
           color: ThemeProvider.get().bootstrap.textDim,
         }}
       >
-        Loading workspace...
+        {t('campaigns:setup.loadingWorkspace')}
       </div>
     );
   }

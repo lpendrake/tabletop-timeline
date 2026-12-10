@@ -7,6 +7,8 @@ import { createRootWithConfirm } from '../../shared/confirm-dialog/__tests__/cre
 import { act } from 'react';
 import { EditorView } from '@codemirror/view';
 import { PeekWindow, makeResolveSrc } from '../peek-window';
+import { installPseudoLocale } from '../../../shared/i18n/__tests__/pseudo-locale';
+import { untranslatedText } from '../../i18n/__tests__/untranslated-text';
 
 class StubResizeObserver {
   observe() {}
@@ -192,6 +194,29 @@ describe('error states', () => {
     expect(win.querySelector('.peek-error')).not.toBeNull();
     expect(win.querySelector('.peek-error')?.textContent).toContain('boom');
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('Peek window errors show translated text with the original error detail', async () => {
+    const restore = await installPseudoLocale();
+    try {
+      setup();
+      act(() =>
+        root.render(
+          <PeekWindow
+            path="notes/foo.md"
+            anchorRect={makeAnchorRect()}
+            stackDepth={0}
+            fetcher={makeRejectedFetcher(new Error('boom'))}
+          />,
+        ),
+      );
+      expect(document.body.querySelector('.peek-loading')?.textContent).toBe('⟦Loading…⟧');
+      await act(async () => {});
+      expect(document.body.querySelector('.peek-error')?.textContent).toBe('⟦Error: Error: boom⟧');
+      expect(untranslatedText(document.body, { allow: ['notes/foo.md'], skip: [] })).toEqual([]);
+    } finally {
+      await act(restore);
+    }
   });
 
   it('calls onClose silently on ENOENT without showing error', async () => {
