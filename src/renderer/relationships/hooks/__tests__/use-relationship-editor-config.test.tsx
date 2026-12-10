@@ -6,7 +6,11 @@ import { createRoot, type Root } from 'react-dom/client';
 import { act, StrictMode, type ReactNode } from 'react';
 import { renderHook } from '@testing-library/react';
 import { EditorState, type Extension } from '@codemirror/state';
-import { relationshipTagsSpec, type RelationshipDefaults } from '../../../../shared/relationships';
+import {
+  relationshipTagsSpec,
+  type Ledger,
+  type RelationshipDefaults,
+} from '../../../../shared/relationships';
 import { directiveSettings } from '../../editor/config';
 import type { ExternalSetConflictEntry } from '../../domain/external-set-conflicts';
 
@@ -15,6 +19,7 @@ const state = vi.hoisted(() => ({
   onDefaultsChangedCb: null as ((defaults: RelationshipDefaults) => void) | null,
   onChangedCbs: [] as Array<() => void>,
   ledgerFetches: 0,
+  ledgers: [] as Ledger[],
   undatedFetches: 0,
   undatedSets: [] as Array<{ trackId: string; holder: string; observer: string; path: string }>,
 }));
@@ -36,7 +41,7 @@ vi.mock('../../data', () => ({
     },
     getAllLedgers: () => {
       state.ledgerFetches++;
-      return Promise.resolve([]);
+      return Promise.resolve(state.ledgers);
     },
     getUndatedSets: () => {
       state.undatedFetches++;
@@ -80,6 +85,7 @@ beforeEach(() => {
   state.onDefaultsChangedCb = null;
   state.onChangedCbs = [];
   state.ledgerFetches = 0;
+  state.ledgers = [];
   state.undatedSets = [];
   state.undatedFetches = 0;
   container = document.createElement('div');
@@ -204,7 +210,7 @@ describe('useRelationshipEditorConfig ledger snapshot under StrictMode', () => {
     return <StrictMode>{children}</StrictMode>;
   }
 
-  it('shares one ledger fetch until a change, and leaves no listener after unmount', async () => {
+  it('loads the saved ledgers up front, refreshes them on a change, and leaves no listener after unmount', async () => {
     const { result, unmount } = renderHook(
       () =>
         useRelationshipEditorConfig({
@@ -220,25 +226,37 @@ describe('useRelationshipEditorConfig ledger snapshot under StrictMode', () => {
     const trackUsage = () =>
       settingsOf(result.current.liveExtensions).choices.trackUsage?.({
         trackId: relationshipTagsSpec.id,
-        anchor: 0,
-        doc: '',
+        directives: [],
+        excludeOrdinal: -1,
       });
 
     expect(state.onChangedCbs).toHaveLength(1);
+    await flush();
+    // Answered synchronously, without a fetch per call.
+    const fetches = state.ledgerFetches;
+    expect(trackUsage()).toEqual(new Map());
+    expect(trackUsage()).toEqual(new Map());
+    expect(state.ledgerFetches).toBe(fetches);
 
-    await act(async () => {
-      await trackUsage();
-      await trackUsage();
-    });
-    expect(state.ledgerFetches).toBe(1);
-
+    state.ledgers = [
+      {
+        holder: 'haaa',
+        observer: 'oaaa',
+        track: relationshipTagsSpec.id,
+        deltas: [{ op: 'add', key: 'member', at: 50, declaredIn: { path: 'a.md', ordinal: 0 } }],
+      },
+    ];
     await act(async () => {
       for (const cb of [...state.onChangedCbs]) cb();
     });
-    await act(async () => {
-      await trackUsage();
-    });
-    expect(state.ledgerFetches).toBe(2);
+    await flush();
+    expect(state.ledgerFetches).toBe(fetches + 1);
+    expect(trackUsage()).toEqual(
+      new Map([
+        ['haaa', 50],
+        ['oaaa', 50],
+      ]),
+    );
 
     unmount();
     expect(state.onChangedCbs).toHaveLength(0);

@@ -142,7 +142,12 @@ export type {
   FileDeltas,
   LedgerKeyTriple,
 } from './derive-file-deltas.js';
-export { deltasForFile, ledgerKey, splitLedgerKey } from './derive-file-deltas.js';
+export {
+  deltasForDirectives,
+  deltasForFile,
+  ledgerKey,
+  splitLedgerKey,
+} from './derive-file-deltas.js';
 
 // Undated-Set conflict detection (shared by the main store and the editor)
 export type {

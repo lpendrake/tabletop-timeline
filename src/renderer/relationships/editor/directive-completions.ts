@@ -8,10 +8,11 @@
  *
  * Ranking, filtering and create rules are pure and live in
  * `domain/directive-values.ts`; this file only wires them to CodeMirror and
- * the host's (possibly async) lookups.
+ * the host's lookups. Every lookup a list needs (notes, held tags, track
+ * usage) is synchronous, so a list is worked out in the same keystroke that
+ * asks for it and Tab/Enter never wait.
  */
 import {
-  CompletionContext as Context,
   acceptCompletion,
   completionStatus,
   pickedCompletion,
@@ -20,7 +21,7 @@ import {
   type CompletionContext,
   type CompletionResult,
 } from '@codemirror/autocomplete';
-import { MapMode, Prec, type EditorState, type Extension, type Text } from '@codemirror/state';
+import { MapMode, Prec, type EditorState, type Extension } from '@codemirror/state';
 import { EditorView, ViewPlugin, keymap, type Command, type ViewUpdate } from '@codemirror/view';
 import {
   noteIdOf,
@@ -37,7 +38,11 @@ import {
   editorAutocompletion,
 } from '../../shared/markdown-editor';
 import { directivesIn } from './parsed-directives';
-import { directiveSettings, type RelationshipCompletionOptions } from './config';
+import {
+  directiveSettings,
+  type RelationshipCompletionOptions,
+  type TrackUsageQuery,
+} from './config';
 import { adjacentSlot, roleHasChoices } from '../domain/directive-layout';
 import { displayFor, liveSlotAt, moveToAdjacentBlank } from './directives';
 import {
@@ -61,35 +66,6 @@ import { t } from '../../../shared/i18n';
 const NOTE_LIMIT = 50;
 
 /**
- * Async host lookups, cached per exact query for as long as the document is
- * unchanged. Keyed on the immutable `Text` object, so any edit starts fresh
- * and a stale answer can never be served for a changed buffer.
- */
-const lookupCache = new WeakMap<Text, Map<string, Promise<unknown>>>();
-
-function cachedLookup<T>(
-  doc: Text,
-  key: string,
-  run: (() => Promise<T>) | null,
-): Promise<T | null> {
-  if (!run) return Promise.resolve(null);
-  let byKey = lookupCache.get(doc);
-  if (!byKey) {
-    byKey = new Map();
-    lookupCache.set(doc, byKey);
-  }
-  let pending = byKey.get(key) as Promise<T | null> | undefined;
-  if (!pending) {
-    pending = run().then(
-      (result) => result,
-      () => null,
-    );
-    byKey.set(key, pending);
-  }
-  return pending;
-}
-
-/**
  * Writes `value` into the blank at `from`–`to` and selects the next blank's
  * value (or puts the caret just past the directive after the last one), as
  * one transaction and one undo step.
@@ -101,13 +77,17 @@ export function writeAndAdvance(
   to: number,
   value: string,
 ): void {
-  const changes = { from, to, insert: value };
-  const after = view.state.update({ changes }).state;
-  const end = from + value.length;
-  const directive = directivesIn(after).find((d) => d.from <= end && end <= d.to);
-  const next = directive ? adjacentSlot(directive, end, 1) : null;
+  const changes = view.state.changes({ from, to, insert: value });
+  // The next blank is found in the directive as it is now and mapped through
+  // the write, rather than by building the new state just to look (which would
+  // parse the whole document an extra time on every pick).
+  const directive = directivesIn(view.state).find((d) => d.from <= from && to <= d.to);
+  const next = directive ? adjacentSlot(directive, to, 1) : null;
+  const after = (pos: number) => changes.mapPos(pos, 1);
   // Like Tab, arriving in the next blank selects its whole value.
-  const selection = next ? { anchor: next.from, head: next.to } : { anchor: directive?.to ?? end };
+  const selection = next
+    ? { anchor: after(next.from), head: after(next.to) }
+    : { anchor: directive ? after(directive.to) : from + value.length };
   view.dispatch({
     changes,
     selection,
@@ -268,9 +248,9 @@ function createCompletion(
 }
 
 /**
- * A blank's choices before any async narrowing, best first. Cheap and
- * synchronous, so a key press can tell straight away whether a typed query
- * matches anything at all.
+ * A blank's choices before a Remove's held-tag narrowing, best first, so a
+ * key press can tell straight away whether a typed query matches anything at
+ * all.
  */
 function baseChoices(
   state: EditorState,
@@ -295,29 +275,37 @@ function baseChoices(
   return { query, choices: [] };
 }
 
-/** The async narrowing a Remove applies: held tags, or observers sharing the tag. `null` = no narrowing. */
-async function narrowing(
+/** What a host lookup needs about the buffer: the directives the editor already parsed, and which one is being edited. */
+function bufferContext(state: EditorState, directive: ParsedDirective): TrackUsageQuery {
+  return {
+    trackId: directive.trackId,
+    directives: directivesIn(state),
+    excludeOrdinal: directive.ordinal,
+  };
+}
+
+/**
+ * What a Remove keeps of a blank's choices: the held tags, or the observers
+ * sharing the tag. `'all'` when the blank isn't narrowed; `'unknown'` when it
+ * should be but the host's held tags aren't loaded yet — every choice is
+ * listed, but none is picked unless the user moves onto it.
+ */
+type Narrowing = string[] | 'all' | 'unknown';
+
+function narrowing(
   state: EditorState,
   directive: ParsedDirective,
   role: Role,
   actionKind: ActionKind | undefined,
   opts: RelationshipCompletionOptions,
-): Promise<string[] | null> {
-  if (actionKind !== 'remove' || (role !== 'observer' && role !== 'option')) {
-    return Promise.resolve(null);
-  }
+): Narrowing {
+  if (actionKind !== 'remove' || (role !== 'observer' && role !== 'option')) return 'all';
   const holder = noteIdOf(roleValue(directive, 'holder') ?? '');
-  if (role === 'observer' && !roleValue(directive, 'option')) return Promise.resolve(null);
+  if (role === 'observer' && !roleValue(directive, 'option')) return 'all';
+  if (!holder || !opts.heldTags) return 'all';
 
-  const doc = state.doc.toString();
-  const lookup = opts.heldTags;
-  const run =
-    holder && lookup
-      ? () => lookup({ trackId: directive.trackId, holder, anchor: directive.from, doc })
-      : null;
-  // One cached call per holder, shared by both the tag and observer blanks.
-  const byObserver = await cachedLookup(state.doc, `held:${directive.from}:${holder}`, run);
-  if (byObserver === null) return null;
+  const byObserver = opts.heldTags({ ...bufferContext(state, directive), holder });
+  if (byObserver === null) return 'unknown';
 
   if (role === 'observer') {
     const option = roleValue(directive, 'option') as string;
@@ -327,39 +315,39 @@ async function narrowing(
   return observer ? (byObserver.get(observer) ?? []) : unionHeldTags(byObserver);
 }
 
-/** The notes the track already uses, or `null` when unknown (no host callback, or the lookup failed). */
+/** The notes the track already uses, or `null` when unknown (no host callback, or its data isn't loaded yet). */
 function trackUsage(
   state: EditorState,
   directive: ParsedDirective,
   opts: RelationshipCompletionOptions,
-): Promise<NoteUsage | null> {
-  const lookup = opts.trackUsage;
-  const doc = state.doc.toString();
-  const run = lookup
-    ? () => lookup({ trackId: directive.trackId, anchor: directive.from, doc })
-    : null;
-  return cachedLookup(state.doc, `usage:${directive.from}:${directive.trackId}`, run);
+): NoteUsage | null {
+  return opts.trackUsage?.(bufferContext(state, directive)) ?? null;
 }
 
-async function completeBlank(context: CompletionContext): Promise<CompletionResult | null> {
-  const { state } = context;
-  const hit = liveSlotAt(state, context.pos);
+interface BlankChoices {
+  result: CompletionResult | null;
+  /** The list should be narrowed to held tags but couldn't be yet (see `Narrowing`). */
+  unverified: boolean;
+}
+
+const NO_CHOICES_AT: BlankChoices = { result: null, unverified: false };
+
+/** The list for the blank at `pos`, best first. */
+function blankChoices(state: EditorState, pos: number): BlankChoices {
+  const hit = liveSlotAt(state, pos);
   const track = hit?.model.track;
-  if (!hit || !track || !roleHasChoices(hit.slot.role, track)) return null;
+  if (!hit || !track || !roleHasChoices(hit.slot.role, track)) return NO_CHOICES_AT;
   const { directive, slot } = hit;
   const opts = state.facet(directiveSettings).choices;
   const action = track.action(directive.actionKey);
   const { query, choices } = baseChoices(state, hit, opts);
-  const narrowed = filterHeldOptions(
-    choices,
-    await narrowing(state, directive, slot.role, action?.kind, opts),
-  );
-  if (context.aborted) return null;
+  const keep = narrowing(state, directive, slot.role, action?.kind, opts);
+  const narrowed = filterHeldOptions(choices, Array.isArray(keep) ? keep : null);
+  const unverified = keep === 'unknown';
 
   let options: Completion[];
   if (slot.role === 'holder' || slot.role === 'observer') {
-    const usage = await trackUsage(state, directive, opts);
-    if (context.aborted) return null;
+    const usage = trackUsage(state, directive, opts);
     const notes = sectionNotes({
       role: slot.role,
       options: narrowed,
@@ -382,8 +370,12 @@ async function completeBlank(context: CompletionContext): Promise<CompletionResu
     options.push(createCompletion(directive, query, true, opts.createOption));
   }
 
-  if (options.length === 0) return null;
-  return { from: slot.from, to: slot.to, options, filter: false };
+  if (options.length === 0) return { result: null, unverified };
+  return { result: { from: slot.from, to: slot.to, options, filter: false }, unverified };
+}
+
+function completeBlank(context: CompletionContext): CompletionResult | null {
+  return blankChoices(context.state, context.pos).result;
 }
 
 type LiveSlotHit = NonNullable<ReturnType<typeof liveSlotAt>>;
@@ -412,10 +404,15 @@ function keepPick(view: EditorView): boolean {
 
 /**
  * Autocompletion's own Enter (its keymap is registered by MD ahead of this
- * module's) would swap a blank's pick for the list's highlighted row, so on a
- * blank holding a pick, Enter is handled here first and keeps it, as Tab does.
+ * module's) would take the list's highlighted row whatever it is — swapping a
+ * blank's pick, or taking a row Tab holds back. So on a choice blank, Enter
+ * is handled here first: a typed query, a held pick or a pinned default
+ * holder go as with Tab (`acceptTypedQuery`); otherwise Enter takes the
+ * highlighted row (Enter accepts what's highlighted, Tab what's typed), but
+ * never a row Tab would hold back — a "Create …" row, or any row while a
+ * Remove's held tags are unknown — unless the user arrowed to it.
  */
-const enterKeepsPick = Prec.highest(
+const enterOnChoiceBlank = Prec.highest(
   EditorView.domEventHandlers({
     keydown(event, view) {
       if (
@@ -427,23 +424,36 @@ const enterKeepsPick = Prec.highest(
       ) {
         return false;
       }
-      const hit = choiceBlankAt(view.state);
-      return hit !== null && holdsPick(view.state, hit) && keepPick(view);
+      if (acceptTypedQuery(view)) return true;
+      // Autocompletion's own Enter must not take a row Tab would hold back.
+      const { state } = view;
+      if (!choiceBlankAt(state) || completionStatus(state) !== 'active' || steered.has(view)) {
+        return false;
+      }
+      const selected = selectedCompletion(state);
+      const heldBack =
+        selected !== null &&
+        (createRows.has(selected) || blankChoices(state, state.selection.main.head).unverified);
+      return heldBack && moveToAdjacentBlank(view, 1);
     },
   }),
 );
 
 /**
  * Tab or Enter on a typed query (or an empty holder blank with a pinned
- * default holder) picks a real match without waiting on the popup: the highlighted one when the list is open, otherwise the first row
- * the source would show, computed straight from it — so typing "spi" and pressing Tab
- * always fills Spire Watch, however fast it's typed. On a blank that already
+ * default holder) picks a real match without waiting on the popup: the
+ * highlighted one when the list is open, otherwise the first row the source
+ * would show, computed straight from it in the same keystroke — so typing
+ * "spi" and pressing Tab always fills Spire Watch and moves on, however fast
+ * it's typed and whatever is typed next. On a blank that already
  * holds a pick, they keep it and move on, even with the list open.
  *
  * Never a "Create …" row unless the user moved the highlight onto it:
- * creating a tag is permanent, so a typo plus Tab must not do it. And when
- * nothing matches, the key isn't taken, so the directive keymap moves on to
- * the next blank as usual, leaving the typed text (shown as a problem).
+ * creating a tag is permanent, so a typo plus Tab or Enter must not do it.
+ * Likewise on a Remove whose held tags aren't loaded yet: the list shows
+ * every tag, so only a row the user moved onto is taken. When nothing is
+ * taken, the caret moves on to the next blank, leaving the typed text (shown
+ * as a problem).
  */
 const acceptTypedQuery: Command = (view) => {
   const { state } = view;
@@ -467,27 +477,26 @@ const acceptTypedQuery: Command = (view) => {
       : null;
   if (!pinned && hit.slot.value === '') return false;
 
+  const { result, unverified } = blankChoices(state, sel.head);
   if (completionStatus(state) === 'active') {
     const selected = selectedCompletion(state);
-    const explicitCreate = selected && createRows.has(selected) && steered.has(view);
-    if (selected && (!createRows.has(selected) || explicitCreate) && acceptCompletion(view)) {
-      return true;
-    }
+    // A row the user moved onto is always theirs; otherwise never a "Create …"
+    // row, and nothing from a list that isn't narrowed as it should be yet.
+    const onPurpose = steered.has(view);
+    const takes = selected && (onPurpose || (!createRows.has(selected) && !unverified));
+    if (takes && acceptCompletion(view)) return true;
   }
-  if (choices.length === 0) return false;
+  // Nothing matches, or nothing is verified yet: leave the typed text and move
+  // on. The key is taken here, so autocompletion's own Enter can't take a row
+  // held back above.
+  if (choices.length === 0 || unverified) return moveToAdjacentBlank(view, 1);
 
-  const doc = state.doc;
-  void completeBlank(new Context(state, sel.head, true)).then((result) => {
-    // Drop the answer if the buffer changed while it was being worked out.
-    if (view.state.doc !== doc) return;
-    const top = result?.options.find((o) => !createRows.has(o));
-    if (result && top && typeof top.apply === 'function') {
-      top.apply(view, top, result.from, result.to ?? result.from);
-    } else {
-      moveToAdjacentBlank(view, 1);
-    }
-  });
-  return true;
+  const top = result?.options.find((o) => !createRows.has(o));
+  if (result && top && typeof top.apply === 'function') {
+    top.apply(view, top, result.from, result.to ?? result.from);
+    return true;
+  }
+  return moveToAdjacentBlank(view, 1);
 };
 
 /**
@@ -500,7 +509,7 @@ export const directiveCompletions: Extension = [
   Prec.high(completionSources.of(completeBlank)),
   mapTrackedPositions,
   noteSteering,
-  enterKeepsPick,
+  enterOnChoiceBlank,
   // Ahead of the directive keymap's own Tab/Enter (which move between blanks).
   Prec.highest(
     keymap.of([

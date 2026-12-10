@@ -13,6 +13,7 @@ import {
   makeTrackUsageResolver,
 } from '../host-config';
 import {
+  parseDirectives,
   relationshipTagsSpec,
   type Ledger,
   type TrackLibrary,
@@ -20,9 +21,18 @@ import {
 
 const LIBRARY: TrackLibrary = { custom: [], optionAdditions: {}, deleted: [] };
 
+/** The buffer context the editor sends: `doc`'s directives, and the ordinal of the one starting at `anchor` (none: -1). */
+function buffer(doc: string, anchor: number) {
+  const { directives } = parseDirectives(doc);
+  return {
+    directives,
+    excludeOrdinal: directives.find((d) => d.from === anchor)?.ordinal ?? -1,
+  };
+}
+
 describe('makeHeldTagsResolver', () => {
   const trackId = relationshipTagsSpec.id;
-  const ledgers = vi.fn<() => Promise<Ledger[]>>();
+  const ledgers = vi.fn<() => Ledger[] | null>();
 
   function ledger(observer: string, deltas: Ledger['deltas']): Ledger {
     return { holder: 'haaa', observer, track: trackId, deltas };
@@ -32,8 +42,8 @@ describe('makeHeldTagsResolver', () => {
     ledgers.mockReset();
   });
 
-  it('folds every observer of the holder using the injected ledgers', async () => {
-    ledgers.mockResolvedValue([
+  it('folds every observer of the holder using the injected ledgers', () => {
+    ledgers.mockReturnValue([
       ledger('oaaa', [
         { op: 'add', key: 'member', at: null, declaredIn: { path: 'notes/a.md', ordinal: 0 } },
         { op: 'add', key: 'employee', at: null, declaredIn: { path: 'notes/a.md', ordinal: 1 } },
@@ -46,13 +56,13 @@ describe('makeHeldTagsResolver', () => {
       at: () => 100,
     });
 
-    const result = await resolver({ trackId, holder: 'haaa', anchor: 0, doc: '' });
+    const result = resolver({ trackId, holder: 'haaa', ...buffer('', 0) });
     expect(ledgers).toHaveBeenCalledTimes(1);
-    expect(result.get('oaaa')).toEqual(['member', 'employee']);
+    expect(result?.get('oaaa')).toEqual(['member', 'employee']);
   });
 
-  it("heldTags reads only the holder's ledgers", async () => {
-    ledgers.mockResolvedValue([
+  it("heldTags reads only the holder's ledgers", () => {
+    ledgers.mockReturnValue([
       ledger('oaaa', [
         { op: 'add', key: 'member', at: null, declaredIn: { path: 'notes/a.md', ordinal: 0 } },
       ]),
@@ -72,25 +82,36 @@ describe('makeHeldTagsResolver', () => {
       at: () => 100,
     });
 
-    const result = await resolver({ trackId, holder: 'haaa', anchor: 0, doc: '' });
-    expect(result.get('oaaa')).toEqual(['member']);
-    expect(result.has('ocase')).toBe(false);
+    const result = resolver({ trackId, holder: 'haaa', ...buffer('', 0) });
+    expect(result?.get('oaaa')).toEqual(['member']);
+    expect(result?.has('ocase')).toBe(false);
   });
 
-  it('returns an empty map when unsaved (no current path) — Remove is event-only', async () => {
+  it('returns an empty map when unsaved (no current path) — Remove is event-only', () => {
     const resolver = makeHeldTagsResolver({
       library: LIBRARY,
       ledgers,
       currentPath: () => null,
       at: () => 100,
     });
-    const result = await resolver({ trackId, holder: 'haaa', anchor: 0, doc: '' });
-    expect(result.size).toBe(0);
+    const result = resolver({ trackId, holder: 'haaa', ...buffer('', 0) });
+    expect(result?.size).toBe(0);
     expect(ledgers).not.toHaveBeenCalled();
   });
 
-  it("re-derives the current file's deltas from the buffer instead of the saved snapshot", async () => {
-    ledgers.mockResolvedValue([
+  it('answers null (unknown, so unfiltered) while the saved ledgers have not loaded', () => {
+    ledgers.mockReturnValue(null);
+    const resolver = makeHeldTagsResolver({
+      library: LIBRARY,
+      ledgers,
+      currentPath: () => 'events/e.md',
+      at: () => 100,
+    });
+    expect(resolver({ trackId, holder: 'haaa', ...buffer('', 0) })).toBeNull();
+  });
+
+  it("re-derives the current file's deltas from the buffer instead of the saved snapshot", () => {
+    ledgers.mockReturnValue([
       ledger('oaaa', [
         // Saved state of this same file: only 'member'.
         { op: 'add', key: 'member', at: 100, declaredIn: { path: 'events/e.md', ordinal: 0 } },
@@ -108,13 +129,13 @@ describe('makeHeldTagsResolver', () => {
     });
 
     const anchor = doc.indexOf('{{tg01.gains {holder:[[haaa]]} is now {option:member}');
-    const result = await resolver({ trackId, holder: 'haaa', anchor, doc });
+    const result = resolver({ trackId, holder: 'haaa', ...buffer(doc, anchor) });
 
-    expect(result.get('oaaa')).toEqual(['employee']); // saved 'member' dropped; buffer's 'member' excluded (being edited)
+    expect(result?.get('oaaa')).toEqual(['employee']); // saved 'member' dropped; buffer's 'member' excluded (being edited)
   });
 
-  it('includes a mirrored tag from a mutual option declared elsewhere in the SAME buffer', async () => {
-    ledgers.mockResolvedValue([]);
+  it('includes a mirrored tag from a mutual option declared elsewhere in the SAME buffer', () => {
+    ledgers.mockReturnValue([]);
     const doc = [
       '{{tg01.gains {holder:[[oaaa]]} is now {option:married} with {observer:[[haaa]]} — {reason:}}}',
       '{{tg01.loses {holder:[[haaa]]} is now {option:} with {observer:[[oaaa]]} — {reason:}}}',
@@ -129,16 +150,16 @@ describe('makeHeldTagsResolver', () => {
     // The 'loses' directive's tag blank: holder haaa — its held options must
     // include the mirror of the 'married' the OTHER directive gave (oaaa, haaa).
     const anchor = doc.indexOf('{{tg01.loses');
-    const result = await resolver({ trackId, holder: 'haaa', anchor, doc });
+    const result = resolver({ trackId, holder: 'haaa', ...buffer(doc, anchor) });
 
-    expect(result.get('oaaa')).toEqual(['married']);
+    expect(result?.get('oaaa')).toEqual(['married']);
   });
 });
 
 describe('makeTrackUsageResolver', () => {
   const trackId = relationshipTagsSpec.id;
   const DAY = 86400;
-  const ledgers = vi.fn<() => Promise<Ledger[]>>();
+  const ledgers = vi.fn<() => Ledger[] | null>();
 
   function ledger(holder: string, observer: string, deltas: Ledger['deltas']): Ledger {
     return { holder, observer, track: trackId, deltas };
@@ -157,8 +178,8 @@ describe('makeTrackUsageResolver', () => {
     ledgers.mockReset();
   });
 
-  it('trackUsage reads the injected ledgers only when called', async () => {
-    ledgers.mockResolvedValue([]);
+  it('trackUsage reads the injected ledgers only when called', () => {
+    ledgers.mockReturnValue([]);
     const resolver = makeTrackUsageResolver({
       library: LIBRARY,
       ledgers,
@@ -168,12 +189,12 @@ describe('makeTrackUsageResolver', () => {
     });
     expect(ledgers).not.toHaveBeenCalled();
 
-    await resolver({ trackId, anchor: 0, doc: '' });
+    resolver({ trackId, ...buffer('', 0) });
     expect(ledgers).toHaveBeenCalledTimes(1);
   });
 
-  it('trackUsage returns used notes with proximity to the event date', async () => {
-    ledgers.mockResolvedValue([
+  it('trackUsage returns used notes with proximity to the event date', () => {
+    ledgers.mockReturnValue([
       // Holder haaa is used at day 1 (nearest to day 2) and day 10.
       ledger('haaa', 'oaaa', [
         add('member', DAY, 'events/a.md', 0),
@@ -189,7 +210,7 @@ describe('makeTrackUsageResolver', () => {
       place: 'event',
     });
 
-    const result = await resolver({ trackId, anchor: 0, doc: '' });
+    const result = resolver({ trackId, ...buffer('', 0) });
     expect(result).toEqual(
       new Map<string, number | null>([
         ['haaa', DAY],
@@ -199,8 +220,8 @@ describe('makeTrackUsageResolver', () => {
     );
   });
 
-  it('trackUsage excludes the directive at the anchor', async () => {
-    ledgers.mockResolvedValue([]);
+  it('trackUsage excludes the directive being edited', () => {
+    ledgers.mockReturnValue([]);
     const doc = [
       '{{tg01.gains {holder:[[haaa]]} is now {option:member} with {observer:[[oaaa]]} — {reason:}}}',
       '{{tg01.gains {holder:[[haaa]]} is now {option:married} with {observer:[[obbb]]} — {reason:}}}',
@@ -214,14 +235,14 @@ describe('makeTrackUsageResolver', () => {
     });
 
     const anchor = doc.indexOf('{{tg01.gains {holder:[[haaa]]} is now {option:married}');
-    const result = await resolver({ trackId, anchor, doc });
+    const result = resolver({ trackId, ...buffer(doc, anchor) });
 
-    expect(result.has('oaaa')).toBe(true);
-    expect(result.has('obbb')).toBe(false);
+    expect(result?.has('oaaa')).toBe(true);
+    expect(result?.has('obbb')).toBe(false);
   });
 
-  it('trackUsage still works for an unsaved buffer', async () => {
-    ledgers.mockResolvedValue([ledger('haaa', 'oaaa', [add('member', DAY, 'events/a.md', 0)])]);
+  it('trackUsage still works for an unsaved buffer', () => {
+    ledgers.mockReturnValue([ledger('haaa', 'oaaa', [add('member', DAY, 'events/a.md', 0)])]);
     // A buffer directive on the same track, with its blank at -1 (not this directive's `from`).
     const doc =
       '{{tg01.gains {holder:[[haaa]]} is now {option:married} with {observer:[[obbb]]} — {reason:}}}';
@@ -233,7 +254,7 @@ describe('makeTrackUsageResolver', () => {
       place: 'event',
     });
 
-    const result = await resolver({ trackId, anchor: -1, doc });
+    const result = resolver({ trackId, ...buffer(doc, -1) });
     // Saved ledger: haaa and oaaa used at day 1 (2 days away). Buffer: haaa and obbb at day 3 (on the date).
     expect(result).toEqual(
       new Map<string, number | null>([
@@ -244,7 +265,7 @@ describe('makeTrackUsageResolver', () => {
     );
   });
 
-  it('trackUsage returns an empty map for an unknown track', async () => {
+  it('trackUsage returns an empty map for an unknown track', () => {
     const resolver = makeTrackUsageResolver({
       library: LIBRARY,
       ledgers,
@@ -253,9 +274,21 @@ describe('makeTrackUsageResolver', () => {
       place: 'event',
     });
 
-    const result = await resolver({ trackId: 'no-such-track', anchor: 0, doc: '' });
-    expect(result.size).toBe(0);
+    const result = resolver({ trackId: 'no-such-track', ...buffer('', 0) });
+    expect(result?.size).toBe(0);
     expect(ledgers).not.toHaveBeenCalled();
+  });
+
+  it('trackUsage answers null (every note unused) while the saved ledgers have not loaded', () => {
+    ledgers.mockReturnValue(null);
+    const resolver = makeTrackUsageResolver({
+      library: LIBRARY,
+      ledgers,
+      currentPath: () => 'events/e.md',
+      at: () => DAY,
+      place: 'event',
+    });
+    expect(resolver({ trackId, ...buffer('', 0) })).toBeNull();
   });
 });
 
@@ -263,7 +296,7 @@ describe('buildRelationshipEditorConfig', () => {
   it('exposes trackUsage in choices', () => {
     const trackUsage = makeTrackUsageResolver({
       library: LIBRARY,
-      ledgers: () => Promise.resolve([]),
+      ledgers: () => [],
       currentPath: () => 'events/e.md',
       at: () => null,
       place: 'note',

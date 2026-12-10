@@ -137,7 +137,7 @@ export function useRelationshipEditorConfig(
       library,
       currentPath,
       at: () => optsRef.current.at(),
-      ledgers: () => ledgerSnapshot.all(),
+      ledgers: () => ledgerSnapshot.current(),
     };
     const heldTags = makeHeldTagsResolver(deps);
     const trackUsage = makeTrackUsageResolver({ ...deps, place: opts.place });

@@ -19,6 +19,7 @@ import {
 } from '@codemirror/autocomplete';
 import { directiveBorderClass, insertDirective } from '../directives';
 import { buildRelationshipMenuItems } from '../menu';
+import { makeHeldTagsResolver } from '../host-config';
 import {
   relationshipEditorExtensions,
   relationshipPreviewExtensions,
@@ -230,7 +231,7 @@ const HOLDER_ONLY_CHANGE = serialiseTemplate('rp01', 'change', CHANGE_TEMPLATE, 
   holder: `[[${PARTY}]]`,
 });
 
-const usageOf = (entries: Array<[string, number | null]>) => async () =>
+const usageOf = (entries: Array<[string, number | null]>) => () =>
   new Map<string, number | null>(entries);
 
 describe('rendering', () => {
@@ -698,7 +699,7 @@ describe('choices', () => {
 
   it('a different event date reorders the used section', async () => {
     let at: 'early' | 'late' = 'early';
-    const trackUsage = vi.fn(async () =>
+    const trackUsage = vi.fn(() =>
       at === 'early'
         ? new Map([
             [PARTY, DAY],
@@ -801,7 +802,7 @@ describe('choices', () => {
 
   it('Remove narrowing is sectioned', async () => {
     const heldTags = vi.fn(
-      async () =>
+      () =>
         new Map([
           [SPIRE, ['married']],
           [TIGERS, ['married']],
@@ -943,8 +944,8 @@ describe('choices', () => {
     expect(rows[3]).toEqual({ label: 'Note 00', section: UNUSED });
   });
 
-  it('a rejected trackUsage lookup lists every note as not used', async () => {
-    const trackUsage = () => Promise.reject(new Error('io'));
+  it('track usage not loaded yet lists every note as not used', async () => {
+    const trackUsage = () => null;
     const view = makeView(EMPTY_CHANGE, { choices: { trackUsage } });
     tabInto(view, 'observer');
     expect(await openRows(view)).toEqual([
@@ -952,26 +953,6 @@ describe('choices', () => {
       { label: 'The Party', section: UNUSED },
       { label: 'White Tigers', section: UNUSED },
     ]);
-  });
-
-  it('trackUsage is called once per document and directive and re-queried after an edit', async () => {
-    const trackUsage = vi.fn(async () => new Map<string, number | null>());
-    const view = makeView(EMPTY_CHANGE, { choices: { trackUsage } });
-    tabInto(view, 'holder');
-    await openList(view);
-    press(view, 'Tab');
-    await openList(view);
-    expect(trackUsage).toHaveBeenCalledTimes(1);
-    expect(trackUsage).toHaveBeenCalledWith({ trackId: 'rp01', anchor: 0, doc: EMPTY_CHANGE });
-
-    view.dispatch({ changes: { from: 0, insert: ' ' } });
-    tabInto(view, 'holder');
-    await vi.waitFor(() => expect(trackUsage).toHaveBeenCalledTimes(2));
-    expect(trackUsage).toHaveBeenLastCalledWith({
-      trackId: 'rp01',
-      anchor: 1,
-      doc: ` ${EMPTY_CHANGE}`,
-    });
   });
 
   it('make-default row follows its note within the same section', async () => {
@@ -1006,6 +987,16 @@ describe('choices', () => {
     expect(completionStatus(view.state)).not.toBe('active');
     press(view, 'Tab');
     await vi.waitFor(() => expect(doc(view)).toContain('{holder:[[a1b2]]}'));
+  });
+
+  it('Tab on a typed query picks and moves on in the same keystroke, so typing straight on fills the next blank', () => {
+    const view = makeView(EMPTY_CHANGE, { choices: { trackUsage: usageOf([[SPIRE, DAY]]) } });
+    caretAt(view, valueStart(view, 'holder'));
+    type(view, 'Party');
+    press(view, 'Tab');
+    type(view, 'Silver');
+    expect(doc(view)).toContain(`{holder:[[${PARTY}]]}`);
+    expect(doc(view)).toContain('{observer:Silver}');
   });
 
   it('with no default holder set, the holder blank offers an extra "make it the default" row alongside the normal pick', async () => {
@@ -1082,6 +1073,45 @@ describe('choices', () => {
     expect(doc(view)).toContain('{option:marired}');
   });
 
+  it('a real Enter on a typo with the list open never creates it either', async () => {
+    const createOption = vi.fn(async () => ({ key: 'marired' }));
+    const view = makeView(EMPTY_GAINS, { choices: { createOption } });
+    caretAt(view, valueStart(view, 'option'));
+    type(view, 'marired');
+    await openList(view);
+    await settle();
+    keydown(view, 'Enter');
+    await settle();
+    expect(createOption).not.toHaveBeenCalled();
+    expect(doc(view)).toContain('{option:marired}');
+    expect(head(view)).toBe(valueEnd(view, 'observer'));
+  });
+
+  it('a real Enter on a typo tag arrived at by Tab, with Create highlighted, never creates it', async () => {
+    const createOption = vi.fn(async () => ({ key: 'boss' }));
+    const view = makeView(UNKNOWN_OPTION, { choices: { createOption } });
+    caretAt(view, valueEnd(view, 'holder'));
+    press(view, 'Tab');
+    expect(await openList(view)).toEqual(['Create "boss"', 'Create "boss" (symmetrical)']);
+    await settle();
+    keydown(view, 'Enter');
+    await settle();
+    expect(createOption).not.toHaveBeenCalled();
+    expect(doc(view)).toBe(UNKNOWN_OPTION);
+    expect(head(view)).toBe(valueEnd(view, 'observer'));
+  });
+
+  it('a real Enter on an empty Remove tag blank never writes a tag while held tags are not loaded', async () => {
+    const view = makeView(LOSES_WITH_HOLDER, { choices: { heldTags: () => null } });
+    caretAt(view, valueEnd(view, 'holder'));
+    press(view, 'Tab');
+    // Unfiltered: every tag is listed, the first one highlighted.
+    expect(await openList(view)).toContain('member');
+    await settle();
+    keydown(view, 'Enter');
+    expect(doc(view)).toBe(LOSES_WITH_HOLDER);
+  });
+
   it('a note query that matches nothing lets Tab move on instead of swallowing it', () => {
     const view = makeView(EMPTY_CHANGE);
     caretAt(view, valueStart(view, 'observer'));
@@ -1133,7 +1163,7 @@ describe('choices', () => {
   });
 
   it('a Remove tag blank lists only held tags and never offers create', async () => {
-    const heldTags = vi.fn(async () => new Map([['e5f6', ['married']]]));
+    const heldTags = vi.fn(() => new Map([['e5f6', ['married']]]));
     const view = makeView(LOSES_WITH_HOLDER, {
       choices: { heldTags, createOption: vi.fn() },
     });
@@ -1141,21 +1171,116 @@ describe('choices', () => {
     type(view, 'ma');
     expect(await openList(view)).toEqual(['married']);
     expect(heldTags).toHaveBeenCalledWith(
-      expect.objectContaining({ trackId: 'tg01', holder: 'c3d4', anchor: 0 }),
+      expect.objectContaining({ trackId: 'tg01', holder: 'c3d4', excludeOrdinal: 0 }),
     );
   });
 
-  it('a failed held-tag lookup shows every tag instead of hanging', async () => {
+  it('held tags not loaded yet show every tag', async () => {
     const view = makeView(LOSES_WITH_HOLDER, {
-      choices: { heldTags: () => Promise.reject(new Error('io')) },
+      choices: { heldTags: () => null },
     });
     caretAt(view, valueStart(view, 'option'));
     type(view, 'm');
     expect(await openList(view)).toEqual(['member', 'married', 'employee', 'customer']);
   });
 
+  describe('a Remove whose held tags are not loaded yet', () => {
+    it.each(['Tab', 'Enter'])(
+      '%s straight after typing never picks an unverified tag; it leaves the text and moves on',
+      (key) => {
+        const view = makeView(LOSES_WITH_HOLDER, { choices: { heldTags: () => null } });
+        caretAt(view, valueStart(view, 'option'));
+        type(view, 'm');
+        press(view, key);
+        expect(doc(view)).toContain('{option:m}');
+        expect(head(view)).toBe(valueEnd(view, 'observer'));
+      },
+    );
+
+    it.each(['Tab', 'Enter'])('%s with the list open leaves the text too', async (key) => {
+      const view = makeView(LOSES_WITH_HOLDER, { choices: { heldTags: () => null } });
+      caretAt(view, valueStart(view, 'option'));
+      type(view, 'm');
+      await openList(view);
+      await settle();
+      keydown(view, key);
+      expect(doc(view)).toContain('{option:m}');
+    });
+
+    it.each(['Tab', 'Enter'])('%s still takes a row the user arrowed to', async (key) => {
+      const view = makeView(LOSES_WITH_HOLDER, { choices: { heldTags: () => null } });
+      caretAt(view, valueStart(view, 'option'));
+      type(view, 'm');
+      expect(await openList(view)).toEqual(['member', 'married', 'employee', 'customer']);
+      await settle();
+      keydown(view, 'ArrowDown');
+      keydown(view, key);
+      expect(doc(view)).toContain('{option:married}');
+    });
+  });
+
+  it.each(['Tab', 'Enter'])(
+    'a Remove holder picked by Tab, then a tag picked by %s straight away, takes only a held tag',
+    (key) => {
+      // Unfiltered, "m" would rank "member" first; the holder holds only "married".
+      const heldTags = vi.fn((q: { holder: string }) =>
+        q.holder === PARTY ? new Map([[SPIRE, ['married']]]) : new Map<string, string[]>(),
+      );
+      const view = makeView(serialiseTemplate('tg01', 'loses', LOSES_TEMPLATE), {
+        choices: { heldTags },
+      });
+      caretAt(view, valueStart(view, 'holder'));
+      type(view, 'party');
+      press(view, 'Tab');
+      type(view, 'm');
+      press(view, key);
+      expect(doc(view)).toContain(`{holder:[[${PARTY}]]} {option:married}`);
+      expect(head(view)).toBe(valueEnd(view, 'observer'));
+    },
+  );
+
+  it.each(['Tab', 'Enter'])('%s picks the row the user arrowed to, not the first', async (key) => {
+    const view = makeView(EMPTY_CHANGE, { choices: { trackUsage: usageOf([[SPIRE, DAY]]) } });
+    caretAt(view, valueStart(view, 'holder'));
+    type(view, 't');
+    const rows = await openRows(view);
+    expect(rows[0].label).toBe('Spire Watch');
+    await settle();
+    keydown(view, 'ArrowDown');
+    press(view, key);
+    const second = NOTES.find((n) => n.label === rows[1].label)!;
+    expect(doc(view)).toContain(`{holder:[[${second.id}]]}`);
+  });
+
+  it('a tag directive added above in the open document changes the Remove filter straight away', () => {
+    const heldTags = makeHeldTagsResolver({
+      library: { custom: [], optionAdditions: {}, deleted: [] },
+      ledgers: () => [],
+      currentPath: () => 'events/e.md',
+      at: () => 100,
+    });
+    const view = makeView(LOSES_WITH_HOLDER, { choices: { heldTags } });
+    caretAt(view, valueStart(view, 'option'));
+    type(view, 'emp');
+    // Nothing is held yet, so Tab leaves the text and moves on.
+    press(view, 'Tab');
+    expect(doc(view)).toContain('{option:emp}');
+
+    const gains = serialiseTemplate('tg01', 'gains', GAINS_TEMPLATE, {
+      holder: `[[${PARTY}]]`,
+      option: 'employee',
+      observer: `[[${SPIRE}]]`,
+    });
+    view.dispatch({ changes: { from: 0, insert: `${gains}\n` } });
+    caretAt(view, valueEnd(view, 'option', 1));
+    press(view, 'Tab');
+    expect(doc(view)).toBe(
+      `${gains}\n${LOSES_WITH_HOLDER.replace('{option:}', '{option:employee}')}`,
+    );
+  });
+
   it("a Remove observer blank lists only notes sharing the holder's tag", async () => {
-    const heldTags = vi.fn(async () => new Map([['e5f6', ['married']]]));
+    const heldTags = vi.fn(() => new Map([['e5f6', ['married']]]));
     const doc0 = serialiseTemplate('tg01', 'loses', LOSES_TEMPLATE, {
       holder: '[[c3d4]]',
       option: 'married',
@@ -1165,32 +1290,6 @@ describe('choices', () => {
     press(view, 'Tab');
     expect(await openList(view)).toEqual(['Spire Watch']);
     expect(heldTags).toHaveBeenCalledWith(expect.objectContaining({ holder: 'c3d4' }));
-  });
-
-  it('one heldTags lookup per holder is shared by the tag and observer blanks, and any edit starts fresh', async () => {
-    const heldTags = vi.fn(async () => new Map([['e5f6', ['married']]]));
-    const doc0 = serialiseTemplate('tg01', 'loses', LOSES_TEMPLATE, {
-      holder: '[[c3d4]]',
-      option: 'married',
-    });
-    const view = makeView(doc0, { choices: { heldTags } });
-
-    // Arriving on the (already filled) tag blank by Tab opens its list.
-    caretAt(view, valueStart(view, 'holder'));
-    press(view, 'Tab');
-    await openList(view);
-    // Tab again (the filled value isn't a typed query) lands on the empty
-    // observer blank and opens its list too — sharing the same lookup.
-    press(view, 'Tab');
-    await openList(view);
-    expect(heldTags).toHaveBeenCalledTimes(1);
-
-    // An edit invalidates the per-document cache.
-    view.dispatch({ changes: { from: 0, insert: ' ' } });
-    caretAt(view, valueStart(view, 'holder') + 1);
-    press(view, 'Tab');
-    await settle();
-    expect(heldTags.mock.calls.length).toBeGreaterThan(1);
   });
 
   it('free-text blanks (amount, reason) offer no list', async () => {
