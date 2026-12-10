@@ -572,6 +572,305 @@ describe('EventEditorModal', () => {
     expect(onPersisted).toHaveBeenCalledTimes(1);
   });
 
+  // ── Edits made while an autosave is writing are never lost ──
+
+  /** Makes the next updateEvent call wait until the returned `finish` is called. */
+  function holdNextSave() {
+    let finish!: () => void;
+    vi.mocked(timelinePort.updateEvent).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () =>
+            resolve({
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              event: { ...BASE_EVENT_DATA.event } as any,
+              lastModified: '2026-01-02T00:00:00.000Z',
+            });
+        }),
+    );
+    return { finish: () => act(async () => finish()) };
+  }
+
+  async function typeBody(value: string) {
+    const editor = container.querySelector<HTMLTextAreaElement>('[data-testid="markdown-editor"]');
+    await act(async () => {
+      fireEvent.change(editor!, { target: { value } });
+    });
+  }
+
+  function savedBodies(): string[] {
+    return vi.mocked(timelinePort.updateEvent).mock.calls.map((call) => call[3]);
+  }
+
+  it('an edit made while an autosave is writing is saved when the event is closed straight after', async () => {
+    vi.useFakeTimers();
+    setup();
+    vi.mocked(timelinePort.updateEvent).mockResolvedValue({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      event: { ...BASE_EVENT_DATA.event } as any,
+      lastModified: '2026-01-02T00:00:00.000Z',
+    });
+    const save = holdNextSave();
+
+    const { onClose, onSaved } = await renderEdit();
+    await typeBody('# Edited content');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    expect(savedBodies()).toEqual(['# Edited content']);
+
+    // Edit while the autosave is still writing, then let it finish.
+    await typeBody('# Undone');
+    await save.finish();
+    await flush();
+
+    await act(async () => {
+      findButton('Close')!.click();
+    });
+    await flush();
+
+    expect(savedBodies()).toEqual(['# Edited content', '# Undone']);
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('an edit made while an autosave is writing is autosaved once that save finishes, never alongside it', async () => {
+    vi.useFakeTimers();
+    setup();
+    vi.mocked(timelinePort.updateEvent).mockResolvedValue({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      event: { ...BASE_EVENT_DATA.event } as any,
+      lastModified: '2026-01-02T00:00:00.000Z',
+    });
+    const save = holdNextSave();
+
+    await renderEdit();
+    await typeBody('# Edited content');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    await typeBody('# Undone');
+
+    // The edit's own autosave delay passes while the first save is still writing.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    expect(savedBodies()).toEqual(['# Edited content']);
+
+    await save.finish();
+    await flush();
+
+    expect(savedBodies()).toEqual(['# Edited content', '# Undone']);
+    // The second save is based on the file the first save wrote.
+    expect(vi.mocked(timelinePort.updateEvent).mock.calls[1][4]).toBe('2026-01-02T00:00:00.000Z');
+  });
+
+  it('unmounting the editor (e.g. going to a note) saves an edit whose autosave had not fired yet', async () => {
+    vi.useFakeTimers();
+    setup();
+    vi.mocked(timelinePort.updateEvent).mockResolvedValue({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      event: { ...BASE_EVENT_DATA.event } as any,
+      lastModified: '2026-01-02T00:00:00.000Z',
+    });
+
+    await renderEdit();
+    await typeBody('# Edited content');
+
+    // Ctrl+click or "Go to" on a note unmounts the timeline, and the editor with it.
+    act(() => {
+      root.render(<></>);
+    });
+    await flush();
+
+    expect(savedBodies()).toEqual(['# Edited content']);
+  });
+
+  it('unmounting the editor after a failed autosave still saves the edit', async () => {
+    vi.useFakeTimers();
+    setup();
+    vi.mocked(timelinePort.updateEvent)
+      .mockRejectedValueOnce(new Error('disk full'))
+      .mockResolvedValue({
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        event: { ...BASE_EVENT_DATA.event } as any,
+        lastModified: '2026-01-02T00:00:00.000Z',
+      });
+
+    await renderEdit();
+    await typeBody('# Edited content');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    expect(savedBodies()).toEqual(['# Edited content']);
+
+    act(() => {
+      root.render(<></>);
+    });
+    await flush();
+
+    expect(savedBodies()).toEqual(['# Edited content', '# Edited content']);
+  });
+
+  /** Clicks Delete and returns a function that answers the confirm dialog. */
+  async function clickDeleteAndHoldConfirm() {
+    let answer!: (ok: boolean) => void;
+    confirmMock.mockImplementationOnce(() => new Promise<boolean>((r) => (answer = r)));
+    await act(async () => {
+      findButton('Delete')!.click();
+    });
+    return (ok: boolean) => act(async () => answer(ok));
+  }
+
+  it('a failed delete keeps the edit, which is saved when the editor unmounts', async () => {
+    vi.useFakeTimers();
+    setup();
+    vi.mocked(timelinePort.deleteEvent).mockRejectedValueOnce(new Error('locked'));
+    vi.mocked(timelinePort.updateEvent).mockResolvedValue({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      event: { ...BASE_EVENT_DATA.event } as any,
+      lastModified: '2026-01-02T00:00:00.000Z',
+    });
+
+    const { onDeleted } = await renderEdit();
+    await typeBody('# Edited content');
+    await act(async () => {
+      findButton('Delete')!.click();
+    });
+    await flush();
+    expect(timelinePort.deleteEvent).toHaveBeenCalledTimes(1);
+    expect(onDeleted).not.toHaveBeenCalled();
+
+    act(() => {
+      root.render(<></>);
+    });
+    await flush();
+
+    expect(savedBodies()).toEqual(['# Edited content']);
+  });
+
+  it('a delete confirmed while a save is writing waits for it and deletes the file that save wrote', async () => {
+    vi.useFakeTimers();
+    setup();
+    vi.mocked(timelinePort.deleteEvent).mockResolvedValue(undefined);
+    let finish!: () => void;
+    vi.mocked(timelinePort.updateEvent).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () =>
+            resolve({
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              event: { ...BASE_EVENT_DATA.event, filename: 'renamed-battle.md' } as any,
+              lastModified: '2026-01-02T00:00:00.000Z',
+            });
+        }),
+    );
+
+    const { onDeleted } = await renderEdit();
+    await typeBody('# Edited content');
+    const answer = await clickDeleteAndHoldConfirm();
+    // The autosave starts writing while the confirm dialog is open.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    await answer(true);
+    await flush();
+    expect(timelinePort.deleteEvent).not.toHaveBeenCalled();
+
+    await act(async () => finish());
+    await flush();
+
+    expect(timelinePort.deleteEvent).toHaveBeenCalledWith(
+      CAMPAIGN,
+      'renamed-battle.md',
+      '2026-01-02T00:00:00.000Z',
+    );
+    expect(onDeleted).toHaveBeenCalledTimes(1);
+  });
+
+  it('nothing is written after a delete, even with an unsaved edit when the editor unmounts', async () => {
+    vi.useFakeTimers();
+    setup();
+    vi.mocked(timelinePort.deleteEvent).mockResolvedValue(undefined);
+
+    const { onDeleted } = await renderEdit();
+    await typeBody('# Edited content');
+    await act(async () => {
+      findButton('Delete')!.click();
+    });
+    await flush();
+    expect(onDeleted).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      root.render(<></>);
+    });
+    await act(async () => {
+      await vi.runAllTimersAsync();
+    });
+
+    expect(timelinePort.updateEvent).not.toHaveBeenCalled();
+  });
+
+  it('Ctrl+S still closes the editor after its banner when typing goes on during the banner', async () => {
+    vi.useFakeTimers();
+    setup();
+    vi.mocked(timelinePort.updateEvent).mockResolvedValue({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      event: { ...BASE_EVENT_DATA.event } as any,
+      lastModified: '2026-01-02T00:00:00.000Z',
+    });
+
+    const { onSaved } = await renderEdit();
+    await typeBody('# Edited content');
+    await act(async () => {
+      fireEvent.keyDown(document, { key: 's', ctrlKey: true });
+    });
+    await flush();
+    expect(savedBodies()).toEqual(['# Edited content']);
+
+    // Typing during the banner autosaves (and shows its own banner) before the close.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    await typeBody('# Edited again');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+
+    expect(savedBodies()).toEqual(['# Edited content', '# Edited again']);
+    expect(onSaved).toHaveBeenCalledTimes(1);
+  });
+
+  it('Escape straight after an autosave finishes saves an edit made while it was writing', async () => {
+    vi.useFakeTimers();
+    setup();
+    vi.mocked(timelinePort.updateEvent).mockResolvedValue({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      event: { ...BASE_EVENT_DATA.event } as any,
+      lastModified: '2026-01-02T00:00:00.000Z',
+    });
+    const save = holdNextSave();
+
+    const { onSaved } = await renderEdit();
+    await typeBody('# Edited content');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    await typeBody('# Undone');
+    await save.finish();
+    await flush();
+
+    await act(async () => {
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
+    });
+    await flush();
+
+    expect(savedBodies()).toEqual(['# Edited content', '# Undone']);
+    expect(onSaved).toHaveBeenCalledTimes(1);
+  });
+
   // ── Field captions are rendered ──
 
   it('renders the "Event Colour", "Tags", and "Event Date" captions', async () => {
