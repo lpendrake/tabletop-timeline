@@ -14,7 +14,7 @@ const NOTE_LINK_LINE = `[${NOTE_LINK_LABEL}](${NOTE_LINK_URL})${NOTE_LINK_TRAILI
 // Arrow-lefts, after the trailing text, that put the caret strictly inside the link: one over the
 // closing `)` and one more so it is not merely touching the link's edge.
 const STEPS_INTO_LINK = 2;
-// e2e/fixtures/reputation/timeline/4726-122-a-last-vigil.md: its body holds this link.
+// e2e/fixtures/reputation/timeline/4726-122-ev20-a-last-vigil.md: its body holds this link.
 const EVENT_TITLE = 'A Last Vigil';
 const EVENT_LINK_LABEL = 'vigil rota';
 const EVENT_LINK_URL = 'https://example.com/vigil-rota';

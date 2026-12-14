@@ -10,7 +10,7 @@ Front matter is parsed and stringified only through `matter.ts` (`parseMatter` /
 
 **Intent:** when a user links an entity (NPC, location, plot thread, etc.) inside an event body, the
 app auto-adds a filterable tag so every event connected to that entity can be found via tag
-filtering. These are called *system-generated tags* in user-facing copy — users do not need to know
+filtering. These are called _system-generated tags_ in user-facing copy — users do not need to know
 the word "entity".
 
 ### Format
@@ -24,14 +24,14 @@ format is enforced by `/^id:[a-z0-9]{4}$/`.
 
 ### Utility functions — `entity-tags.ts`
 
-| Function | Purpose |
-|---|---|
-| `isEntityTag(tag)` | Returns `true` if `tag` matches the `id:XXXX` format. |
-| `parseEntityTag(tag)` | Returns the 4-char ID, or `null` if not an entity tag. |
-| `formatEntityTag(id)` | Produces the canonical `id:XXXX` string from a bare ID. |
-| `isValidCustomTag(tag)` | Returns `true` only for user-entered tags — rejects anything matching `id:XXXX` or `sesh:*`. |
-| `resolveEntityTagLabel(raw, map)` | Looks up a display label from an entity-ID→label `Map`. Returns `{ display, isEntity }`. Falls back to the raw tag string if the ID is unknown or the map is absent. |
-| `extractWikiLinkIds(body)` | Scans a markdown body for `[[...]]` links, extracts valid 4-char entity IDs (handles `[[id]]` and `[[label\|id]]` forms), deduplicates. |
+| Function                                        | Purpose                                                                                                                                                                                                                          |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isEntityTag(tag)`                              | Returns `true` if `tag` matches the `id:XXXX` format.                                                                                                                                                                            |
+| `parseEntityTag(tag)`                           | Returns the 4-char ID, or `null` if not an entity tag.                                                                                                                                                                           |
+| `formatEntityTag(id)`                           | Produces the canonical `id:XXXX` string from a bare ID.                                                                                                                                                                          |
+| `isValidCustomTag(tag)`                         | Returns `true` only for user-entered tags — rejects anything matching `id:XXXX` or `sesh:*`.                                                                                                                                     |
+| `resolveEntityTagLabel(raw, map)`               | Looks up a display label from an entity-ID→label `Map`. Returns `{ display, isEntity }`. Falls back to the raw tag string if the ID is unknown or the map is absent.                                                             |
+| `extractWikiLinkIds(body)`                      | Scans a markdown body for `[[...]]` links, extracts valid 4-char entity IDs (handles `[[id]]` and `[[label\|id]]` forms), deduplicates.                                                                                          |
 | `syncEntityTags(existingTags, linkedEntityIds)` | Derives the full tag list for an event on save: strips all existing entity tags, keeps custom tags, then appends one `id:XXXX` tag per linked entity ID. Stale entity tags (whose link was removed) are discarded automatically. |
 
 ### Session tags
@@ -63,6 +63,7 @@ Entity tags are **never shown as raw `id:XXXX` strings** in the UI. Every displa
 is shown as a fallback.
 
 Display sites:
+
 - `src/renderer/timeline/render/cards.tsx` — tag chips on event cards; entity tags get CSS class
   `entity-tag-chip--resolved` and their remove button is hidden (only custom tags are removable).
 - `src/renderer/timeline/filter/tag-editor.tsx` — tag filter picker; entity tags display their
@@ -72,14 +73,14 @@ Display sites:
 
 ## Key files
 
-| File | Role |
-|---|---|
-| `src/shared/entity-tags.ts` | All entity-tag and wiki-link utilities. No IO, no React. |
-| `src/shared/__tests__/entity-tags.test.ts` | Unit tests for every exported function. |
+| File                                           | Role                                                                                                               |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `src/shared/entity-tags.ts`                    | All entity-tag and wiki-link utilities. No IO, no React.                                                           |
+| `src/shared/__tests__/entity-tags.test.ts`     | Unit tests for every exported function.                                                                            |
 | `src/renderer/timeline/event-editor/domain.ts` | `bufferToFrontmatter`, `hasReservedTagPrefix`, `buildTagChips` — consumes the utilities on save and in the editor. |
-| `src/renderer/timeline/filter/tag-editor.tsx` | Tag filter UI; resolves entity-tag labels for the picker. |
-| `src/renderer/timeline/render/cards.tsx` | Renders tag chips on timeline cards; resolves labels and suppresses remove button for entity tags. |
-| `src/renderer/timeline/data/types.ts` | `EventFrontmatter.tags?: string[]` — the storage field; entity, session, and custom tags all live here. |
+| `src/renderer/timeline/filter/tag-editor.tsx`  | Tag filter UI; resolves entity-tag labels for the picker.                                                          |
+| `src/renderer/timeline/render/cards.tsx`       | Renders tag chips on timeline cards; resolves labels and suppresses remove button for entity tags.                 |
+| `src/renderer/timeline/data/types.ts`          | `EventFrontmatter.tags?: string[]` — the storage field; entity, session, and custom tags all live here.            |
 
 ## Don't
 

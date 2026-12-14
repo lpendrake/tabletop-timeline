@@ -3,8 +3,11 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { parseMatter, stringifyMatter } from '../shared/matter.js';
 import { generateShortId } from '../shared/ids.js';
-import { extractH1 } from '../shared/frontmatter.js';
+import { extractH1, frontmatterId } from '../shared/frontmatter.js';
+import { t } from '../shared/i18n/index.js';
 import { MATTER_OPTS } from './matter-opts.js';
+import { renameWithoutOverwrite } from './safe-file-ops.js';
+import { SAFE_EVENT_FILENAME_RE } from '../shared/event-filename.js';
 
 import type {
   CreateEventResult,
@@ -18,10 +21,8 @@ import type {
   ConflictResult,
 } from '../renderer/timeline/data/types.js';
 
-export const SAFE_FILENAME_RE = /^[A-Za-z0-9._-]+\.md$/;
-
 function assertSafeFilename(dir: string, filename: string): void {
-  if (!SAFE_FILENAME_RE.test(filename)) {
+  if (!SAFE_EVENT_FILENAME_RE.test(filename)) {
     throw new Error(`Unsafe event filename: ${filename}`);
   }
   // Belt-and-suspenders: ensure the resolved path stays inside dir
@@ -59,7 +60,7 @@ export function parseEventFile(
     tags: Array.isArray(data.tags) ? data.tags : [],
     ...(data.color !== undefined ? { color: String(data.color) } : {}),
     ...(data.status !== undefined ? { status: data.status as Event['status'] } : {}),
-    ...(data.id !== undefined ? { id: String(data.id) } : {}),
+    ...(frontmatterId(data) !== null ? { id: frontmatterId(data) as string } : {}),
     ...(data.tagLabelOverride !== undefined
       ? { tagLabelOverride: String(data.tagLabelOverride) }
       : {}),
@@ -83,6 +84,8 @@ export function updateEventHandler(
   const dir = eventsDir(campaignPath);
   assertSafeFilename(dir, filename);
   const filePath = path.join(dir, filename);
+  // Renamed or deleted since the editor opened it (another device, a sync client).
+  if (!fs.existsSync(filePath)) throw new Error(t('main:events.fileMissing', { filename }));
   const currentMtime = fileMtime(filePath);
   if (currentMtime !== ifUnmodifiedSince) return { conflict: true };
 
@@ -102,22 +105,27 @@ export function updateEventHandler(
   for (const [key, value] of Object.entries(existing)) {
     if (!editorFields.has(key)) preserved[key] = value;
   }
-  const content = stringifyMatter(
-    body,
-    { ...preserved, ...(frontmatter as unknown as Record<string, unknown>) },
-    MATTER_OPTS,
-  );
-  fs.writeFileSync(filePath, content, 'utf-8');
+  const merged: Record<string, unknown> = {
+    ...preserved,
+    ...(frontmatter as unknown as Record<string, unknown>),
+  };
+  // An id never changes once set: the one on disk wins over whatever the editor sent.
+  const diskId = frontmatterId(existing);
+  if (diskId !== null) merged.id = existing.id;
+  fs.writeFileSync(filePath, stringifyMatter(body, merged, MATTER_OPTS), 'utf-8');
 
-  // Optional rename: only if a different desired filename was supplied.
-  if (desiredFilename && desiredFilename !== filename) {
+  // Optional rename to the desired name, which carries the event's id. It is
+  // skipped when the editor built it for an id other than the one on disk, and
+  // when another file already holds the name (two files sharing an id): the
+  // event then keeps its current name rather than overwrite that file.
+  const nameIsForThisEvent = diskId === null || !frontmatter.id || frontmatter.id === diskId;
+  if (desiredFilename && desiredFilename !== filename && nameIsForThisEvent) {
     assertSafeFilename(dir, desiredFilename);
     const newFilePath = path.join(dir, desiredFilename);
-    if (fs.existsSync(newFilePath)) {
-      return { conflict: true, reason: 'filename-taken', filename: desiredFilename };
+    if (renameWithoutOverwrite(filePath, newFilePath)) {
+      return parseEventFile(newFilePath, desiredFilename);
     }
-    fs.renameSync(path.join(dir, filename), newFilePath);
-    return parseEventFile(newFilePath, desiredFilename);
+    console.warn(`Not renaming ${filename}: ${desiredFilename} already exists.`);
   }
 
   return parseEventFile(filePath, filename);
@@ -166,7 +174,7 @@ function readEventListItem(dir: string, filename: string): EventListItem | null 
       ...(data.date !== undefined ? { date: String(data.date) } : {}),
       ...(data.epochSeconds !== undefined ? { epochSeconds: Number(data.epochSeconds) } : {}),
       tags: Array.isArray(data.tags) ? data.tags : [],
-      ...(data.id !== undefined ? { id: String(data.id) } : {}),
+      ...(frontmatterId(data) !== null ? { id: frontmatterId(data) as string } : {}),
       ...(data.color !== undefined ? { color: String(data.color) } : {}),
       ...(data.status !== undefined ? { status: data.status as EventListItem['status'] } : {}),
       mtime: fileMtime(filePath),
@@ -184,7 +192,7 @@ export function registerTimelineIpcHandlers() {
     if (!fs.existsSync(dir)) return [];
     return fs
       .readdirSync(dir)
-      .filter((f) => SAFE_FILENAME_RE.test(f))
+      .filter((f) => SAFE_EVENT_FILENAME_RE.test(f))
       .map((filename) => readEventListItem(dir, filename))
       .filter((item): item is EventListItem => item !== null);
   });

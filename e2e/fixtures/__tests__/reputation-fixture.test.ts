@@ -11,7 +11,9 @@ vi.mock('electron', () => ({
 import { buildRelationshipIndex } from '../../../src/main/relationships-index.js';
 import { getRelationshipsStore } from '../../../src/main/relationships-store.js';
 import { LATEST_VERSION } from '../../../src/main/migration/registry.js';
-import { buildNewFilename } from '../../../src/main/migration/migrations/0003-rename-event-files.js';
+import { buildEventFilename } from '../../../src/shared/event-filename.js';
+import { createCalendar, golarionSpec } from '../../../src/shared/calendar/index.js';
+import { extractH1 } from '../../../src/shared/frontmatter.js';
 import {
   ALL_HOLDERS,
   ledgersForHolder,
@@ -129,15 +131,18 @@ describe('reputation fixture campaign', () => {
     expect(reputationLedgers.length).toBeGreaterThanOrEqual(MIN_ROWS);
   });
 
-  it('every event filename carries the day of year of its epochSeconds', () => {
-    const dir = path.join(FIXTURE, 'timeline');
-    const files = markdownFiles(dir);
+  it('every event file name is <date>-<id>-<title-slug>.md for its own frontmatter', () => {
+    const cal = createCalendar(golarionSpec);
+    const files = markdownFiles(path.join(FIXTURE, 'timeline'));
     expect(files.length).toBeGreaterThan(0);
     for (const full of files) {
-      const name = path.basename(full);
-      const { frontmatter } = parseNote(fs.readFileSync(full, 'utf-8'), path.basename(full, '.md'));
-      const prefix = buildNewFilename(frontmatter.epochSeconds as number, '');
-      expect(name.startsWith(prefix), `${name} should start with ${prefix}`).toBe(true);
+      const { frontmatter, body } = parseNote(fs.readFileSync(full, 'utf-8'), '');
+      const expected = buildEventFilename(cal, {
+        date: cal.fromEpochSeconds(frontmatter.epochSeconds as number),
+        id: frontmatter.id,
+        title: extractH1(body.trimStart()) ?? frontmatter.title,
+      });
+      expect(path.basename(full)).toBe(expected);
     }
   });
 

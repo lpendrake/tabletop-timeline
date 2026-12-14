@@ -49,7 +49,7 @@
     "titleRequired": "Title is required.",
     "dateRequired": "Date is required.",
     "dateInvalid": "Date is not valid for this calendar: \"{{date}}\"",
-    "duplicateEvent": "An event titled \"{{title}}\" already exists at that time — pick a different title."
+    "duplicateEvent": "Couldn't create \"{{title}}\": a file with its name already exists. Try again."
   },
   "sessionEditor": {
     "newSession": "New Session",
@@ -94,7 +94,6 @@
     }
   },
   "errors": {
-    "conflict": "Conflict: file was modified since last read",
-    "filenameTaken": "Filename \"{{filename}}\" is already in use — the date + first H1 combination must be unique."
+    "conflict": "Conflict: file was modified since last read"
   }
 }

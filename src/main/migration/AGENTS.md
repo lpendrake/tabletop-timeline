@@ -40,6 +40,10 @@ interface Migration {
 - `run` **must throw** if it encounters data it cannot convert — never silently skip.
   Throwing causes `CampaignLoader` to emit `campaign:loadError` and surfaces the
   problem to the user without corrupting the campaign's recorded version.
+  Exception: a migration whose unconverted files stay fully usable as they are may
+  leave them untouched and list each one, with the reason, in its summary instead
+  (never silently). `0004-event-id-in-filenames` does this, so one locked or
+  hand-mangled event file cannot stop a campaign from opening; it is not retried.
 - `run` **must return a short human-readable, translated summary string** describing
   what it did (`t('main:migrations.…')`). This string is displayed to the user in the
   post-load notification (e.g. "renamed 3 files", "updated 12 frontmatter entries").

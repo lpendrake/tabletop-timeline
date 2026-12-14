@@ -99,7 +99,9 @@
   cursor: pointer;
   border-left: 3px solid transparent;
   width: 100%;
-  transition: color 0.1s, background 0.1s;
+  transition:
+    color 0.1s,
+    background 0.1s;
 }
 
 .campaign-settings-sidebar__btn:hover {
@@ -161,4 +163,3 @@
   flex: 1;
   overflow: auto;
 }
-
