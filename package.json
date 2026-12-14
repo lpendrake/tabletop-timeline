@@ -150,7 +150,7 @@
   },
   "overrides": {
     "app-builder-lib": {
-      "minimatch@>=9.0.0 <11.0.0": "11.0.9",
+      "minimatch@>=9.0.0 <11.0.0": "11.0.10",
       "tar": "8.0.5"
     }
   },
