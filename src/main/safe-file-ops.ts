@@ -30,12 +30,14 @@ export function renameWithoutOverwrite(from: string, to: string): boolean {
 }
 
 /**
- * Replaces `filePath`'s content in one step: writes a dot-prefixed temporary
+ * Replaces `linkOrFile`'s content in one step: writes a dot-prefixed temporary
  * file beside it (the file watcher ignores dot files), with the original's
  * permissions, and renames it over the original, so a crash leaves either the
- * old content or the new, never half.
+ * old content or the new, never half. A symbolic link is followed, not replaced.
  */
-export function writeFileAtomic(filePath: string, content: string): void {
+export function writeFileAtomic(linkOrFile: string, content: string): void {
+  // Write through a symbolic link to the file it points at, so the link stays a link.
+  const filePath = fs.realpathSync(linkOrFile);
   const tmp = path.join(path.dirname(filePath), `.${path.basename(filePath)}.${randomUUID()}.tmp`);
   const { mode } = fs.statSync(filePath);
   try {

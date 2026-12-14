@@ -65,6 +65,19 @@ interface RunContext {
   knownIds: Set<string>;
 }
 
+/**
+ * Appends to the migration log. The log is a record, not part of the change:
+ * failing to write it (a read-only folder, a file in the way) never undoes or
+ * hides a change already made to an event file.
+ */
+function logAction(campaignPath: string, entry: Parameters<typeof appendMigrationLog>[2]): void {
+  try {
+    appendMigrationLog(campaignPath, LOG_NAME, entry);
+  } catch (error) {
+    console.warn('Could not write the migration log:', error);
+  }
+}
+
 /** The calendar the timeline uses for this campaign, resolved the same way the renderer does. */
 function campaignCalendar(campaignPath: string): Calendar {
   const id = getCampaignCalendar(campaignPath) ?? GOLARION_ID;
@@ -74,10 +87,16 @@ function campaignCalendar(campaignPath: string): Calendar {
 /** Ids already used by notes and events, so a generated id is unique across the campaign. */
 function collectKnownIds(campaignPath: string): Set<string> {
   const ids = new Set<string>();
-  const files = [
-    ...markdownFilesUnder(path.join(campaignPath, NOTES_SUBDIR)),
-    ...markdownFilesUnder(path.join(campaignPath, EVENTS_SUBDIR)),
-  ];
+  const files: string[] = [];
+  for (const sub of [NOTES_SUBDIR, EVENTS_SUBDIR]) {
+    try {
+      files.push(...markdownFilesUnder(path.join(campaignPath, sub)));
+    } catch (error) {
+      // An unlistable folder adds no ids; a generated id can only clash with an id
+      // in a file nobody can read, and the migration itself must not stop the open.
+      console.warn(`Could not list ${sub} while collecting ids:`, error);
+    }
+  }
   for (const file of files) {
     try {
       const id = frontmatterId(parseMatter(fs.readFileSync(file, 'utf-8'), MATTER_OPTS).data);
@@ -207,7 +226,7 @@ function migrateFile(ctx: RunContext, filename: string): FileOutcome {
     if (withId === null) return unchanged(null, { kind: 'idNotAdded' });
     writeFileAtomic(filePath, withId);
     ctx.knownIds.add(newId);
-    appendMigrationLog(ctx.campaignPath, LOG_NAME, {
+    logAction(ctx.campaignPath, {
       addId: { path: `${EVENTS_SUBDIR}/${filename}`, id: newId },
     });
     id = newId;
@@ -235,7 +254,7 @@ function migrateFile(ctx: RunContext, filename: string): FileOutcome {
   if (!moved) {
     return { id, filename, idAdded, renamed: false, skip: { kind: 'targetExists', target } };
   }
-  appendMigrationLog(ctx.campaignPath, LOG_NAME, {
+  logAction(ctx.campaignPath, {
     renameFile: { oldPath: `${EVENTS_SUBDIR}/${filename}`, newPath: `${EVENTS_SUBDIR}/${target}` },
   });
   return { id, filename: target, idAdded, renamed: true };
@@ -272,9 +291,10 @@ function skipLine({ filename, reason }: Skipped): string {
  * (`src/shared/event-filename.ts`), giving an event without an id one first.
  * Never overwrites a file. Files it cannot read, date or name, and files a
  * file-system error stops (a lock, a read-only drive), keep their old name —
- * at most with an id added — and are listed in the summary; a later save in
- * the editor gives them the new name. An error never stops the other files or
- * the campaign opening.
+ * at most with an id added — and are listed in the summary instead of
+ * stopping the campaign from opening. The migration does not run again for
+ * them; a listed file that has an id, a date and a usable name gets the new
+ * name the next time it is saved in the editor.
  */
 export const eventIdInFilenamesMigration: Migration = {
   get name() {

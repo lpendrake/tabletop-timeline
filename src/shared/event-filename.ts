@@ -17,6 +17,9 @@ export const SAFE_EVENT_FILENAME_RE = /^[A-Za-z0-9._-]+\.md$/;
 /** Characters an id may have and still be placed in a file name, at most 64 of them. */
 const FILENAME_SAFE_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
+/** A well-formed date part: year, day of year, optional `Thhmmss`. */
+const DATE_PART_RE = /^-?\d{4,}-\d{3,}(?:T\d{6})?$/;
+
 const SLUG_MAX_LENGTH = 60;
 const DATE_PART_FALLBACK_MAX_LENGTH = 20;
 /** Used for the date part or the slug when nothing usable is left. */
@@ -50,7 +53,8 @@ function fallbackDatePart(dateText: string): string {
 /**
  * The date part of an event file name: `YYYY-DDD` (year, day of year, counting
  * intercalary days), with `Thhmmss` appended when the time is not midnight.
- * Date text the calendar can't parse falls back to its file-name-safe characters.
+ * Date text the calendar can't parse falls back to its file-name-safe characters,
+ * and a date too far out of range to print as digits to `event`.
  */
 export function eventFilenameDatePart(cal: Calendar, date: CalendarDate | string): string {
   const parsed = typeof date === 'string' ? cal.tryParse(date.trim()) : date;
@@ -59,12 +63,14 @@ export function eventFilenameDatePart(cal: Calendar, date: CalendarDate | string
   const absYear = Math.abs(parsed.year);
   const year = (parsed.year < 0 ? '-' : '') + String(absYear).padStart(4, '0');
   const doy = String(cal.dayOfYear(parsed)).padStart(3, '0');
-  if (parsed.hour === 0 && parsed.minute === 0 && parsed.second === 0) return `${year}-${doy}`;
-
-  const hh = String(parsed.hour).padStart(2, '0');
-  const mm = String(parsed.minute).padStart(2, '0');
-  const ss = String(parsed.second).padStart(2, '0');
-  return `${year}-${doy}T${hh}${mm}${ss}`;
+  const two = (n: number) => String(Math.floor(n)).padStart(2, '0');
+  const time =
+    parsed.hour === 0 && parsed.minute === 0 && Math.floor(parsed.second) === 0
+      ? ''
+      : `T${two(parsed.hour)}${two(parsed.minute)}${two(parsed.second)}`;
+  const part = `${year}-${doy}${time}`;
+  // A hand-edited date far out of range (e.g. 1e300 seconds) prints in exponent form.
+  return DATE_PART_RE.test(part) ? part : FALLBACK_WORD;
 }
 
 export interface EventFilenameInput {
@@ -93,5 +99,5 @@ export function buildEventFilename(cal: Calendar, { date, id, title }: EventFile
 export function hasIdInEventFilename(filename: string, id: string): boolean {
   if (!isFilenameSafeId(id)) return false;
   // A safe id holds no regex metacharacters, so it can go into the pattern as it is.
-  return new RegExp(`^-?\\d{4,}-\\d{3}(?:T\\d{6})?-${id}(?:-.*)?\\.md$`).test(filename);
+  return new RegExp(`^-?\\d{4,}-\\d{3,}(?:T\\d{6})?-${id}(?:-.*)?\\.md$`).test(filename);
 }

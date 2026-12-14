@@ -59,6 +59,19 @@ describe('writeFileAtomic', () => {
     expect(fs.readdirSync(dir)).toEqual(['a.md']);
   });
 
+  it('writes through a symbolic link, which stays a link', () => {
+    const dir = tmp();
+    const target = path.join(dir, 'real.md');
+    const link = path.join(dir, 'link.md');
+    fs.writeFileSync(target, 'old');
+    fs.symlinkSync(target, link);
+
+    writeFileAtomic(link, 'new');
+
+    expect(fs.lstatSync(link).isSymbolicLink()).toBe(true);
+    expect(fs.readFileSync(target, 'utf-8')).toBe('new');
+  });
+
   it('keeps the file permissions', () => {
     const dir = tmp();
     const file = path.join(dir, 'a.md');

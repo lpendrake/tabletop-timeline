@@ -38,6 +38,15 @@ describe('eventFilenameDatePart', () => {
     expect(eventFilenameDatePart(cal, '4726-05-08T00:00:00.000Z')).toBe('4726-128');
   });
 
+  it('falls back to "event" for a date too far out of range to print as digits', () => {
+    expect(eventFilenameDatePart(cal, cal.fromEpochSeconds(1e300))).toBe('event');
+  });
+
+  it('drops fractions of a second', () => {
+    const at = cal.toEpochSeconds(cal.tryParse('4726-05-04T09:30:00')!) + 0.25;
+    expect(eventFilenameDatePart(cal, cal.fromEpochSeconds(at))).toBe('4726-124T093000');
+  });
+
   it('takes a parsed date as well as date text', () => {
     expect(eventFilenameDatePart(cal, cal.tryParse('4726-05-04T09:30:00')!)).toBe(
       '4726-124T093000',

@@ -73,38 +73,19 @@ export function parseEventFile(
   return { event, lastModified };
 }
 
-/** The name of the event file in `dir` whose front matter holds `id`, or `null`. */
-function findEventFileById(dir: string, id: string): string | null {
-  for (const name of fs.readdirSync(dir).filter((f) => SAFE_EVENT_FILENAME_RE.test(f))) {
-    try {
-      const raw = fs.readFileSync(path.join(dir, name), 'utf-8');
-      if (frontmatterId(parseMatter(raw, MATTER_OPTS).data) === id) return name;
-    } catch {
-      // An unreadable file is not the one being looked for.
-    }
-  }
-  return null;
-}
-
 export function updateEventHandler(
   campaignPath: string,
-  requestedFilename: string,
+  filename: string,
   frontmatter: EventFrontmatter,
   body: string,
   ifUnmodifiedSince: string,
   desiredFilename?: string,
 ): EventWithMtime | ConflictResult {
   const dir = eventsDir(campaignPath);
-  assertSafeFilename(dir, requestedFilename);
-  // The file may have been renamed since the editor opened it (by the file-name
-  // migration, a sync client or another save): follow the event's id to it.
-  let filename = requestedFilename;
-  if (!fs.existsSync(path.join(dir, filename))) {
-    const found = frontmatter.id ? findEventFileById(dir, frontmatter.id) : null;
-    if (!found) throw new Error(t('main:events.fileMissing', { filename }));
-    filename = found;
-  }
+  assertSafeFilename(dir, filename);
   const filePath = path.join(dir, filename);
+  // Renamed or deleted since the editor opened it (another device, a sync client).
+  if (!fs.existsSync(filePath)) throw new Error(t('main:events.fileMissing', { filename }));
   const currentMtime = fileMtime(filePath);
   if (currentMtime !== ifUnmodifiedSince) return { conflict: true };
 

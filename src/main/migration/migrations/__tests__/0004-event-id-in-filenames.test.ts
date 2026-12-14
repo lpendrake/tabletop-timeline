@@ -564,6 +564,42 @@ describe('0004-event-id-in-filenames migration', () => {
     });
   });
 
+  it('still counts and reports a rename when the migration log cannot be written', () => {
+    const dir = campaign();
+    fs.writeFileSync(path.join(dir, 'migration-log'), 'a file in the way');
+    put(
+      dir,
+      '4725-132-x.md',
+      eventText({ title: 'X', epochSeconds: seconds('4725-05-12'), id: 'ab12' }),
+    );
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const summary = run(dir);
+
+    expect(Object.keys(snapshot(dir))).toEqual(['4725-132-ab12-x.md']);
+    expect(summary).toBe(t('main:migrations.eventIdInFilenames.renamed', { count: 1 }));
+  });
+
+  it('does not stop when the notes folder cannot be listed', () => {
+    const dir = campaign();
+    fs.writeFileSync(path.join(dir, 'notes'), 'not a folder');
+    put(dir, '4725-132-x.md', eventText({ title: 'X', epochSeconds: seconds('4725-05-12') }));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    run(dir);
+
+    expect(Object.keys(snapshot(dir))[0]).toMatch(/^4725-132-[a-z0-9]{4}-x\.md$/);
+  });
+
+  it('never renames a file to a name the timeline would not list', () => {
+    const dir = campaign();
+    put(dir, 'x.md', eventText({ title: 'X', epochSeconds: '1e300', id: 'ab12' }));
+
+    run(dir);
+
+    expect(Object.keys(snapshot(dir))).toEqual(['event-ab12-x.md']);
+  });
+
   it('logs every id it adds and every rename', () => {
     const dir = campaign();
     put(dir, '4725-132-a.md', eventText({ title: 'A', epochSeconds: seconds('4725-05-12') }));
