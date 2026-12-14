@@ -89,7 +89,7 @@ test('opening an old campaign puts each event id in its event file name', async 
 test('an event renamed to a title another event has saves again without a conflict', async () => {
   await openEditor(card(NO_ID_TITLE));
   await editorText().click();
-  await handle.page.keyboard.press('Control+Home');
+  await handle.page.keyboard.press('ControlOrMeta+Home');
   await handle.page.keyboard.press('Shift+End');
   await handle.page.keyboard.type(`# ${SAME_TITLE}`);
   await saveAndClose();
@@ -102,7 +102,7 @@ test('an event renamed to a title another event has saves again without a confli
   // Saving the renamed event again must not report that its file changed on disk.
   await openEditor(card(SAME_TITLE).last());
   await editorText().click();
-  await handle.page.keyboard.press('Control+End');
+  await handle.page.keyboard.press('ControlOrMeta+End');
   await handle.page.keyboard.press('Enter');
   await handle.page.keyboard.type(EDITED_LINE);
   await saveAndClose();
