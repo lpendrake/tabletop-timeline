@@ -9,7 +9,7 @@
     "andMore": "...and {{count}} more"
   },
   "events": {
-    "fileMissing": "The event file \"{{filename}}\" no longer exists: it was renamed or deleted outside this editor. Close the editor and open the event again."
+    "fileMissing": "The event file \"{{filename}}\" no longer exists: it was renamed or deleted outside this editor. Copy any text you want to keep, then close the editor and open the event again."
   },
   "campaign": {
     "alreadyExists": "A campaign with this name already exists",

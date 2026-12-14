@@ -591,13 +591,25 @@ describe('0004-event-id-in-filenames migration', () => {
     expect(Object.keys(snapshot(dir))[0]).toMatch(/^4725-132-[a-z0-9]{4}-x\.md$/);
   });
 
-  it('never renames a file to a name the timeline would not list', () => {
+  it('reports a date absurdly far before the epoch as no date instead of hanging', () => {
     const dir = campaign();
-    put(dir, 'x.md', eventText({ title: 'X', epochSeconds: '1e300', id: 'ab12' }));
+    const raw = put(dir, 'x.md', eventText({ title: 'X', epochSeconds: '-1e300', id: 'ab12' }));
+
+    const summary = run(dir);
+
+    expect(snapshot(dir)).toEqual({ 'x.md': raw });
+    expect(summary).toContain(
+      t('main:migrations.eventIdInFilenames.skipped.noDate', { filename: 'x.md' }),
+    );
+  });
+
+  it('reports a date absurdly far after the epoch as no date', () => {
+    const dir = campaign();
+    const raw = put(dir, 'x.md', eventText({ title: 'X', epochSeconds: '1e300', id: 'ab12' }));
 
     run(dir);
 
-    expect(Object.keys(snapshot(dir))).toEqual(['event-ab12-x.md']);
+    expect(snapshot(dir)).toEqual({ 'x.md': raw });
   });
 
   it('logs every id it adds and every rename', () => {

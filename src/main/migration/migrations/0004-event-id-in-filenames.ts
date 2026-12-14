@@ -166,15 +166,23 @@ export function withIdLine(raw: string, id: string): string | null {
   return next;
 }
 
+/**
+ * Furthest from the epoch a date may be, in seconds (about 30 million years).
+ * The calendar walks years one by one before the epoch, so a hand-edited value
+ * like -1e300 would hang the campaign open.
+ */
+const MAX_ABS_EPOCH_SECONDS = 1e15;
+
 /** The event's date in epoch seconds, or `null` when the front matter holds no usable number. */
 function epochSecondsOf(data: Record<string, unknown>): number | null {
   const raw = data.epochSeconds;
-  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null;
-  if (typeof raw === 'string' && raw.trim() !== '') {
-    const n = Number(raw);
-    return Number.isFinite(n) ? n : null;
-  }
-  return null;
+  const n =
+    typeof raw === 'number'
+      ? raw
+      : typeof raw === 'string' && raw.trim() !== ''
+        ? Number(raw)
+        : NaN;
+  return Number.isFinite(n) && Math.abs(n) <= MAX_ABS_EPOCH_SECONDS ? n : null;
 }
 
 /** The first line of an error message (js-yaml appends a snippet and caret), without a trailing colon. */

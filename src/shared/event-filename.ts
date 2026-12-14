@@ -70,6 +70,8 @@ export function eventFilenameDatePart(cal: Calendar, date: CalendarDate | string
       : `T${two(parsed.hour)}${two(parsed.minute)}${two(parsed.second)}`;
   const part = `${year}-${doy}${time}`;
   // A hand-edited date far out of range (e.g. 1e300 seconds) prints in exponent form.
+  // The editor can't produce such a date (it refuses dates it can't parse), so the
+  // renderer's text fallback and this one never compete for the same file.
   return DATE_PART_RE.test(part) ? part : FALLBACK_WORD;
 }
 
