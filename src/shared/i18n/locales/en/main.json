@@ -8,6 +8,9 @@
     "filesSkipped_other": "{{count}} files skipped:",
     "andMore": "...and {{count}} more"
   },
+  "events": {
+    "fileMissing": "The event file \"{{filename}}\" no longer exists, and no other event file has its id."
+  },
   "campaign": {
     "alreadyExists": "A campaign with this name already exists",
     "unknownError": "An unknown error occurred"
@@ -51,14 +54,15 @@
       "renamed_other": "renamed {{count}} event files to include their ids",
       "idsAdded_one": "gave {{count}} event without an id a new id",
       "idsAdded_other": "gave {{count}} events without an id a new id",
-      "skippedHeading_one": "left {{count}} event file unchanged:",
-      "skippedHeading_other": "left {{count}} event files unchanged:",
+      "skippedHeading_one": "kept the old name of {{count}} event file:",
+      "skippedHeading_other": "kept the old names of {{count}} event files:",
       "skipped": {
         "unparseable": "{{filename}} (its front matter could not be read: {{detail}})",
         "noDate": "{{filename}} (it has no epochSeconds date)",
         "unsafeId": "{{filename}} (its id \"{{id}}\" cannot be used in a file name)",
-        "idNotAdded": "{{filename}} (it has no id, and one could not be added without rewriting its front matter)",
-        "targetExists": "{{filename}} ({{target}} already exists)"
+        "idNotAdded": "{{filename}} (it has no id, and its front matter is not YAML the migration can add one to)",
+        "targetExists": "{{filename}} ({{target}} already exists)",
+        "ioError": "{{filename}} (the file could not be changed: {{detail}})"
       },
       "sharedIdsHeading_one": "{{count}} id is used by more than one event file:",
       "sharedIdsHeading_other": "{{count}} ids are used by more than one event file:",

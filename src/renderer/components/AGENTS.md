@@ -12,6 +12,7 @@ knowing anything about them.
 ### How it works
 
 1. `footer.tsx` renders four **empty slot divs** with stable DOM IDs:
+
    - `footer-slot-far-left` — sits immediately to the right of the view-switcher menu; use for
      view-level navigation or mode toggles that need to be close to the label.
    - `footer-slot-left` — left column of the three-column grid (right-aligned content).
@@ -49,7 +50,9 @@ export function MyView() {
       </FooterPortal>
 
       <FooterPortal slot="center">
-        <FooterButton variant="primary" onClick={handleCreate}>+ Add</FooterButton>
+        <FooterButton variant="primary" onClick={handleCreate}>
+          + Add
+        </FooterButton>
       </FooterPortal>
     </>
   );
@@ -63,21 +66,21 @@ or the app shell is needed.
 
 `FooterButton` provides consistent button styling for footer content.
 
-| Prop | Type | Default | Notes |
-|---|---|---|---|
-| `onClick` | `() => void` | required | |
-| `variant` | `'default' \| 'primary' \| 'active'` | `'default'` | `primary` = warm accent fill; `active` = gold border, indicates a toggle is on |
-| `title` | `string` | — | Tooltip text |
-| `children` | `ReactNode` | required | Label or icon |
+| Prop       | Type                                 | Default     | Notes                                                                          |
+| ---------- | ------------------------------------ | ----------- | ------------------------------------------------------------------------------ |
+| `onClick`  | `() => void`                         | required    |                                                                                |
+| `variant`  | `'default' \| 'primary' \| 'active'` | `'default'` | `primary` = warm accent fill; `active` = gold border, indicates a toggle is on |
+| `title`    | `string`                             | —           | Tooltip text                                                                   |
+| `children` | `ReactNode`                          | required    | Label or icon                                                                  |
 
 ## Key files
 
-| File | Role |
-|---|---|
-| `footer.tsx` | Renders the footer bar and the four empty slot divs. Owns the view-switcher menu. |
-| `footer-portal.tsx` | `FooterPortal` — `createPortal` wrapper. Waits for DOM mount before rendering. |
-| `footer-button.tsx` | `FooterButton` — styled button with `default`, `primary`, `active` variants. |
-| `footer-button.css` | CSS for `.footer-btn` and its variant modifiers (theme vars only, no hex). |
+| File                | Role                                                                              |
+| ------------------- | --------------------------------------------------------------------------------- |
+| `footer.tsx`        | Renders the footer bar and the four empty slot divs. Owns the view-switcher menu. |
+| `footer-portal.tsx` | `FooterPortal` — `createPortal` wrapper. Waits for DOM mount before rendering.    |
+| `footer-button.tsx` | `FooterButton` — styled button with `default`, `primary`, `active` variants.      |
+| `footer-button.css` | CSS for `.footer-btn` and its variant modifiers (theme vars only, no hex).        |
 
 ## Don't
 

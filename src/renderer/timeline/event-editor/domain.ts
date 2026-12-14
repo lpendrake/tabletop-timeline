@@ -147,7 +147,7 @@ export function validateBuffer(buf: EditorBuffer): string | null {
 
 function filenameFor(buf: EditorBuffer, id: string): string {
   return buildEventFilename(CalendarProvider.get(), {
-    dateText: buf.date,
+    date: buf.date,
     id,
     title: extractH1(buf.body) ?? buf.title,
   });

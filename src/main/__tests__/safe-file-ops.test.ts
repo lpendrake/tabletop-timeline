@@ -36,6 +36,17 @@ describe('renameWithoutOverwrite', () => {
   });
 });
 
+describe('renameWithoutOverwrite and case', () => {
+  it('refuses a different file that only matches the target by file id, never by name', () => {
+    const dir = tmp();
+    fs.writeFileSync(path.join(dir, 'a.md'), 'A');
+    // A hard link shares the file id, as distinct files can on drives that report bad ids.
+    fs.linkSync(path.join(dir, 'a.md'), path.join(dir, 'other.md'));
+
+    expect(renameWithoutOverwrite(path.join(dir, 'a.md'), path.join(dir, 'other.md'))).toBe(false);
+  });
+});
+
 describe('writeFileAtomic', () => {
   it('replaces the content and leaves no temporary file behind', () => {
     const dir = tmp();
@@ -46,6 +57,17 @@ describe('writeFileAtomic', () => {
 
     expect(fs.readFileSync(file, 'utf-8')).toBe('new');
     expect(fs.readdirSync(dir)).toEqual(['a.md']);
+  });
+
+  it('keeps the file permissions', () => {
+    const dir = tmp();
+    const file = path.join(dir, 'a.md');
+    fs.writeFileSync(file, 'old', { mode: 0o640 });
+    fs.chmodSync(file, 0o640);
+
+    writeFileAtomic(file, 'new');
+
+    expect(fs.statSync(file).mode & 0o777).toBe(0o640);
   });
 
   it('leaves the file as it was and removes the temporary file when the replace fails', () => {

@@ -11,7 +11,7 @@ import {
 const cal = createCalendar(golarionSpec);
 
 function name(dateText: string, title: string, id = 'ev01'): string {
-  return buildEventFilename(cal, { dateText, id, title });
+  return buildEventFilename(cal, { date: dateText, id, title });
 }
 
 describe('eventFilenameDatePart', () => {
@@ -38,6 +38,12 @@ describe('eventFilenameDatePart', () => {
     expect(eventFilenameDatePart(cal, '4726-05-08T00:00:00.000Z')).toBe('4726-128');
   });
 
+  it('takes a parsed date as well as date text', () => {
+    expect(eventFilenameDatePart(cal, cal.tryParse('4726-05-04T09:30:00')!)).toBe(
+      '4726-124T093000',
+    );
+  });
+
   it('keeps only file-name-safe date characters for unparseable text', () => {
     expect(eventFilenameDatePart(cal, 'not a date 12')).toBe('12');
     expect(eventFilenameDatePart(cal, 'no digits')).toBe('event');
@@ -56,6 +62,10 @@ describe('eventTitleSlug', () => {
 
   it('is at most 60 characters', () => {
     expect(eventTitleSlug('a'.repeat(80))).toHaveLength(60);
+  });
+
+  it('never ends in a dash after cutting a long title', () => {
+    expect(eventTitleSlug(`${'a'.repeat(59)} bcd`)).toBe('a'.repeat(59));
   });
 });
 
@@ -98,6 +108,8 @@ describe('isFilenameSafeId', () => {
     expect(isFilenameSafeId('a.b')).toBe(false);
     expect(isFilenameSafeId('a b')).toBe(false);
     expect(isFilenameSafeId('')).toBe(false);
+    expect(isFilenameSafeId('a'.repeat(64))).toBe(true);
+    expect(isFilenameSafeId('a'.repeat(65))).toBe(false);
   });
 });
 

@@ -12,8 +12,13 @@
   padding: 6px 12px;
   background: var(--theme-panel-accent);
 }
-.view-switcher button:last-child { border-right: none; }
-.view-switcher button.is-active { background: var(--theme-border-strong); color: var(--theme-accent-gold); }
+.view-switcher button:last-child {
+  border-right: none;
+}
+.view-switcher button.is-active {
+  background: var(--theme-border-strong);
+  color: var(--theme-accent-gold);
+}
 
 /* kind-pip inside toolbar buttons */
 .toolbar button.is-kind {

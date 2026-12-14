@@ -138,7 +138,7 @@ describe('reputation fixture campaign', () => {
     for (const full of files) {
       const { frontmatter, body } = parseNote(fs.readFileSync(full, 'utf-8'), '');
       const expected = buildEventFilename(cal, {
-        dateText: cal.format(cal.fromEpochSeconds(frontmatter.epochSeconds as number)),
+        date: cal.fromEpochSeconds(frontmatter.epochSeconds as number),
         id: frontmatter.id,
         title: extractH1(body.trimStart()) ?? frontmatter.title,
       });

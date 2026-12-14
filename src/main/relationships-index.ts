@@ -6,6 +6,7 @@ import { parseNote, extractH1 } from '../shared/frontmatter.js';
 import type { NoteFrontmatter } from '../shared/frontmatter.js';
 import { summarizeList } from './campaign-loader.js';
 import { SAFE_EVENT_FILENAME_RE } from '../shared/event-filename.js';
+import { markdownFilesUnder } from './markdown-files.js';
 import { MATTER_OPTS } from './matter-opts.js';
 import {
   getRelationshipsStore,
@@ -80,21 +81,6 @@ export function readRelationshipFileInput(
   return relationshipInputFromParsedNote(relPath, frontmatter, body);
 }
 
-function countMdFiles(dir: string): number {
-  if (!fs.existsSync(dir)) return 0;
-  let count = 0;
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      count += countMdFiles(full);
-    } else if (entry.isFile() && path.extname(entry.name).toLowerCase() === '.md') {
-      count++;
-    }
-  }
-  return count;
-}
-
-/** Timeline is flat and only ever contains files matching SAFE_EVENT_FILENAME_RE — matches what scanTimeline actually reads. */
 function countTimelineFiles(timelineDir: string): number {
   if (!fs.existsSync(timelineDir)) return 0;
   return fs.readdirSync(timelineDir).filter((f) => SAFE_EVENT_FILENAME_RE.test(f)).length;
@@ -110,21 +96,13 @@ function pushReadable(files: RelationshipFileInput[], campaignPath: string, relP
 }
 
 function scanNotes(
-  currentDir: string,
-  baseDir: string,
+  notesDir: string,
   campaignPath: string,
   files: RelationshipFileInput[],
   tick: () => void,
 ): void {
-  for (const entry of fs.readdirSync(currentDir, { withFileTypes: true })) {
-    const full = path.join(currentDir, entry.name);
-    if (entry.isDirectory()) {
-      scanNotes(full, baseDir, campaignPath, files, tick);
-      continue;
-    }
-    if (!entry.isFile() || path.extname(entry.name).toLowerCase() !== '.md') continue;
-
-    const relPath = `notes/${path.relative(baseDir, full).replace(/\\/g, '/')}`;
+  for (const full of markdownFilesUnder(notesDir)) {
+    const relPath = `notes/${path.relative(notesDir, full).replace(/\\/g, '/')}`;
     pushReadable(files, campaignPath, relPath);
     tick();
   }
@@ -185,12 +163,12 @@ export function buildRelationshipIndex(
     const notesDir = path.join(campaignPath, 'notes');
     const timelineDir = path.join(campaignPath, 'timeline');
 
-    const total = countMdFiles(notesDir) + countTimelineFiles(timelineDir);
+    const total = markdownFilesUnder(notesDir).length + countTimelineFiles(timelineDir);
     let completed = 0;
     const tick = () => onProgress?.(++completed, total);
 
     files = [];
-    if (fs.existsSync(notesDir)) scanNotes(notesDir, notesDir, campaignPath, files, tick);
+    scanNotes(notesDir, campaignPath, files, tick);
     scanTimeline(timelineDir, campaignPath, files, tick);
   }
 

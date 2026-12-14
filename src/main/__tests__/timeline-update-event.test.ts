@@ -202,6 +202,70 @@ describe('updateEventHandler', () => {
     expect(result.event.id).toBe('keep');
   });
 
+  it('does not rename to a name built for an id other than the one on disk', () => {
+    const dir = campaign();
+    const filename = '4707-10-01-ab12-x.md';
+    const mtime = seedEvent(dir, filename, { ...BASE_FM, id: 'ab12' }, 'Body.');
+
+    const result = updateEventHandler(
+      dir,
+      filename,
+      { ...BASE_FM, id: 'zz99' },
+      'Body.',
+      mtime,
+      '4707-10-01-zz99-x.md',
+    );
+
+    if (!('event' in result)) throw new Error('unreachable');
+    expect(result.event.filename).toBe(filename);
+    expect(result.event.id).toBe('ab12');
+  });
+
+  it('follows the event id when its file was renamed since the editor opened it', () => {
+    const dir = campaign();
+    const mtime = seedEvent(dir, '4707-10-01-x.md', { ...BASE_FM, id: 'ab12' }, 'Body.');
+    const timelineDir = path.join(dir, 'timeline');
+    fs.renameSync(
+      path.join(timelineDir, '4707-10-01-x.md'),
+      path.join(timelineDir, '4707-10-01-ab12-x.md'),
+    );
+
+    const result = updateEventHandler(
+      dir,
+      '4707-10-01-x.md',
+      { ...BASE_FM, id: 'ab12' },
+      'Edited.',
+      mtime,
+      '4707-10-01-ab12-x.md',
+    );
+
+    if (!('event' in result))
+      throw new Error(`expected a saved event, got ${JSON.stringify(result)}`);
+    expect(result.event.filename).toBe('4707-10-01-ab12-x.md');
+    expect(fs.readdirSync(timelineDir)).toEqual(['4707-10-01-ab12-x.md']);
+  });
+
+  it('reports a missing event file in words when no file has its id', () => {
+    const dir = campaign();
+    seedEvent(dir, 'other.md', BASE_FM, 'Body.');
+    expect(() => updateEventHandler(dir, 'gone.md', { ...BASE_FM, id: 'ab12' }, 'B.', 'x')).toThrow(
+      /no longer exists/,
+    );
+  });
+
+  it('treats an empty id on disk as no id', () => {
+    const dir = campaign();
+    const filePath = path.join(dir, 'timeline', 'x.md');
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, '---\ntitle: X\nid: null\n---\nBody.\n');
+    const mtime = fs.statSync(filePath).mtime.toISOString();
+
+    const result = updateEventHandler(dir, 'x.md', { ...BASE_FM, id: 'ab12' }, 'Body.', mtime);
+
+    if (!('event' in result)) throw new Error('unreachable');
+    expect(result.event.id).toBe('ab12');
+  });
+
   it('with stale mtime returns conflict without reason', () => {
     const dir = campaign();
     const filename = '4707-10-01-test.md';

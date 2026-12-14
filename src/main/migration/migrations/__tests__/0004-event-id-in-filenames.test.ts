@@ -28,7 +28,7 @@ vi.mock('../../../safe-file-ops.js', async (importOriginal) => {
   };
 });
 
-const { eventIdInFilenamesMigration, withIdLine } = await import(
+const { eventIdInFilenamesMigration, withIdLine, idForFile } = await import(
   '../0004-event-id-in-filenames.js'
 );
 
@@ -177,18 +177,30 @@ describe('0004-event-id-in-filenames migration', () => {
 
     it('picks an id no note or event in the campaign already uses', () => {
       const dir = campaign();
+      const derived = idForFile('x.md', new Set());
       fs.mkdirSync(path.join(dir, 'notes', 'npcs'), { recursive: true });
-      fs.writeFileSync(path.join(dir, 'notes', 'npcs', 'a.md'), '---\nid: aaaa\ntitle: A\n---\n');
+      fs.writeFileSync(
+        path.join(dir, 'notes', 'npcs', 'a.md'),
+        `---\nid: ${derived}\ntitle: A\n---\n`,
+      );
       put(dir, 'x.md', eventText({ title: 'X', epochSeconds: seconds('4725-05-12') }));
-      // The first candidate generateShortId draws is "aaaa"; it must be rejected.
-      const random = vi.spyOn(Math, 'random');
-      for (let i = 0; i < 4; i++) random.mockReturnValueOnce(0);
 
       run(dir);
 
       const [name] = Object.keys(snapshot(dir));
       expect(name).toMatch(/^4725-132-[a-z0-9]{4}-x\.md$/);
-      expect(name).not.toContain('aaaa');
+      expect(name).not.toContain(derived);
+    });
+
+    it('derives the same id from the same old file name, so synced devices agree', () => {
+      const first = campaign();
+      const second = campaign();
+      for (const dir of [first, second]) {
+        put(dir, '4725-132-x.md', eventText({ title: 'X', epochSeconds: seconds('4725-05-12') }));
+        run(dir);
+      }
+      expect(Object.keys(snapshot(first))).toEqual(Object.keys(snapshot(second)));
+      expect(idForFile('4725-132-x.md', new Set())).toMatch(/^[a-z0-9]{4}$/);
     });
 
     it('gives events without ids distinct ids', () => {
@@ -196,8 +208,6 @@ describe('0004-event-id-in-filenames migration', () => {
       const at = seconds('4725-05-12');
       put(dir, 'a.md', eventText({ title: 'Same', epochSeconds: at }));
       put(dir, 'b.md', eventText({ title: 'Same', epochSeconds: at }));
-      const random = vi.spyOn(Math, 'random');
-      for (let i = 0; i < 8; i++) random.mockReturnValueOnce(0); // both would draw "aaaa"
 
       run(dir);
 
@@ -221,15 +231,30 @@ describe('0004-event-id-in-filenames migration', () => {
       expect(withIdLine('---\n---\nbody', 'ab12')).toBe('---\nid: ab12\n---\nbody');
     });
 
-    it('leaves a JSON header or an empty id key alone and reports the file', () => {
+    it('fills in an empty id key rather than adding a second one', () => {
+      for (const empty of ['id:', 'id: ~', 'id: null', "id: ''", 'id: "" # to do']) {
+        expect(withIdLine(`---\ntitle: X\n${empty}\nmore: 1\n---\n`, 'ab12')).toBe(
+          '---\ntitle: X\nid: ab12\nmore: 1\n---\n',
+        );
+      }
+      const dir = campaign();
+      put(dir, 'x.md', `---\ntitle: X\nepochSeconds: ${seconds('4725-05-12')}\nid: null\n---\n`);
+
+      run(dir);
+
+      const [name] = Object.keys(snapshot(dir));
+      const id = String(parseMatter(snapshot(dir)[name], MATTER_OPTS).data.id);
+      expect(name).toBe(`4725-132-${id}-x.md`);
+    });
+
+    it('leaves a JSON header alone and reports the file', () => {
       expect(withIdLine('---json\n{"title": "X"}\n---\n', 'ab12')).toBeNull();
-      expect(withIdLine('---\ntitle: X\nid:\n---\n', 'ab12')).toBeNull();
 
       const dir = campaign();
       const raw = put(
         dir,
         'x.md',
-        `---\ntitle: X\nepochSeconds: ${seconds('4725-05-12')}\nid: ''\n---\n`,
+        `---json\n{"title": "X", "epochSeconds": ${seconds('4725-05-12')}}\n---\n`,
       );
       const summary = run(dir);
       expect(snapshot(dir)).toEqual({ 'x.md': raw });
@@ -415,7 +440,7 @@ describe('0004-event-id-in-filenames migration', () => {
       );
     });
 
-    it('a failure partway leaves every file fully old or fully new, and a rerun finishes', () => {
+    it('a file-system error on one file is reported, and every other file is still migrated', () => {
       const dir = campaign();
       const originals: Record<string, string> = {};
       for (const [name, day, id] of [
@@ -429,17 +454,23 @@ describe('0004-event-id-in-filenames migration', () => {
           eventText({ title: name.slice(9, 10), epochSeconds: seconds(day), id }),
         );
       }
-      failures.renameCall = 1; // the second rename throws
+      failures.renameCall = 1; // the second rename throws, as a locked file would
 
-      expect(() => run(dir)).toThrow('simulated rename failure');
+      const summary = run(dir);
 
       expect(snapshot(dir)).toEqual({
         '4725-132-aaaa-a.md': originals['4725-132-a.md'],
         '4725-133-b.md': originals['4725-133-b.md'],
-        '4725-134-c.md': originals['4725-134-c.md'],
+        '4725-134-cccc-c.md': originals['4725-134-c.md'],
       });
+      expect(summary).toContain(
+        t('main:migrations.eventIdInFilenames.skipped.ioError', {
+          filename: '4725-133-b.md',
+          detail: 'simulated rename failure',
+        }),
+      );
 
-      failures.renameCall = -1;
+      // A run once the file is free again (e.g. after the version was reset) finishes the job.
       run(dir);
       expect(Object.keys(snapshot(dir))).toEqual([
         '4725-132-aaaa-a.md',
@@ -448,17 +479,16 @@ describe('0004-event-id-in-filenames migration', () => {
       ]);
     });
 
-    it('a failure between adding an id and renaming keeps that id on the rerun', () => {
+    it('a failure between adding an id and renaming keeps that id on the next run', () => {
       const dir = campaign();
       put(dir, '4725-132-a.md', eventText({ title: 'A', epochSeconds: seconds('4725-05-12') }));
       failures.renameCall = 0;
 
-      expect(() => run(dir)).toThrow('simulated rename failure');
+      run(dir);
       const [stillOld] = Object.keys(snapshot(dir));
       expect(stillOld).toBe('4725-132-a.md');
       const id = String(parseMatter(snapshot(dir)[stillOld], MATTER_OPTS).data.id);
 
-      failures.renameCall = -1;
       run(dir);
       expect(Object.keys(snapshot(dir))).toEqual([`4725-132-${id}-a.md`]);
     });
@@ -472,9 +502,65 @@ describe('0004-event-id-in-filenames migration', () => {
       );
       failures.writeCall = 0;
 
-      expect(() => run(dir)).toThrow('simulated write failure');
+      const summary = run(dir);
 
       expect(snapshot(dir)).toEqual({ '4725-132-a.md': raw });
+      expect(summary).toContain('4725-132-a.md');
+    });
+
+    it('a 64-character hand-written id and a long title still give a name the disk accepts', () => {
+      const dir = campaign();
+      const long = 'a'.repeat(250);
+      put(
+        dir,
+        'a.md',
+        eventText({ title: long, epochSeconds: seconds('4725-05-12'), id: 'x'.repeat(64) }),
+      );
+      put(dir, 'b.md', eventText({ title: 'B', epochSeconds: seconds('4725-05-12'), id: 'bbbb' }));
+
+      run(dir);
+
+      // The slug is capped at 60 and the id at 64 characters, so even this name fits.
+      expect(Object.keys(snapshot(dir))).toEqual([
+        '4725-132-bbbb-b.md',
+        `4725-132-${'x'.repeat(64)}-${'a'.repeat(60)}.md`,
+      ]);
+    });
+
+    it('reports a date that is present but empty as no date', () => {
+      const dir = campaign();
+      const raw = put(dir, 'x.md', '---\ntitle: X\nid: ab12\nepochSeconds:\n---\n');
+      const summary = run(dir);
+      expect(snapshot(dir)).toEqual({ 'x.md': raw });
+      expect(summary).toContain(
+        t('main:migrations.eventIdInFilenames.skipped.noDate', { filename: 'x.md' }),
+      );
+    });
+
+    it('keeps the year of an intercalary day in a custom calendar', () => {
+      const dir = campaign();
+      const spec = {
+        ...golarionSpec,
+        id: 'with-festival',
+        intercalary: [{ name: 'Festival', afterMonthIndex: 1, participatesInWeek: true }],
+      };
+      fs.writeFileSync(path.join(dir, 'calendars.json'), JSON.stringify([spec]));
+      fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ calendar: spec.id }));
+      const custom = createCalendar(resolveCalendar(spec.id, [spec]));
+      const at = custom.toEpochSeconds({
+        kind: 'intercalary',
+        year: 4725,
+        intercalaryIndex: 0,
+        hour: 0,
+        minute: 0,
+        second: 0,
+      });
+      put(dir, 'x.md', eventText({ title: 'Feast', epochSeconds: at, id: 'ab12' }));
+
+      run(dir);
+
+      const [name] = Object.keys(snapshot(dir));
+      expect(name).toMatch(/^4725-\d{3}-ab12-feast\.md$/);
     });
   });
 

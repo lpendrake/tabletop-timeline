@@ -64,6 +64,16 @@ export function joinFrontmatter(frontmatter: string, body: string): string {
   return `---\n${frontmatter}\n---\n${body}`;
 }
 
+/**
+ * The `id` a front matter block holds, as text, or `null` when it has none:
+ * a missing key, or an empty value (`id:`, `id: ~`, `id: null`, `id: ''`).
+ */
+export function frontmatterId(data: Record<string, unknown>): string | null {
+  const raw = data.id;
+  if (raw === undefined || raw === null || raw === '') return null;
+  return String(raw);
+}
+
 export function extractH1(body: string): string | null {
   const m = /^#\s+(.+)$/m.exec(body);
   return m ? m[1].trim() : null;
