@@ -141,10 +141,11 @@
     "vitest": "4.1.12",
     "wait-on": "8.0.5"
   },
+  "packageManager": "npm@12.2.3",
   "devEngines": {
     "packageManager": {
       "name": "npm",
-      "version": ">=11.10.0",
+      "version": ">=12.2.3",
       "onFail": "error"
     }
   },

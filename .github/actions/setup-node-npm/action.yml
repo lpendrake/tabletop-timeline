@@ -1,0 +1,28 @@
+name: Set up Node.js and npm
+description: >
+  Installs Node 24 and the exact npm version in package.json's packageManager field,
+  then restores npm's download cache. npm is upgraded before any npm command runs in
+  the repo, because devEngines makes an older npm refuse to run there.
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 24
+
+    - name: Install npm from packageManager
+      id: npm
+      shell: bash
+      run: |
+        npm install -g "$(node -p "require('./package.json').packageManager")"
+        echo "npm $(npm -v)"
+        echo "cache=$(npm config get cache)" >> "$GITHUB_OUTPUT"
+
+    - name: Cache npm downloads
+      uses: actions/cache@v4
+      with:
+        path: ${{ steps.npm.outputs.cache }}
+        key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+        restore-keys: npm-${{ runner.os }}-
