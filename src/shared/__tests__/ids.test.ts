@@ -1,7 +1,23 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { generateShortId } from '../ids';
 
+/** Deterministic stand-in for Math.random (mulberry32): the same seed gives the same sequence. */
+function seededRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 describe('generateShortId', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('should return a string of length 4', () => {
     const id = generateShortId();
     expect(id).toHaveLength(4);
@@ -15,19 +31,20 @@ describe('generateShortId', () => {
     }
   });
 
-  it('should be reasonably unique (low collision in small samples)', () => {
+  it('gives distinct ids across 1000 seeded random draws', () => {
+    // There are 36^4 = 1,679,616 possible ids, so 1000 live-random draws have
+    // ~0.30 expected colliding pairs (1000² / (2 · 36^4)): some collision in
+    // ~26% of runs, and 3 or more (below 998 distinct) in ~0.35%, about 1 run
+    // in 280. Seeding the source fixes the draws, so this can't fail by chance.
+    // The slack of 2 keeps a reseed or a reworked generator from needing a
+    // re-tune, while a constant id, a shrunken alphabet or an ignored position
+    // still falls far below 998.
+    vi.spyOn(Math, 'random').mockImplementation(seededRandom(1));
     const ids = new Set<string>();
     for (let i = 0; i < 1000; i++) {
       ids.add(generateShortId());
     }
-    // With 1.68M possible IDs, the birthday problem gives ~0.03% chance of
-    // any collision in 1000 samples.  Allow up to 2 collisions so the test
-    // is non-flaky while still failing if the generator is badly broken.
     expect(ids.size).toBeGreaterThanOrEqual(998);
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
   });
 
   it('avoids ids in the existing set', () => {
