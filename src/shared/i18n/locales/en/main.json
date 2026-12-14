@@ -58,7 +58,7 @@
       "skippedHeading_other": "kept the old names of {{count}} event files:",
       "skipped": {
         "unparseable": "{{filename}} (its front matter could not be read: {{detail}})",
-        "noDate": "{{filename}} (it has no epochSeconds date)",
+        "noDate": "{{filename}} (it has no usable epochSeconds date: missing, not a number, or more than about 30 million years from the calendar's epoch)",
         "unsafeId": "{{filename}} (its id \"{{id}}\" cannot be used in a file name)",
         "idNotAdded": "{{filename}} (it has no id, and its front matter is not YAML the migration can add one to)",
         "targetExists": "{{filename}} ({{target}} already exists)",

@@ -167,9 +167,10 @@ export function withIdLine(raw: string, id: string): string | null {
 }
 
 /**
- * Furthest from the epoch a date may be, in seconds (about 30 million years).
- * The calendar walks years one by one before the epoch, so a hand-edited value
- * like -1e300 would hang the campaign open.
+ * Furthest from the epoch a date may be, in seconds (about 30 million Golarion
+ * years; fewer in a custom calendar with longer days or years). The calendar
+ * walks years one by one before the epoch, so a hand-edited value like -1e300
+ * would hang the campaign open.
  */
 const MAX_ABS_EPOCH_SECONDS = 1e15;
 
