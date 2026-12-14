@@ -8,6 +8,7 @@ import { Facet, type EditorState } from '@codemirror/state';
 import {
   EMPTY_TRACK_LIBRARY,
   noteDefaultReason,
+  type ParsedDirective,
   type TrackLibrary,
 } from '../../../shared/relationships';
 import type { ExternalSetConflictEntry } from '../domain/external-set-conflicts';
@@ -16,19 +17,21 @@ import type { PickerOption } from '../../shared/searchable-picker';
 
 export type { DirectivePlace };
 
-/** Which holder a Remove blank's tags should be fetched for, plus the directive's position and the buffer's text so the host can exclude this directive's own delta. */
-export interface HeldTagsQuery {
-  trackId: string;
-  holder: string;
-  anchor: number;
-  doc: string;
-}
-
-/** Which track's usage a holder/observer blank should be sectioned by, plus the directive's position and the buffer's text so the host can exclude this directive's own delta. */
+/**
+ * Which track's usage a holder/observer blank should be sectioned by. Carries
+ * the buffer's directives as the editor already parsed them (so the host
+ * never parses the buffer again) and the edited directive's ordinal, so the
+ * host can exclude that directive's own deltas, direct and mirrored.
+ */
 export interface TrackUsageQuery {
   trackId: string;
-  anchor: number;
-  doc: string;
+  directives: readonly ParsedDirective[];
+  excludeOrdinal: number;
+}
+
+/** Which holder a Remove blank's tags are for, with the same buffer context as `TrackUsageQuery`. */
+export interface HeldTagsQuery extends TrackUsageQuery {
+  holder: string;
 }
 
 /** Host data and callbacks the blanks' choices need. */
@@ -43,15 +46,21 @@ export interface RelationshipCompletionOptions {
     label: string,
     mutual: boolean,
   ) => Promise<{ key: string } | null>;
-  /** The holder's held tags, by observer, at the declaring event's date. A rejection shows every tag/note, unfiltered. */
-  heldTags?: (q: HeldTagsQuery) => Promise<Map<string, string[]>>;
+  /**
+   * The holder's held tags, by observer, at the declaring event's date.
+   * Synchronous, so Tab and Enter never wait on it. `null` (the saved
+   * ledgers aren't loaded yet) or a missing callback shows every tag/note,
+   * unfiltered.
+   */
+  heldTags?: (q: HeldTagsQuery) => Map<string, string[]> | null;
   /**
    * The notes the track already uses: note id to the absolute distance in
    * seconds to that note's nearest entry on the track, or `null` for a used
-   * note with no dated proximity. Ids absent from the map are not used. A
-   * missing callback or a rejection lists every note as not used.
+   * note with no dated proximity. Ids absent from the map are not used.
+   * Synchronous, like `heldTags`. A missing callback or a `null` answer
+   * lists every note as not used.
    */
-  trackUsage?: (q: TrackUsageQuery) => Promise<Map<string, number | null>>;
+  trackUsage?: (q: TrackUsageQuery) => Map<string, number | null> | null;
 }
 
 export interface DirectiveSettings {

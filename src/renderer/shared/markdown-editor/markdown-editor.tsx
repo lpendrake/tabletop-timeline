@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import {
   EditorView,
   highlightSpecialChars,
@@ -321,8 +321,11 @@ export const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
     view.dispatch({ effects: live.reconfigure(liveExtensions ?? []) });
   }, [liveExtensions]);
 
-  // External content update (e.g. file reloaded from disk).
-  useEffect(() => {
+  // External content update (e.g. file reloaded from disk). A layout effect, so it compares
+  // with the document as it was when React committed `content`: a passive effect can run
+  // after a later keystroke, see the editor's own earlier text as different, and replace
+  // the document with it, dropping the keystroke and sending the caret to the start.
+  useLayoutEffect(() => {
     const view = internalViewRef.current;
     if (view && content !== view.state.doc.toString()) {
       view.dispatch({

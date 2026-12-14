@@ -18,9 +18,13 @@ import type {
   AddOptionResult,
   ExternalUndatedSet,
   InvalidDirectiveEntry,
+  LibraryEditResult,
   Ledger,
   ParsedDirective,
+  RelationshipDefaultKey,
+  RelationshipDefaults,
   TrackLibrary,
+  TrackSpec,
 } from '../shared/relationships';
 
 export interface Campaign {
@@ -159,17 +163,25 @@ declare global {
         trackId: string,
         input: { label: string; mutual: boolean },
       ) => Promise<AddOptionResult>;
+      saveRelationshipTrack: (spec: TrackSpec) => Promise<LibraryEditResult>;
+      deleteRelationshipTrack: (id: string) => Promise<LibraryEditResult>;
+      countCampaignsUsingRelationshipTrack: (id: string) => Promise<number>;
+      getDisabledRelationshipTracks: () => Promise<string[]>;
+      setRelationshipTrackEnabled: (id: string, enabled: boolean) => Promise<void>;
+      onDisabledRelationshipTracksChanged: (callback: (ids: string[]) => void) => () => void;
       getInvalidRelationshipDirectives: () => Promise<InvalidDirectiveEntry[]>;
       getRelationshipTitles: () => Promise<Record<string, string>>;
       getUndatedRelationshipSets: () => Promise<ExternalUndatedSet[]>;
       getRelationshipDirectives: (
         paths: string[],
       ) => Promise<Array<{ path: string; title?: string; directives: ParsedDirective[] }>>;
-      getDefaultReputationHolder: () => Promise<string | null>;
-      setDefaultReputationHolder: (id: string | null) => Promise<void>;
+      getRelationshipDefaults: () => Promise<RelationshipDefaults>;
+      setRelationshipDefault: (key: RelationshipDefaultKey, value: string | null) => Promise<void>;
       onRelationshipsChanged: (callback: (data: { paths: string[] }) => void) => () => void;
       onRelationshipLibraryChanged: (callback: () => void) => () => void;
-      onRelationshipDefaultHolderChanged: (callback: (id: string | null) => void) => () => void;
+      onRelationshipDefaultsChanged: (
+        callback: (defaults: RelationshipDefaults) => void,
+      ) => () => void;
     };
   }
 }

@@ -29,8 +29,9 @@ import { LATEST_VERSION } from './migration/registry.js';
 import { writeNewFile } from './write-new-file.js';
 import { readRootDir } from './settings/root-dir.js';
 import { getSettings, saveSettings } from './settings/app-config.js';
+import { listCampaignDirs } from './campaign-list.js';
 import { registerRelationshipsIpcHandlers } from './relationships-ipc-handlers.js';
-import { setDefaultReputationHolder } from './settings/relationship-settings.js';
+import { setRelationshipDefault } from './settings/relationship-settings.js';
 
 export function registerIpcHandlers() {
   // Directory Selection
@@ -108,40 +109,33 @@ export function registerIpcHandlers() {
   // Campaign Management
   ipcMain.handle('campaign:scan', async (_event, rootDir: string) => {
     try {
-      if (!fs.existsSync(rootDir)) return [];
-      const entries = fs.readdirSync(rootDir, { withFileTypes: true });
       const campaigns = [];
 
-      for (const entry of entries) {
-        if (entry.isDirectory()) {
-          const campaignPath = path.join(rootDir, entry.name);
-          const configPath = path.join(campaignPath, 'campaign.md');
+      for (const campaignPath of listCampaignDirs(rootDir)) {
+        const folderName = path.basename(campaignPath);
+        const configPath = path.join(campaignPath, 'campaign.md');
+        try {
+          const content = fs.readFileSync(configPath, 'utf-8');
+          const { data, content: body } = parseMatter(content);
 
-          if (fs.existsSync(configPath)) {
-            try {
-              const content = fs.readFileSync(configPath, 'utf-8');
-              const { data, content: body } = parseMatter(content);
-
-              let id = data.id;
-              if (!id) {
-                id = generateShortId();
-                const updatedContent = stringifyMatter(body, { ...data, id });
-                fs.writeFileSync(configPath, updatedContent, 'utf-8');
-              }
-
-              campaigns.push({
-                id,
-                name: data.name || entry.name,
-                description: data.description || '',
-                folderName: entry.name,
-                path: campaignPath,
-              });
-            } catch (error) {
-              // A campaign.md that cannot be parsed (front matter that is not readable YAML/JSON)
-              // is skipped so the other campaigns still load.
-              console.error(`Skipping campaign ${entry.name}:`, error);
-            }
+          let id = data.id;
+          if (!id) {
+            id = generateShortId();
+            const updatedContent = stringifyMatter(body, { ...data, id });
+            fs.writeFileSync(configPath, updatedContent, 'utf-8');
           }
+
+          campaigns.push({
+            id,
+            name: data.name || folderName,
+            description: data.description || '',
+            folderName,
+            path: campaignPath,
+          });
+        } catch (error) {
+          // A campaign.md that cannot be parsed (front matter that is not readable YAML/JSON)
+          // is skipped so the other campaigns still load.
+          console.error(`Skipping campaign ${folderName}:`, error);
         }
       }
       return campaigns;
@@ -194,7 +188,7 @@ ${description}
         const partyId = generateShortId();
         const partyContent = `---\nid: ${partyId}\ntitle: The Party\n---\n# The Party\n\n## Members\n\n- Member 1\n- Member 2\n- Member 3\n- Member 4\n`;
         writeNewFile(path.join(campaignPath, 'notes', 'party', 'the-party.md'), partyContent);
-        setDefaultReputationHolder(campaignPath, partyId);
+        setRelationshipDefault(campaignPath, 'holder', partyId);
 
         // Stamp the new campaign with the latest known migration version so it
         // skips all existing migrations the first time it is opened.

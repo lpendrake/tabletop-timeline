@@ -1,7 +1,8 @@
 import { useRef, type KeyboardEvent } from 'react';
 import type { EntityIndexEntry } from '../../../types/global';
 import type { InvalidDirectiveEntry } from '../../../shared/relationships/ipc-types';
-import { nextTabIndex, tabMeta, type TrackTab } from '../domain/tabs';
+import { nextTabIndex } from '../../shared/tablist';
+import { tabMeta, type TrackTab } from '../domain/tabs';
 import { ProblemsBadge } from './problems-badge';
 import './top-bar.css';
 import { useTranslation } from '../../i18n';

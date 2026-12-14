@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import type { RelationshipDefaultKey } from '../shared/relationships/ipc-types.js' with { 'resolution-mode': 'import' };
 
 contextBridge.exposeInMainWorld('fsApi', {
   // Settings & Directory Selection
@@ -164,14 +165,26 @@ contextBridge.exposeInMainWorld('fsApi', {
   getRelationshipTracks: () => ipcRenderer.invoke('relationships:getTracks'),
   addRelationshipOption: (trackId: string, input: { label: string; mutual: boolean }) =>
     ipcRenderer.invoke('relationships:addOption', trackId, input),
+  saveRelationshipTrack: (spec: unknown) => ipcRenderer.invoke('relationships:saveTrack', spec),
+  deleteRelationshipTrack: (id: string) => ipcRenderer.invoke('relationships:deleteTrack', id),
+  countCampaignsUsingRelationshipTrack: (id: string) =>
+    ipcRenderer.invoke('relationships:countCampaignsUsingTrack', id),
+  getDisabledRelationshipTracks: () => ipcRenderer.invoke('relationships:getDisabledTracks'),
+  setRelationshipTrackEnabled: (id: string, enabled: boolean) =>
+    ipcRenderer.invoke('relationships:setTrackEnabled', id, enabled),
+  onDisabledRelationshipTracksChanged: (callback: (ids: string[]) => void) => {
+    const listener = (_event: unknown, ids: string[]) => callback(ids);
+    ipcRenderer.on('relationships:disabledTracksChanged', listener);
+    return () => ipcRenderer.removeListener('relationships:disabledTracksChanged', listener);
+  },
   getInvalidRelationshipDirectives: () => ipcRenderer.invoke('relationships:getInvalid'),
   getRelationshipTitles: () => ipcRenderer.invoke('relationships:getTitles'),
   getUndatedRelationshipSets: () => ipcRenderer.invoke('relationships:getUndatedSets'),
   getRelationshipDirectives: (paths: string[]) =>
     ipcRenderer.invoke('relationships:getDirectives', paths),
-  getDefaultReputationHolder: () => ipcRenderer.invoke('relationships:getDefaultHolder'),
-  setDefaultReputationHolder: (id: string | null) =>
-    ipcRenderer.invoke('relationships:setDefaultHolder', id),
+  getRelationshipDefaults: () => ipcRenderer.invoke('relationships:getDefaults'),
+  setRelationshipDefault: (key: RelationshipDefaultKey, value: string | null) =>
+    ipcRenderer.invoke('relationships:setDefault', key, value),
   onRelationshipsChanged: (callback: (data: { paths: string[] }) => void) => {
     const listener = (_event: unknown, data: { paths: string[] }) => callback(data);
     ipcRenderer.on('relationships:changed', listener);
@@ -182,9 +195,9 @@ contextBridge.exposeInMainWorld('fsApi', {
     ipcRenderer.on('relationships:libraryChanged', listener);
     return () => ipcRenderer.removeListener('relationships:libraryChanged', listener);
   },
-  onRelationshipDefaultHolderChanged: (callback: (id: string | null) => void) => {
-    const listener = (_event: unknown, id: string | null) => callback(id);
-    ipcRenderer.on('relationships:defaultHolderChanged', listener);
-    return () => ipcRenderer.removeListener('relationships:defaultHolderChanged', listener);
+  onRelationshipDefaultsChanged: (callback: (defaults: unknown) => void) => {
+    const listener = (_event: unknown, defaults: unknown) => callback(defaults);
+    ipcRenderer.on('relationships:defaultsChanged', listener);
+    return () => ipcRenderer.removeListener('relationships:defaultsChanged', listener);
   },
 });

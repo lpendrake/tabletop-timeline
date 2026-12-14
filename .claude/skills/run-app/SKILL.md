@@ -38,6 +38,10 @@ readable without the app (format in root `AGENTS.md`).
 - `timeline/state.json` with `in_game_now_seconds`; a vitest guard like
   `e2e/fixtures/__tests__/reputation-fixture.test.ts`.
 
+A fixture with a `workspace.json` marker is a whole workspace of several campaign folders
+(each following the rules above) plus workspace files; see `e2e/AGENTS.md`. Fixtures:
+`reputation` (one campaign), `track-library` (workspace: `alpha`, `beta`, custom tracks).
+
 ## Gotchas
 
 - Under xvfb the window opens at 800×600; the harness sets the content size (default

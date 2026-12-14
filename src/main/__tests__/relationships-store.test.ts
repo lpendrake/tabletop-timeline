@@ -207,14 +207,14 @@ function flipTrackDirective(holder: string, observer: string): string {
 describe("flipping an option's mutual flag re-derives history", () => {
   it('adds/removes the mirror ledger when the library changes, with no per-file re-save', () => {
     const store = newStore();
-    store.setLibrary({ custom: [FLIP_TRACK_NON_MUTUAL], optionAdditions: {} });
+    store.setLibrary({ custom: [FLIP_TRACK_NON_MUTUAL], optionAdditions: {}, deleted: [] });
     store.rebuild([noteFile('notes/n1.md', flipTrackDirective(A, C))]);
 
     expect(
       ledgersOf(store, C, 'both').find((l) => l.holder === C && l.observer === A),
     ).toBeUndefined();
 
-    store.setLibrary({ custom: [FLIP_TRACK_MUTUAL], optionAdditions: {} });
+    store.setLibrary({ custom: [FLIP_TRACK_MUTUAL], optionAdditions: {}, deleted: [] });
 
     const mirror = ledgersOf(store, C, 'both').find((l) => l.holder === C && l.observer === A);
     expect(mirror?.deltas).toEqual([

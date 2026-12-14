@@ -56,6 +56,20 @@ export function relationshipInputFromEventContent(
   return { path: relPath, source: body, title, isEvent: true, epochSeconds };
 }
 
+/** Builds a note's or event's `RelationshipFileInput` from its raw content, by where the campaign-relative path sits. */
+export function relationshipInputFromContent(
+  relPath: string,
+  content: string,
+): RelationshipFileInput {
+  if (relPath.startsWith('timeline/')) {
+    return relationshipInputFromEventContent(relPath, content);
+  }
+
+  const fallbackTitle = path.basename(relPath, '.md');
+  const { frontmatter, body } = parseNote(content, fallbackTitle);
+  return relationshipInputFromParsedNote(relPath, frontmatter, body);
+}
+
 /**
  * Reads one campaign-relative file (a note under `notes/` or an event under
  * `timeline/`) and returns it as a `RelationshipFileInput`. Used by the file
@@ -68,16 +82,8 @@ export function readRelationshipFileInput(
   campaignPath: string,
   relPath: string,
 ): RelationshipFileInput {
-  const full = path.join(campaignPath, relPath);
-  const content = fs.readFileSync(full, 'utf-8');
-
-  if (relPath.startsWith('timeline/')) {
-    return relationshipInputFromEventContent(relPath, content);
-  }
-
-  const fallbackTitle = path.basename(relPath, '.md');
-  const { frontmatter, body } = parseNote(content, fallbackTitle);
-  return relationshipInputFromParsedNote(relPath, frontmatter, body);
+  const content = fs.readFileSync(path.join(campaignPath, relPath), 'utf-8');
+  return relationshipInputFromContent(relPath, content);
 }
 
 function countMdFiles(dir: string): number {
@@ -109,37 +115,54 @@ function pushReadable(files: RelationshipFileInput[], campaignPath: string, relP
   }
 }
 
-function scanNotes(
+/** Campaign-relative paths of every note (`.md`, recursive) under `notesDir`, read lazily so callers can stop early. */
+function* walkNotes(currentDir: string, baseDir: string): Generator<string> {
+  for (const entry of fs.readdirSync(currentDir, { withFileTypes: true })) {
+    const full = path.join(currentDir, entry.name);
+    if (entry.isDirectory()) {
+      yield* walkNotes(full, baseDir);
+    } else if (entry.isFile() && path.extname(entry.name).toLowerCase() === '.md') {
+      yield `notes/${path.relative(baseDir, full).replace(/\\/g, '/')}`;
+    }
+  }
+}
+
+/** Campaign-relative paths of the timeline's event files (flat; only names matching SAFE_FILENAME_RE). */
+function* walkTimeline(timelineDir: string): Generator<string> {
+  if (!fs.existsSync(timelineDir)) return;
+  for (const filename of fs.readdirSync(timelineDir)) {
+    if (SAFE_FILENAME_RE.test(filename)) yield `timeline/${filename}`;
+  }
+}
+
+/** Lazily yields the campaign-relative path of every file the relationship index reads: notes first, then timeline events. */
+export function* walkRelationshipFiles(campaignPath: string): Generator<string> {
+  const notesDir = path.join(campaignPath, 'notes');
+  if (fs.existsSync(notesDir)) yield* walkNotes(notesDir, notesDir);
+  yield* walkTimeline(path.join(campaignPath, 'timeline'));
+}
+
+export function scanNotes(
   currentDir: string,
   baseDir: string,
   campaignPath: string,
   files: RelationshipFileInput[],
   tick: () => void,
 ): void {
-  for (const entry of fs.readdirSync(currentDir, { withFileTypes: true })) {
-    const full = path.join(currentDir, entry.name);
-    if (entry.isDirectory()) {
-      scanNotes(full, baseDir, campaignPath, files, tick);
-      continue;
-    }
-    if (!entry.isFile() || path.extname(entry.name).toLowerCase() !== '.md') continue;
-
-    const relPath = `notes/${path.relative(baseDir, full).replace(/\\/g, '/')}`;
+  for (const relPath of walkNotes(currentDir, baseDir)) {
     pushReadable(files, campaignPath, relPath);
     tick();
   }
 }
 
-function scanTimeline(
+export function scanTimeline(
   timelineDir: string,
   campaignPath: string,
   files: RelationshipFileInput[],
   tick: () => void,
 ): void {
-  if (!fs.existsSync(timelineDir)) return;
-  for (const filename of fs.readdirSync(timelineDir)) {
-    if (!SAFE_FILENAME_RE.test(filename)) continue;
-    pushReadable(files, campaignPath, `timeline/${filename}`);
+  for (const relPath of walkTimeline(timelineDir)) {
+    pushReadable(files, campaignPath, relPath);
     tick();
   }
 }

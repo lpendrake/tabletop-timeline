@@ -6,32 +6,6 @@ import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import { fireEvent } from '@testing-library/react';
 
-const state = vi.hoisted(() => ({
-  holderId: null as string | null,
-  entityIndex: [
-    { id: 'npc-1', path: 'notes/npcs/sera.md', title: 'Sera', type: 'note' },
-    { id: 'npc-2', path: 'notes/npcs/toth.md', title: 'Toth', type: 'note' },
-  ],
-  setDefaultHolderSpy: vi.fn(),
-}));
-
-vi.mock('../../../notes/data', () => ({
-  notesData: {
-    getEntityIndex: () => Promise.resolve(state.entityIndex),
-  },
-}));
-
-vi.mock('../../../relationships/data', () => ({
-  relationshipsData: {
-    getDefaultHolder: () => Promise.resolve(state.holderId),
-    setDefaultHolder: (id: string | null) => {
-      state.setDefaultHolderSpy(id);
-      state.holderId = id;
-      return Promise.resolve();
-    },
-  },
-}));
-
 vi.mock('../default-view-settings-data', () => ({
   defaultViewSettingsData: {
     getCampaignDefaultView: () => Promise.resolve(null),
@@ -45,8 +19,6 @@ let container: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
-  state.holderId = null;
-  state.setDefaultHolderSpy.mockClear();
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -64,8 +36,8 @@ async function flush() {
   });
 }
 
-describe('GeneralSection — Default Reputation Holder', () => {
-  it('picks, shows and clears the Default Reputation Holder', async () => {
+describe('GeneralSection', () => {
+  it('has no default holder row: relationship defaults live in Relationship tracks', async () => {
     act(() => {
       root.render(
         <GeneralSection activeCampaign={{ id: 'c1', name: 'C', path: '/camp' } as never} />,
@@ -73,34 +45,8 @@ describe('GeneralSection — Default Reputation Holder', () => {
     });
     await flush();
 
-    expect(container.textContent).toContain('None');
-
-    const chooseBtn = Array.from(container.querySelectorAll('button')).find(
-      (b) => b.textContent === 'Choose…',
-    )!;
-    fireEvent.click(chooseBtn);
-    await flush();
-
-    const input = container.querySelector('.searchable-picker-input') as HTMLInputElement;
-    expect(input).not.toBeNull();
-    fireEvent.change(input, { target: { value: 'Sera' } });
-    await flush();
-
-    const row = container.querySelector('.searchable-picker-row') as HTMLElement;
-    fireEvent.mouseDown(row);
-    await flush();
-
-    expect(state.setDefaultHolderSpy).toHaveBeenCalledWith('npc-1');
-    expect(container.textContent).toContain('Sera');
-
-    const clearBtn = Array.from(container.querySelectorAll('button')).find(
-      (b) => b.textContent === 'Clear',
-    )!;
-    fireEvent.click(clearBtn);
-    await flush();
-
-    expect(state.setDefaultHolderSpy).toHaveBeenCalledWith(null);
-    expect(container.textContent).toContain('None');
+    expect(container.textContent).not.toMatch(/holder/i);
+    expect(container.querySelectorAll('button')).toHaveLength(0);
   });
 
   it('Relationships is selectable as the default view', async () => {

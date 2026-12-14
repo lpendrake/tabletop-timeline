@@ -33,7 +33,7 @@ A CodeMirror 6 wrapper for editing and previewing markdown. Used by notes and th
 
 ## Props contract
 
-- `content` / `onChange` — controlled document. `onChange` is optional when `readOnly` is true.
+- `content` / `onChange` — controlled document. `onChange` is optional when `readOnly` is true. A `content` that differs from the document replaces it (e.g. a file reloaded from disk). The comparison runs in a layout effect, so it always sees the document as it was when React committed that `content`. A passive effect could run after a later keystroke, and the editor's own earlier text would then replace the document.
 - `readOnly` — when true, sets `EditorState.readOnly` and `EditorView.editable.of(false)`. Suppresses `highlightActiveLine`. `onChange` becomes optional.
 - `isSourceMode` — toggles between live-decoration mode and plain source. Reconfigures a `Compartment`; never remounts.
 - `images` — optional `{ resolveSrc?: (rawSrc: string) => string | null }`. Passed to `imageDecorations()`. Supply `resolveSrc` to render images with relative or non-`notes-asset://` URLs (e.g. timeline event bodies). Return `null` to skip rendering a given image.

@@ -273,13 +273,18 @@
   border-color: var(--theme-accent-gold);
 }
 
-.default-holder-row {
+.settings-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.default-note-row {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.default-holder-row__value {
+.default-note-row__value {
   font-size: 13px;
   color: var(--theme-text-primary);
   min-width: 100px;

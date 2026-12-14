@@ -3,19 +3,34 @@
  * (or the system barrel, for the raw specs a workspace needs to display).
  */
 
-import { CategoricalTrackSpec, OptionSpec, TrackId, TrackSpec } from './spec.js';
+import { CategoricalTrackSpec, OptionSpec, TrackId, TrackKind, TrackSpec } from './spec.js';
 import { getSystemTrack, SYSTEM_TRACKS } from './system/index.js';
 import { compileTrack, ResolvedTrack } from './resolve.js';
+
+/**
+ * What remains of a deleted custom track: enough to say a directive's track
+ * "was deleted" and to keep its id from ever being reused.
+ */
+export interface DeletedTrack {
+  id: TrackId;
+  name: string;
+  kind: TrackKind;
+  /** Band keys (numeric), rung keys (ordinal) or option keys incl. additions (categorical). */
+  keys: string[];
+  actionKeys: string[];
+}
 
 export interface TrackLibrary {
   custom: TrackSpec[];
   optionAdditions: Record<TrackId, OptionSpec[]>;
+  deleted: DeletedTrack[];
 }
 
 /** The empty track library (built-in system tracks only) — shared to avoid re-allocating literals everywhere. */
 export const EMPTY_TRACK_LIBRARY: TrackLibrary = Object.freeze({
   custom: [],
   optionAdditions: {},
+  deleted: [],
 });
 
 /** Appends user-added categorical options to a spec's built-in options, ignoring duplicate keys. */
@@ -89,4 +104,23 @@ export function listTracks(library: TrackLibrary = EMPTY_TRACK_LIBRARY): Resolve
     if (track) tracks.push(track);
   }
   return tracks;
+}
+
+/** The tombstone of a deleted track, or `null` when the id was never deleted. */
+export function deletedTrack(id: TrackId, library: TrackLibrary): DeletedTrack | null {
+  return library.deleted.find((t) => t.id === id) ?? null;
+}
+
+/** Every id a new track must avoid: system, custom and deleted. */
+export function takenTrackIds(library: TrackLibrary): Set<string> {
+  return new Set([
+    ...SYSTEM_TRACKS.map((t) => t.id),
+    ...library.custom.map((t) => t.id),
+    ...library.deleted.map((t) => t.id),
+  ]);
+}
+
+/** Looks up the name a deleted track had, for `InterpretContext.deletedTrackName`. */
+export function deletedTrackNameIn(library: TrackLibrary): (id: TrackId) => string | null {
+  return (id) => deletedTrack(id, library)?.name ?? null;
 }

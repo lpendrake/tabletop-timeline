@@ -28,9 +28,13 @@ afterEach(async () => {
   restore = null;
 });
 
+function deletedTrackName(id: string) {
+  return id === 'gone' ? 'Old Track' : null;
+}
+
 function problemsOf(source: string, undated = false): string[] {
   const { directives } = parseDirectives(source);
-  const result = interpretDirective(directives[0], { resolveTrack, undated });
+  const result = interpretDirective(directives[0], { resolveTrack, deletedTrackName, undated });
   return result.status === 'ok' ? [] : result.problems.map((p) => p.message);
 }
 
@@ -49,6 +53,7 @@ describe('relationship engine messages', () => {
 
     const interpretProblems = [
       problemsOf('{{zzzz.change {amount:1}}}'),
+      problemsOf('{{gone.change {amount:1}}}'),
       problemsOf('{{rp01.zzz {amount:1}}}'),
       problemsOf('{{rp01.change {holder:[[a1b2]]} {observer:[[c3d4]]} {amount:0} {reason:}}}'),
       problemsOf(
@@ -58,7 +63,7 @@ describe('relationship engine messages', () => {
       problemsOf('{{at01.set {holder:[[a1b2]]} {observer:[[c3d4]]} {value:nope} {reason:}}}'),
       problemsOf('{{tg01.gains {holder:[[a1b2]]} {observer:[[c3d4]]} {option:nope} {reason:}}}'),
     ].flat();
-    expect(interpretProblems.length).toBeGreaterThanOrEqual(6);
+    expect(interpretProblems.length).toBeGreaterThanOrEqual(7);
     for (const message of interpretProblems) expect(message).toMatch(/^⟦.*⟧$/);
 
     const validation = validateRoleValue('amount', 'abc', pf2eReputation);

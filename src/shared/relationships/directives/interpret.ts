@@ -9,11 +9,12 @@ import { DeltaOp } from '../model.js';
 import { requiredRoles } from '../templates.js';
 import { ResolvedAction, ResolvedTrack } from '../resolve.js';
 import { ParsedDirective, missingRoles, noteIdOf, noteRoleValue, roleValue } from './parse.js';
-import { validateRoleValue } from './validate-value.js';
+import { validateRoleValue, validateTrackValue } from './validate-value.js';
 import { t } from '../../i18n/index.js';
 
 export type DirectiveProblemCode =
   | 'unknown-track'
+  | 'deleted-track'
   | 'unknown-action'
   | 'unknown-note'
   | 'unknown-option'
@@ -69,6 +70,8 @@ export type InterpretedDirective =
 
 export interface InterpretContext {
   resolveTrack: (id: string) => ResolvedTrack | null;
+  /** The name a deleted track had, or `null` when the id was never deleted. */
+  deletedTrackName: (id: string) => string | null;
   isKnownNote?: (id: string) => boolean;
   /**
    * True when this directive is declared directly on a note (undated) rather
@@ -112,6 +115,22 @@ export function interpretDirective(
 ): InterpretedDirective {
   const track = ctx.resolveTrack(d.trackId);
   if (!track) {
+    const deletedName = ctx.deletedTrackName(d.trackId) ?? null;
+    if (deletedName !== null) {
+      return {
+        status: 'invalid',
+        directive: d,
+        problems: [
+          {
+            code: 'deleted-track',
+            message: t('relationships:directive.trackDeleted', {
+              track: deletedName,
+              trackId: d.trackId,
+            }),
+          },
+        ],
+      };
+    }
     return {
       status: 'invalid',
       directive: d,
@@ -183,25 +202,12 @@ export function interpretDirective(
   } else if (action.kind === 'set' && filled('value')) {
     // Categorical has no Set action (enforced by requiredRoles/templates), so
     // this branch is only ever reached for numeric/ordinal.
-    if (track.kind === 'ordinal') {
-      const raw = roleValue(d, 'value') ?? '';
-      if (track.rungIndex(raw) < 0) {
-        problems.push({
-          role: 'value',
-          code: 'unknown-rung',
-          message: t('relationships:directive.unknownRung', { rung: raw, track: track.name }),
-        });
-      } else {
-        op = { op: 'set', value: raw };
-      }
+    const raw = roleValue(d, 'value') ?? '';
+    const result = validateTrackValue('value', raw, track);
+    if (!result.ok) {
+      problems.push({ role: 'value', code: result.code, message: result.message });
     } else {
-      const raw = roleValue(d, 'value') ?? '';
-      const result = validateRoleValue('value', raw, track);
-      if (!result.ok) {
-        problems.push({ role: 'value', code: result.code, message: result.message });
-      } else {
-        op = { op: 'set', value: result.value };
-      }
+      op = { op: 'set', value: result.value };
     }
   } else if (
     track.kind === 'categorical' &&

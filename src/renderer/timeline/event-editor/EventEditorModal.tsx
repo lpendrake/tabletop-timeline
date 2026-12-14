@@ -5,15 +5,13 @@ import { suggestLinks } from '../../shared/suggest-links';
 import { FooterPortal } from '../../components/footer-portal';
 import { useConfirm } from '../../shared/confirm-dialog/confirm-provider';
 import { openFromWikiLink, closeFromWikiLink } from '../../peek/stack';
-import { timelinePort, ConflictError, FilenameConflictError } from '../data/ports';
+import { timelinePort } from '../data/ports';
 import { notesData } from '../../notes/data';
 import {
   emptyBuffer,
   bufferFromEvent,
-  bufferToFrontmatter,
   effectiveTitle,
   validateBuffer,
-  deriveFilename,
   getColorPresetValue,
   buildTagChips,
   hasReservedTagPrefix,
@@ -43,6 +41,8 @@ import { eventRelationshipDefaultReason } from './relationship-default-reason';
 import { bufferEpochSeconds } from './domain/buffer-epoch-seconds';
 import { CalendarProvider } from '../calendar/provider';
 import { useTranslation } from '../../i18n';
+import { createEventSaver, type ConflictPending } from './event-saver';
+import type { SaveState } from './domain/save-status';
 import './EventEditorModal.css';
 
 function TagChipList({
@@ -92,12 +92,7 @@ function TagChipList({
   );
 }
 
-type SaveState = 'clean' | 'dirty' | 'saving' | 'error' | 'saved';
 type LoadState = 'loading' | 'ready' | 'load-error';
-type ConflictPending = { kind: 'save' } | { kind: 'delete' };
-
-const SAVED_BANNER_MS = 900;
-const AUTOSAVE_DELAY_MS = 500;
 
 export interface EventEditorModalProps {
   campaignPath: string;
@@ -170,16 +165,28 @@ export function EventEditorModal({
   });
 
   // Refs for stable access inside async callbacks without needing deps
-  const lastModifiedRef = useRef<string | null>(null);
-  const filenameRef = useRef<string>(mode.filename);
   const bufferRef = useRef<EditorBuffer>(buffer);
   bufferRef.current = buffer;
-  const savedTimerRef = useRef<number | null>(null);
+  const callbacksRef = useRef({ onPersisted, onSaved, onDeleted });
+  callbacksRef.current = { onPersisted, onSaved, onDeleted };
+
+  // The key prop on EventEditorModal remounts it when the target changes, so
+  // the saver is made once from the mount-time campaign and filename.
+  const [saver] = useState(() =>
+    createEventSaver({
+      campaignPath,
+      filename: mode.filename,
+      getBuffer: () => bufferRef.current,
+      setSaveState,
+      setErrorMessage,
+      setConflictPending,
+      callbacks: () => callbacksRef.current,
+    }),
+  );
 
   const [tagInput, setTagInput] = useState('');
 
   const viewRef = useRef<EditorView | null>(null);
-  const autoSaveTimerRef = useRef<number | null>(null);
 
   const { liveExtensions: relationshipExtensions, contextMenu: editorContextMenu } =
     useRelationshipEditorConfig({
@@ -187,23 +194,15 @@ export function EventEditorModal({
       defaultReason: eventRelationshipDefaultReason(buffer),
       onOpenNote: onOpenById,
       place: 'event',
-      currentPath: () => `timeline/${filenameRef.current}`,
+      currentPath: () => `timeline/${saver.filename()}`,
       at: () => bufferEpochSeconds(bufferRef.current, CalendarProvider.get()),
       getDocText: () => bufferRef.current.body,
       extraMenuItems: newNoteMenuConfig.extraItems,
     });
 
-  // Clear pending timers if the modal unmounts mid-flight
-  useEffect(() => {
-    return () => {
-      if (savedTimerRef.current !== null) window.clearTimeout(savedTimerRef.current);
-      if (autoSaveTimerRef.current !== null) window.clearTimeout(autoSaveTimerRef.current);
-    };
-  }, []);
+  // Unmounting (closing, Ctrl+click or "Go to" a note) writes any unsaved edit.
+  useEffect(() => () => saver.dispose(), [saver]);
 
-  // Capture mount-time values in a ref so the effect can have an empty deps array.
-  // The key prop on EventEditorModal ensures a full remount when the target changes,
-  // so reading from refs here is always correct.
   const loadTargetRef = useRef({ campaignPath, filename: mode.filename });
 
   // Load event on mount
@@ -214,136 +213,45 @@ export function EventEditorModal({
       .then(({ event, lastModified }) => {
         const loaded = bufferFromEvent(event);
         setBuffer(loaded);
+        saver.loaded(loaded, lastModified);
         setCustomMode(getColorPresetValue(loaded.color) === '__custom__');
-        lastModifiedRef.current = lastModified;
         setLoadState('ready');
       })
       .catch((err) => {
         console.error('[EventEditorModal] failed to load event', err);
         setLoadState('load-error');
       });
-  }, []);
+  }, [saver]);
 
-  // ---- Save ----
-
-  const doSave = useCallback(
-    async (
-      opts: {
-        /** Ctrl+Enter / Close: close the editor immediately on success (no banner delay). */
-        closeAfterSave?: boolean;
-        /** Auto-save: skip the error UI on failure; return to clean on success. */
-        silent?: boolean;
-        overrideMtime?: string;
-      } = {},
-    ) => {
-      const current = bufferRef.current;
-      const validationError = validateBuffer(current);
-      if (validationError) {
-        if (opts.silent) return;
-        setErrorMessage(validationError);
-        setSaveState('error');
-        return;
-      }
-
-      // Cancel any pending auto-save when a manual or ctrl-enter save fires.
-      if (!opts.silent && autoSaveTimerRef.current !== null) {
-        window.clearTimeout(autoSaveTimerRef.current);
-        autoSaveTimerRef.current = null;
-      }
-
-      setSaveState('saving');
-      const frontmatter = bufferToFrontmatter(current);
-      const mtime = opts.overrideMtime ?? lastModifiedRef.current;
-
-      try {
-        const result = await timelinePort.updateEvent(
-          campaignPath,
-          filenameRef.current,
-          frontmatter,
-          current.body,
-          mtime!,
-          deriveFilename(current),
-        );
-        filenameRef.current = result.event.filename;
-        lastModifiedRef.current = result.lastModified;
-        onPersisted(filenameRef.current);
-        setConflictPending(null);
-        setSaveState('saved');
-
-        if (opts.closeAfterSave) {
-          // Close immediately (no banner delay).
-          onSaved();
-        } else if (opts.silent) {
-          // Auto-save: brief banner, then back to clean (editor stays open).
-          savedTimerRef.current = window.setTimeout(() => setSaveState('clean'), SAVED_BANNER_MS);
-        } else {
-          // Manual save (Ctrl+S): banner then close.
-          savedTimerRef.current = window.setTimeout(() => onSaved(), SAVED_BANNER_MS);
-        }
-      } catch (err) {
-        if (err instanceof FilenameConflictError) {
-          setSaveState('error');
-          setErrorMessage(err.message);
-          return;
-        }
-        if (err instanceof ConflictError) {
-          setSaveState('dirty');
-          // Auto-save conflict: silently revert so user can resolve manually.
-          if (!opts.silent) setConflictPending({ kind: 'save' });
-          return;
-        }
-        if (opts.silent) {
-          setSaveState('dirty'); // revert so the dirty indicator stays visible
-          return;
-        }
-        setSaveState('error');
-        setErrorMessage(err instanceof Error ? err.message : String(err));
-      }
+  /** Replaces the buffer (ref first, so a save or close straight after sees it). */
+  const applyEdit = useCallback(
+    (patch: Partial<EditorBuffer>) => {
+      bufferRef.current = { ...bufferRef.current, ...patch };
+      setBuffer(bufferRef.current);
+      saver.edited();
     },
-    [campaignPath, onSaved, onPersisted],
+    [saver],
   );
-
-  const scheduleAutoSave = useCallback(() => {
-    if (autoSaveTimerRef.current !== null) window.clearTimeout(autoSaveTimerRef.current);
-    autoSaveTimerRef.current = window.setTimeout(() => {
-      autoSaveTimerRef.current = null;
-      void doSave({ silent: true });
-    }, AUTOSAVE_DELAY_MS);
-  }, [doSave]);
 
   const updateBuffer = useCallback(
     (patch: Partial<EditorBuffer>) => {
-      setBuffer((prev) => ({ ...prev, ...patch }));
-      setSaveState((s) => (s === 'saving' ? s : 'dirty'));
-      setErrorMessage(null);
-      scheduleAutoSave();
+      applyEdit(patch);
+      saver.scheduleAutosave();
     },
-    [scheduleAutoSave],
+    [applyEdit, saver],
   );
-
-  /** Flush any pending debounced autosave immediately (used on blur). */
-  const flushSave = useCallback(() => {
-    if (autoSaveTimerRef.current === null) return;
-    window.clearTimeout(autoSaveTimerRef.current);
-    autoSaveTimerRef.current = null;
-    void doSave({ silent: true });
-  }, [doSave]);
 
   /** Close the editor, saving first if there are unsaved changes.
    * If the buffer is invalid (can't be saved), discard and close immediately
    * so a leave gesture can never trap the user. */
   const requestClose = useCallback(() => {
     if (saveState === 'saving') return;
-    if (saveState === 'dirty' || saveState === 'error') {
-      if (validateBuffer(bufferRef.current) !== null) {
-        onClose();
-      } else {
-        void doSave({ closeAfterSave: true });
-      }
+    if (saver.hasUnsavedChanges() && validateBuffer(bufferRef.current) === null) {
+      void saver.save({ closeAfterSave: true });
     } else {
       onClose();
     }
-  }, [saveState, doSave, onClose]);
+  }, [saveState, saver, onClose]);
 
   const handleTagInputKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -354,18 +262,10 @@ export function EventEditorModal({
       const newText = addTagsToText(bufferRef.current.tagsText, trimmed);
       setTagInput('');
       if (newText === bufferRef.current.tagsText) return;
-      // Update ref synchronously so doSave reads the new tags immediately.
-      bufferRef.current = { ...bufferRef.current, tagsText: newText };
-      setBuffer(bufferRef.current);
-      setSaveState((s) => (s === 'saving' ? s : 'dirty'));
-      setErrorMessage(null);
-      if (autoSaveTimerRef.current !== null) {
-        window.clearTimeout(autoSaveTimerRef.current);
-        autoSaveTimerRef.current = null;
-      }
-      void doSave({ silent: true });
+      applyEdit({ tagsText: newText });
+      void saver.save({ silent: true });
     },
-    [tagInput, doSave],
+    [tagInput, applyEdit, saver],
   );
 
   const handleRemoveCustomTag = useCallback(
@@ -391,39 +291,16 @@ export function EventEditorModal({
         e.preventDefault();
         e.stopPropagation();
         if (saveState === 'saving') return;
-        if (saveState === 'dirty' || saveState === 'error') {
-          void doSave({ closeAfterSave: true });
-        } else if (saveState === 'clean' || saveState === 'saved') {
+        if (saver.hasUnsavedChanges()) {
+          void saver.save({ closeAfterSave: true });
+        } else {
           onClose();
         }
       }
     };
     document.addEventListener('keydown', onKey, { capture: true });
     return () => document.removeEventListener('keydown', onKey, { capture: true });
-  }, [saveState, onClose, doSave, requestClose]);
-
-  // ---- Delete ----
-
-  const doDelete = useCallback(
-    async (overrideMtime?: string) => {
-      const mtime = overrideMtime ?? lastModifiedRef.current;
-      setSaveState('saving');
-      try {
-        await timelinePort.deleteEvent(campaignPath, filenameRef.current, mtime!);
-        setConflictPending(null);
-        onDeleted();
-      } catch (err) {
-        if (err instanceof ConflictError) {
-          setSaveState('dirty');
-          setConflictPending({ kind: 'delete' });
-          return;
-        }
-        setSaveState('error');
-        setErrorMessage(err instanceof Error ? err.message : String(err));
-      }
-    },
-    [campaignPath, onDeleted],
-  );
+  }, [saveState, onClose, saver, requestClose]);
 
   // ---- Conflict overwrite: re-fetch mtime, then retry ----
 
@@ -432,31 +309,31 @@ export function EventEditorModal({
     try {
       const { lastModified: freshMtime } = await timelinePort.getEvent(
         campaignPath,
-        filenameRef.current,
+        saver.filename(),
       );
       if (conflictPending.kind === 'save') {
-        await doSave({ overrideMtime: freshMtime });
+        await saver.save({ overrideMtime: freshMtime });
       } else {
-        await doDelete(freshMtime);
+        await saver.delete(freshMtime);
       }
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : String(err));
       setSaveState('error');
       setConflictPending(null);
     }
-  }, [conflictPending, campaignPath, doSave, doDelete]);
+  }, [conflictPending, campaignPath, saver]);
 
   // Ctrl/Cmd+S shortcut
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
-        if (saveState !== 'saving' && saveState !== 'saved') void doSave();
+        if (saveState !== 'saving' && saveState !== 'saved') void saver.save();
       }
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [saveState, doSave]);
+  }, [saveState, saver]);
 
   const handleDeleteClick = useCallback(async () => {
     const displayName = buffer.title || mode.filename;
@@ -467,8 +344,8 @@ export function EventEditorModal({
       danger: true,
     });
     if (!ok) return;
-    void doDelete();
-  }, [mode, buffer.title, doDelete, confirm, t]);
+    void saver.delete();
+  }, [mode, buffer.title, saver, confirm, t]);
 
   const colorSelectValue = customMode ? '__custom__' : getColorPresetValue(buffer.color);
   const isCustomColor = colorSelectValue === '__custom__';
@@ -484,19 +361,11 @@ export function EventEditorModal({
         // keep current color; user will type a hex
       } else {
         setCustomMode(false);
-        // Update ref synchronously so flushSave reads the new colour immediately.
-        bufferRef.current = { ...bufferRef.current, color: v };
-        setBuffer(bufferRef.current);
-        setSaveState((s) => (s === 'saving' ? s : 'dirty'));
-        setErrorMessage(null);
-        if (autoSaveTimerRef.current !== null) {
-          window.clearTimeout(autoSaveTimerRef.current);
-          autoSaveTimerRef.current = null;
-        }
-        void doSave({ silent: true });
+        applyEdit({ color: v });
+        void saver.save({ silent: true });
       }
     },
-    [doSave],
+    [applyEdit, saver],
   );
 
   // Placeholder for the override fields: the live effective title (body H1,
@@ -594,7 +463,7 @@ export function EventEditorModal({
                           className="event-editor-input event-editor-color-custom"
                           value={buffer.color}
                           onChange={(e) => updateBuffer({ color: e.target.value })}
-                          onBlur={flushSave}
+                          onBlur={saver.flushAutosave}
                           placeholder="#c43"
                           autoComplete="off"
                         />
@@ -647,7 +516,7 @@ export function EventEditorModal({
                       className="event-editor-input event-editor-date-input"
                       value={buffer.date}
                       onChange={(e) => updateBuffer({ date: e.target.value })}
-                      onBlur={flushSave}
+                      onBlur={saver.flushAutosave}
                       // eslint-disable-next-line no-restricted-syntax -- not text
                       placeholder="4726-05-04T09:30"
                       autoComplete="off"
@@ -661,7 +530,7 @@ export function EventEditorModal({
                       className="event-editor-input"
                       value={buffer.tagLabelOverride}
                       onChange={(e) => updateBuffer({ tagLabelOverride: e.target.value })}
-                      onBlur={flushSave}
+                      onBlur={saver.flushAutosave}
                       placeholder={titlePlaceholder}
                       autoComplete="off"
                     />
@@ -673,7 +542,7 @@ export function EventEditorModal({
                       className="event-editor-input"
                       value={buffer.linkLabelOverride}
                       onChange={(e) => updateBuffer({ linkLabelOverride: e.target.value })}
-                      onBlur={flushSave}
+                      onBlur={saver.flushAutosave}
                       placeholder={titlePlaceholder}
                       autoComplete="off"
                     />

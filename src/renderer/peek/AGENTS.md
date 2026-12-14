@@ -47,8 +47,8 @@ doesn't need to know what kind of entity it's showing.
   React surfaces can render `<PeekWindow>` directly. `show.ts` mounts its own React
   root outside `<App/>`, so it wraps `PeekWindow` in its own `ConfirmDialogProvider`
   (the preview's web links ask before leaving the app).
-- A hover-out never closes the stack while a context menu or a confirm dialog
-  is open (`isContextMenuOpen` / `isConfirmDialogOpen` in `scheduleClose`); the
+- A hover-out never closes the stack while a context menu or a dialog
+  is open (`isContextMenuOpen` / `isDialogOpen` in `scheduleClose`); the
   stack re-checks the hover state when the last one closes. A web link's
   leave-the-app warning needs this: its backdrop fires `mouseout` on the peek.
 
