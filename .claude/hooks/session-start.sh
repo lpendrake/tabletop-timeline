@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SessionStart hook: make a Claude cloud (Linux) session ready to launch the app.
-# Installs the system prerequisites, the npm dependencies and the Electron binary.
+# Installs the system prerequisites, the pinned npm, the npm dependencies and the Electron binary.
 # Local sessions are untouched. Stdout is shown to the model only when the hook exits
 # 0, so failures are reported on stdout (FAILED line + log tail) and the exit is 0.
 # Prints nothing when everything was already in place.
@@ -49,6 +49,16 @@ run "" scripts/setup-linux-e2e.sh
 if [[ "$output" == *"setup-linux-e2e: installed:"* ]]; then
   record
   summary+=("Linux prerequisites installed")
+fi
+
+# devEngines makes an older npm refuse to run in the repo, so npm is installed from
+# outside it, at the exact version in package.json's packageManager field.
+step="npm version"
+npm_spec=$(node -p "require('./package.json').packageManager")
+if [[ "npm@$(cd / && npm -v)" != "$npm_spec" ]]; then
+  run "" bash -c 'cd / && npm install -g "$1"' _ "$npm_spec"
+  record
+  summary+=("$npm_spec installed")
 fi
 
 # npm writes node_modules/.package-lock.json at the end of a successful install, so a
