@@ -17,6 +17,7 @@ import {
   renameFolderInFolderFiles,
   renameFolderInOpenFiles,
   computeRenamedPath,
+  withoutKey,
 } from '../domain/file-ops';
 import { tabsReducer, type TabsState } from '../domain/tabs-reducer';
 import { loadNote } from '../load-note';
@@ -118,13 +119,14 @@ export function useNotesController({
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const { savingState, setSavingState, savedAt, setSavedAt, saveNow } = useSaveSync({
-    openFiles,
-    setOpenFiles,
-    setFolderFiles,
-    pushToast,
-    campaignPath,
-  });
+  const { savingState, setSavingState, savedAt, setSavedAt, saveNow, forgetSaveState } =
+    useSaveSync({
+      openFiles,
+      setOpenFiles,
+      setFolderFiles,
+      pushToast,
+      campaignPath,
+    });
 
   const ensureLoaded = useCallback(
     (folder: string, path: string) => {
@@ -344,24 +346,16 @@ export function useNotesController({
     setSavingState((prev) => ({ ...prev, [key]: 'dirty' }));
   }
 
-  function closeTab(tab: OpenTab) {
+  /**
+   * Saves the tab's unsaved changes, then closes it and forgets its file state. A failed save
+   * leaves the tab open; `saveNow` shows the error.
+   */
+  async function closeTab(tab: OpenTab) {
     const key = tabKey(tab);
-    const file = openFiles[key];
-    if (file?.dirty) {
-      setConfirm({
-        title: t('notes:confirm.discardTitle'),
-        message: t('notes:confirm.discardMessage', { path: tab.path }),
-        confirmLabel: t('common:discard'),
-        danger: true,
-        onConfirm: () => doCloseTab(tab),
-      });
-    } else {
-      doCloseTab(tab);
-    }
-  }
-
-  function doCloseTab(tab: OpenTab) {
+    if (!(await saveNow(key))) return;
     dispatch({ type: 'close', folder: tab.folder, path: tab.path });
+    setOpenFiles((prev) => withoutKey(prev, key));
+    forgetSaveState(key);
   }
 
   /**

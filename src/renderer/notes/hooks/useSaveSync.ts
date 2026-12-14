@@ -10,6 +10,7 @@ import { notesData } from '../data';
 import { joinFrontmatter } from '../../../shared/frontmatter';
 import { t } from '../../../shared/i18n';
 import { formatSavedAt } from '../saved-at';
+import { withoutKey } from '../domain/file-ops';
 import type { FileState, NoteEntry } from '../types.ts';
 
 export type SaveStatus = 'dirty' | 'saving' | 'saved' | 'clean';
@@ -18,7 +19,7 @@ export interface UseSaveSyncDeps {
   openFiles: Record<string, FileState>;
   setOpenFiles: Dispatch<SetStateAction<Record<string, FileState>>>;
   setFolderFiles: Dispatch<SetStateAction<Record<string, NoteEntry[] | null>>>;
-  pushToast: (msg: string) => void;
+  pushToast: (msg: string, isError?: boolean) => void;
   campaignPath: string;
 }
 
@@ -27,8 +28,13 @@ export interface UseSaveSyncResult {
   setSavingState: Dispatch<SetStateAction<Record<string, SaveStatus>>>;
   savedAt: Record<string, string>;
   setSavedAt: Dispatch<SetStateAction<Record<string, string>>>;
-  /** Save a specific file immediately, bypassing the 2 s debounce. No-ops if clean. */
-  saveNow: (key: string) => Promise<void>;
+  /**
+   * Save a specific file immediately, bypassing the 2 s debounce. No-ops if clean.
+   * Resolves `false` when the write failed (an error toast is shown), otherwise `true`.
+   */
+  saveNow: (key: string) => Promise<boolean>;
+  /** Drop a closed file's save status and saved-at time. */
+  forgetSaveState: (key: string) => void;
 }
 
 /**
@@ -47,9 +53,9 @@ export function useSaveSync(deps: UseSaveSyncDeps): UseSaveSyncResult {
   openFilesRef.current = openFiles;
 
   const persistFile = useCallback(
-    async (key: string) => {
+    async (key: string): Promise<boolean> => {
       const file = openFilesRef.current[key];
-      if (!file || file.content === null || !file.dirty) return;
+      if (!file || file.content === null || !file.dirty) return true;
 
       const slashIdx = key.indexOf('/');
       const folder = key.slice(0, slashIdx);
@@ -79,10 +85,12 @@ export function useSaveSync(deps: UseSaveSyncDeps): UseSaveSyncResult {
           if (!entries) return prev;
           return { ...prev, [folder]: entries.map((e) => (e.path === path ? { ...e, title } : e)) };
         });
+        return true;
       } catch (err) {
         console.error('Save failed', err);
-        pushToast(t('notes:toasts.saveFailed', { key }));
+        pushToast(t('notes:toasts.saveFailed', { key }), true);
         setSavingState((prev) => ({ ...prev, [key]: 'dirty' }));
+        return false;
       }
     },
     [campaignPath, setOpenFiles, setFolderFiles, pushToast],
@@ -105,5 +113,10 @@ export function useSaveSync(deps: UseSaveSyncDeps): UseSaveSyncResult {
 
   const saveNow = useCallback((key: string) => persistFile(key), [persistFile]);
 
-  return { savingState, setSavingState, savedAt, setSavedAt, saveNow };
+  const forgetSaveState = useCallback((key: string) => {
+    setSavingState((prev) => withoutKey(prev, key));
+    setSavedAt((prev) => withoutKey(prev, key));
+  }, []);
+
+  return { savingState, setSavingState, savedAt, setSavedAt, saveNow, forgetSaveState };
 }

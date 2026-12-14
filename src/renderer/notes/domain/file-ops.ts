@@ -11,12 +11,18 @@ export function removeFileFromFolderFiles(
   return { ...folderFiles, [folder]: entries.filter((e) => e.path !== path) };
 }
 
+/** The record without `key`, or the same record when it has no such entry. */
+export function withoutKey<T>(record: Record<string, T>, key: string): Record<string, T> {
+  if (!(key in record)) return record;
+  const { [key]: _, ...rest } = record;
+  return rest;
+}
+
 export function removeFolderFromFolderFiles(
   folderFiles: Record<string, NoteEntry[] | null>,
   folder: string,
 ): Record<string, NoteEntry[] | null> {
-  const { [folder]: _, ...rest } = folderFiles;
-  return rest;
+  return withoutKey(folderFiles, folder);
 }
 
 export function renameFileInFolderFiles(
