@@ -5,7 +5,7 @@ import type { TrackLibrary } from '../shared/relationships/index.js';
 import { parseNote, extractH1 } from '../shared/frontmatter.js';
 import type { NoteFrontmatter } from '../shared/frontmatter.js';
 import { summarizeList } from './campaign-loader.js';
-import { SAFE_FILENAME_RE } from './timelineIpcHandlers.js';
+import { SAFE_EVENT_FILENAME_RE } from '../shared/event-filename.js';
 import { MATTER_OPTS } from './matter-opts.js';
 import {
   getRelationshipsStore,
@@ -94,10 +94,10 @@ function countMdFiles(dir: string): number {
   return count;
 }
 
-/** Timeline is flat and only ever contains files matching SAFE_FILENAME_RE — matches what scanTimeline actually reads. */
+/** Timeline is flat and only ever contains files matching SAFE_EVENT_FILENAME_RE — matches what scanTimeline actually reads. */
 function countTimelineFiles(timelineDir: string): number {
   if (!fs.existsSync(timelineDir)) return 0;
-  return fs.readdirSync(timelineDir).filter((f) => SAFE_FILENAME_RE.test(f)).length;
+  return fs.readdirSync(timelineDir).filter((f) => SAFE_EVENT_FILENAME_RE.test(f)).length;
 }
 
 /** Appends the file's input, or logs and skips it when it cannot be parsed (front matter that is not readable YAML/JSON). */
@@ -138,7 +138,7 @@ function scanTimeline(
 ): void {
   if (!fs.existsSync(timelineDir)) return;
   for (const filename of fs.readdirSync(timelineDir)) {
-    if (!SAFE_FILENAME_RE.test(filename)) continue;
+    if (!SAFE_EVENT_FILENAME_RE.test(filename)) continue;
     pushReadable(files, campaignPath, `timeline/${filename}`);
     tick();
   }

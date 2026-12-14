@@ -39,6 +39,7 @@ const mockReadTemplate = vi.mocked(timelinePort.readTemplate);
 const mockCreateEventChecked = vi.mocked(createEventChecked);
 
 const CAMPAIGN = '/fake/campaign';
+const NO_IDS: ReadonlySet<string> = new Set();
 const MTIME = '2026-01-01T00:00:00.000Z';
 const FRESH_MTIME = '2026-01-02T00:00:00.000Z';
 
@@ -71,7 +72,7 @@ beforeEach(() => {
 
 describe('initial state', () => {
   it('starts with editorMode null and no conflict', () => {
-    const { result } = renderHook(() => useEventEditor(CAMPAIGN, vi.fn()));
+    const { result } = renderHook(() => useEventEditor(CAMPAIGN, vi.fn(), NO_IDS));
     expect(result.current.editorMode).toBeNull();
     expect(result.current.cardDeleteConflict).toBeNull();
   });
@@ -81,20 +82,20 @@ describe('initial state', () => {
 
 describe('editor mode transitions', () => {
   it('openEdit opens the editor on the filename', () => {
-    const { result } = renderHook(() => useEventEditor(CAMPAIGN, vi.fn()));
+    const { result } = renderHook(() => useEventEditor(CAMPAIGN, vi.fn(), NO_IDS));
     act(() => result.current.openEdit('foo.md'));
     expect(result.current.editorMode).toMatchObject({ filename: 'foo.md' });
   });
 
   it('closeEditor resets to null', () => {
-    const { result } = renderHook(() => useEventEditor(CAMPAIGN, vi.fn()));
+    const { result } = renderHook(() => useEventEditor(CAMPAIGN, vi.fn(), NO_IDS));
     act(() => result.current.openEdit('foo.md'));
     act(() => result.current.closeEditor());
     expect(result.current.editorMode).toBeNull();
   });
 
   it('openEdit issues a fresh session id each time the same event is reopened', () => {
-    const { result } = renderHook(() => useEventEditor(CAMPAIGN, vi.fn()));
+    const { result } = renderHook(() => useEventEditor(CAMPAIGN, vi.fn(), NO_IDS));
     act(() => result.current.openEdit('foo.md'));
     const firstId = (result.current.editorMode as { sessionId: number }).sessionId;
     act(() => result.current.closeEditor());
@@ -109,7 +110,7 @@ describe('editor mode transitions', () => {
 describe('handleSaved', () => {
   it('closes the editor', () => {
     const onChanged = vi.fn();
-    const { result } = renderHook(() => useEventEditor(CAMPAIGN, onChanged));
+    const { result } = renderHook(() => useEventEditor(CAMPAIGN, onChanged, NO_IDS));
     act(() => result.current.openEdit('foo.md'));
     act(() => result.current.handleSaved());
     expect(result.current.editorMode).toBeNull();
@@ -119,7 +120,7 @@ describe('handleSaved', () => {
 describe('handlePersisted', () => {
   it('updates the stored filename but keeps the same session id', () => {
     const onChanged = vi.fn();
-    const { result } = renderHook(() => useEventEditor(CAMPAIGN, onChanged));
+    const { result } = renderHook(() => useEventEditor(CAMPAIGN, onChanged, NO_IDS));
     act(() => result.current.openEdit('foo.md'));
     const sessionId = (result.current.editorMode as { sessionId: number }).sessionId;
 
@@ -134,7 +135,7 @@ describe('handlePersisted', () => {
 
   it('still refreshes the list even when the filename is unchanged', () => {
     const onChanged = vi.fn();
-    const { result } = renderHook(() => useEventEditor(CAMPAIGN, onChanged));
+    const { result } = renderHook(() => useEventEditor(CAMPAIGN, onChanged, NO_IDS));
     act(() => result.current.openEdit('foo.md'));
 
     act(() => result.current.handlePersisted('foo.md'));
@@ -147,7 +148,7 @@ describe('handlePersisted', () => {
 describe('handleDeleted', () => {
   it('closes editor and triggers refresh', () => {
     const onChanged = vi.fn();
-    const { result } = renderHook(() => useEventEditor(CAMPAIGN, onChanged));
+    const { result } = renderHook(() => useEventEditor(CAMPAIGN, onChanged, NO_IDS));
     act(() => result.current.openEdit('foo.md'));
     act(() => result.current.handleDeleted());
     expect(result.current.editorMode).toBeNull();
@@ -161,7 +162,7 @@ describe('requestDeleteFromCard', () => {
   it('calls deleteEvent and refreshes on success', async () => {
     const onChanged = vi.fn();
     mockDelete.mockResolvedValue(undefined);
-    const { result } = renderHook(() => useEventEditor(CAMPAIGN, onChanged));
+    const { result } = renderHook(() => useEventEditor(CAMPAIGN, onChanged, NO_IDS));
     await act(async () => {
       await result.current.requestDeleteFromCard(ITEM);
     });
@@ -173,7 +174,7 @@ describe('requestDeleteFromCard', () => {
   it('does nothing when user declines confirm', async () => {
     const onChanged = vi.fn();
     confirmMock.mockResolvedValueOnce(false);
-    const { result } = renderHook(() => useEventEditor(CAMPAIGN, onChanged));
+    const { result } = renderHook(() => useEventEditor(CAMPAIGN, onChanged, NO_IDS));
     await act(async () => {
       await result.current.requestDeleteFromCard(ITEM);
     });
@@ -184,7 +185,7 @@ describe('requestDeleteFromCard', () => {
   it('sets cardDeleteConflict on ConflictError', async () => {
     const onChanged = vi.fn();
     mockDelete.mockRejectedValue(new ConflictError());
-    const { result } = renderHook(() => useEventEditor(CAMPAIGN, onChanged));
+    const { result } = renderHook(() => useEventEditor(CAMPAIGN, onChanged, NO_IDS));
     await act(async () => {
       await result.current.requestDeleteFromCard(ITEM);
     });
@@ -198,7 +199,7 @@ describe('requestDeleteFromCard', () => {
   it('does not set conflict on non-ConflictError', async () => {
     const onChanged = vi.fn();
     mockDelete.mockRejectedValue(new Error('network error'));
-    const { result } = renderHook(() => useEventEditor(CAMPAIGN, onChanged));
+    const { result } = renderHook(() => useEventEditor(CAMPAIGN, onChanged, NO_IDS));
     await act(async () => {
       await result.current.requestDeleteFromCard(ITEM);
     });
@@ -213,7 +214,7 @@ describe('resolveCardDeleteConflict', () => {
   it('cancel clears conflict without calling deleteEvent', async () => {
     const onChanged = vi.fn();
     mockDelete.mockRejectedValue(new ConflictError());
-    const { result } = renderHook(() => useEventEditor(CAMPAIGN, onChanged));
+    const { result } = renderHook(() => useEventEditor(CAMPAIGN, onChanged, NO_IDS));
 
     // Trigger conflict
     await act(async () => {
@@ -235,7 +236,7 @@ describe('resolveCardDeleteConflict', () => {
     const onChanged = vi.fn();
     mockDelete.mockRejectedValueOnce(new ConflictError()).mockResolvedValueOnce(undefined);
     mockGetEvent.mockResolvedValue(EVENT_WITH_MTIME);
-    const { result } = renderHook(() => useEventEditor(CAMPAIGN, onChanged));
+    const { result } = renderHook(() => useEventEditor(CAMPAIGN, onChanged, NO_IDS));
 
     // Trigger conflict
     await act(async () => {
@@ -257,7 +258,7 @@ describe('resolveCardDeleteConflict', () => {
     const onChanged = vi.fn();
     mockDelete.mockRejectedValue(new ConflictError());
     mockGetEvent.mockRejectedValue(new Error('network'));
-    const { result } = renderHook(() => useEventEditor(CAMPAIGN, onChanged));
+    const { result } = renderHook(() => useEventEditor(CAMPAIGN, onChanged, NO_IDS));
 
     await act(async () => {
       await result.current.requestDeleteFromCard(ITEM);
@@ -277,7 +278,7 @@ describe('resolveCardDeleteConflict', () => {
 
 describe('openNewEventPrompt', () => {
   it('seeds the initial date and clears any prior error', async () => {
-    const { result } = renderHook(() => useEventEditor(CAMPAIGN, vi.fn()));
+    const { result } = renderHook(() => useEventEditor(CAMPAIGN, vi.fn(), NO_IDS));
 
     // First open with an error state by simulating a duplicate
     const duplicateEvent: EventWithMtime = {
@@ -325,7 +326,7 @@ describe('createAndOpen', () => {
     };
     mockCreateEventChecked.mockResolvedValue({ ok: true, event: successEvent });
 
-    const { result } = renderHook(() => useEventEditor(CAMPAIGN, onChanged));
+    const { result } = renderHook(() => useEventEditor(CAMPAIGN, onChanged, NO_IDS));
 
     act(() => result.current.openNewEventPrompt('4726-05-04'));
     await act(async () => {
@@ -345,11 +346,40 @@ describe('createAndOpen', () => {
     );
   });
 
+  it('names the file after a fresh id, so same-titled events at one moment get different files', async () => {
+    mockCreateEventChecked.mockResolvedValue({
+      ok: true,
+      event: {
+        event: { filename: 'x.md', title: 'Same', tags: [], body: '', mtime: MTIME },
+        lastModified: MTIME,
+      },
+    });
+    const { result } = renderHook(() => useEventEditor(CAMPAIGN, vi.fn(), new Set(['used'])));
+
+    for (let i = 0; i < 2; i++) {
+      act(() => result.current.openNewEventPrompt('4726-05-04T09:30:00'));
+      await act(async () => {
+        await result.current.createOnly('Same');
+      });
+    }
+
+    const [first, second] = mockCreateEventChecked.mock.calls.map(([, filename, fm]) => ({
+      filename,
+      id: fm.id,
+    }));
+    for (const { filename, id } of [first, second]) {
+      expect(id).toMatch(/^[a-z0-9]{4}$/);
+      expect(id).not.toBe('used');
+      expect(filename).toBe(`4726-124T093000-${id}-same.md`);
+    }
+    expect(first.filename).not.toBe(second.filename);
+  });
+
   it('on duplicate, keeps the prompt open with an error and does not open the editor', async () => {
     const onChanged = vi.fn();
     mockCreateEventChecked.mockResolvedValue({ ok: false, reason: 'duplicate' });
 
-    const { result } = renderHook(() => useEventEditor(CAMPAIGN, onChanged));
+    const { result } = renderHook(() => useEventEditor(CAMPAIGN, onChanged, NO_IDS));
 
     act(() => result.current.openNewEventPrompt('4726-05-04'));
     await act(async () => {
@@ -380,7 +410,7 @@ describe('createAndOpen', () => {
     mockReadTemplate.mockResolvedValue('# <title>\n\nNotes go here.\n');
     mockCreateEventChecked.mockResolvedValue({ ok: true, event: successEvent });
 
-    const { result } = renderHook(() => useEventEditor(CAMPAIGN, vi.fn()));
+    const { result } = renderHook(() => useEventEditor(CAMPAIGN, vi.fn(), NO_IDS));
 
     act(() => result.current.openNewEventPrompt());
     await act(async () => {
@@ -411,7 +441,7 @@ describe('createAndOpen', () => {
     mockReadTemplate.mockResolvedValue(null);
     mockCreateEventChecked.mockResolvedValue({ ok: true, event: successEvent });
 
-    const { result } = renderHook(() => useEventEditor(CAMPAIGN, vi.fn()));
+    const { result } = renderHook(() => useEventEditor(CAMPAIGN, vi.fn(), NO_IDS));
 
     act(() => result.current.openNewEventPrompt());
     await act(async () => {
@@ -433,7 +463,7 @@ describe('Event files created by the editor contain no translated text', () => {
     const restore = await installPseudoLocale();
     try {
       mockCreateEventChecked.mockResolvedValue({ ok: true, event: EVENT_WITH_MTIME });
-      const { result } = renderHook(() => useEventEditor(CAMPAIGN, vi.fn()));
+      const { result } = renderHook(() => useEventEditor(CAMPAIGN, vi.fn(), NO_IDS));
 
       act(() => result.current.openNewEventPrompt('4726-05-04'));
       await act(async () => {

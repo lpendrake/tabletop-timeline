@@ -5,6 +5,8 @@ import { parseMatter, stringifyMatter } from '../shared/matter.js';
 import { generateShortId } from '../shared/ids.js';
 import { extractH1 } from '../shared/frontmatter.js';
 import { MATTER_OPTS } from './matter-opts.js';
+import { renameWithoutOverwrite } from './safe-file-ops.js';
+import { SAFE_EVENT_FILENAME_RE } from '../shared/event-filename.js';
 
 import type {
   CreateEventResult,
@@ -18,10 +20,8 @@ import type {
   ConflictResult,
 } from '../renderer/timeline/data/types.js';
 
-export const SAFE_FILENAME_RE = /^[A-Za-z0-9._-]+\.md$/;
-
 function assertSafeFilename(dir: string, filename: string): void {
-  if (!SAFE_FILENAME_RE.test(filename)) {
+  if (!SAFE_EVENT_FILENAME_RE.test(filename)) {
     throw new Error(`Unsafe event filename: ${filename}`);
   }
   // Belt-and-suspenders: ensure the resolved path stays inside dir
@@ -102,22 +102,27 @@ export function updateEventHandler(
   for (const [key, value] of Object.entries(existing)) {
     if (!editorFields.has(key)) preserved[key] = value;
   }
-  const content = stringifyMatter(
-    body,
-    { ...preserved, ...(frontmatter as unknown as Record<string, unknown>) },
-    MATTER_OPTS,
-  );
-  fs.writeFileSync(filePath, content, 'utf-8');
+  const merged: Record<string, unknown> = {
+    ...preserved,
+    ...(frontmatter as unknown as Record<string, unknown>),
+  };
+  // An id never changes once set: the one on disk wins over whatever the editor sent.
+  if (existing.id !== undefined && existing.id !== null && existing.id !== '') {
+    merged.id = existing.id;
+  }
+  fs.writeFileSync(filePath, stringifyMatter(body, merged, MATTER_OPTS), 'utf-8');
 
-  // Optional rename: only if a different desired filename was supplied.
+  // Optional rename: only if a different desired filename was supplied. Event
+  // names carry the event's unique id, so another file holding the name means
+  // two files share an id; the event then keeps its current name rather than
+  // overwrite that file.
   if (desiredFilename && desiredFilename !== filename) {
     assertSafeFilename(dir, desiredFilename);
     const newFilePath = path.join(dir, desiredFilename);
-    if (fs.existsSync(newFilePath)) {
-      return { conflict: true, reason: 'filename-taken', filename: desiredFilename };
+    if (renameWithoutOverwrite(filePath, newFilePath)) {
+      return parseEventFile(newFilePath, desiredFilename);
     }
-    fs.renameSync(path.join(dir, filename), newFilePath);
-    return parseEventFile(newFilePath, desiredFilename);
+    console.warn(`Not renaming ${filename}: ${desiredFilename} already exists.`);
   }
 
   return parseEventFile(filePath, filename);
@@ -184,7 +189,7 @@ export function registerTimelineIpcHandlers() {
     if (!fs.existsSync(dir)) return [];
     return fs
       .readdirSync(dir)
-      .filter((f) => SAFE_FILENAME_RE.test(f))
+      .filter((f) => SAFE_EVENT_FILENAME_RE.test(f))
       .map((filename) => readEventListItem(dir, filename))
       .filter((item): item is EventListItem => item !== null);
   });

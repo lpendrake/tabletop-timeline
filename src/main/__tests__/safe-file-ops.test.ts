@@ -1,0 +1,60 @@
+import { describe, it, expect, afterEach } from 'vitest';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { renameWithoutOverwrite, writeFileAtomic } from '../safe-file-ops.js';
+
+const tmpDirs: string[] = [];
+afterEach(() => {
+  for (const dir of tmpDirs) fs.rmSync(dir, { recursive: true, force: true });
+  tmpDirs.length = 0;
+});
+
+function tmp(): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tti-safe-file-ops-'));
+  tmpDirs.push(dir);
+  return dir;
+}
+
+describe('renameWithoutOverwrite', () => {
+  it('renames to a free name', () => {
+    const dir = tmp();
+    fs.writeFileSync(path.join(dir, 'a.md'), 'A');
+
+    expect(renameWithoutOverwrite(path.join(dir, 'a.md'), path.join(dir, 'b.md'))).toBe(true);
+    expect(fs.readdirSync(dir)).toEqual(['b.md']);
+  });
+
+  it('refuses to replace a different existing file and leaves both as they were', () => {
+    const dir = tmp();
+    fs.writeFileSync(path.join(dir, 'a.md'), 'A');
+    fs.writeFileSync(path.join(dir, 'b.md'), 'B');
+
+    expect(renameWithoutOverwrite(path.join(dir, 'a.md'), path.join(dir, 'b.md'))).toBe(false);
+    expect(fs.readFileSync(path.join(dir, 'a.md'), 'utf-8')).toBe('A');
+    expect(fs.readFileSync(path.join(dir, 'b.md'), 'utf-8')).toBe('B');
+  });
+});
+
+describe('writeFileAtomic', () => {
+  it('replaces the content and leaves no temporary file behind', () => {
+    const dir = tmp();
+    const file = path.join(dir, 'a.md');
+    fs.writeFileSync(file, 'old');
+
+    writeFileAtomic(file, 'new');
+
+    expect(fs.readFileSync(file, 'utf-8')).toBe('new');
+    expect(fs.readdirSync(dir)).toEqual(['a.md']);
+  });
+
+  it('leaves the file as it was and removes the temporary file when the replace fails', () => {
+    const dir = tmp();
+    const file = path.join(dir, 'a.md');
+    fs.mkdirSync(file); // a directory cannot be replaced by a file
+
+    expect(() => writeFileAtomic(file, 'new')).toThrow();
+    expect(fs.statSync(file).isDirectory()).toBe(true);
+    expect(fs.readdirSync(dir)).toEqual(['a.md']);
+  });
+});

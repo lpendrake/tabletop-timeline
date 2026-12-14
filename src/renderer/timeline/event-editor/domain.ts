@@ -12,6 +12,8 @@ import {
   resolveEntityTagLabel,
 } from '../../../shared/entity-tags';
 import { extractH1 } from '../../../shared/frontmatter';
+import { buildEventFilename, isFilenameSafeId } from '../../../shared/event-filename';
+import { generateShortId } from '../../../shared/ids';
 import { t } from '../../../shared/i18n';
 
 export interface EditorBuffer {
@@ -143,48 +145,36 @@ export function validateBuffer(buf: EditorBuffer): string | null {
   return null;
 }
 
-function slugify(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/[''`]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 60);
+function filenameFor(buf: EditorBuffer, id: string): string {
+  return buildEventFilename(CalendarProvider.get(), {
+    dateText: buf.date,
+    id,
+    title: extractH1(buf.body) ?? buf.title,
+  });
 }
 
-function deriveFilenameDatePart(date: string): string {
-  const cal = CalendarProvider.get();
-  const parsed = cal.tryParse(date.trim());
-  if (parsed) {
-    if (parsed.kind !== 'month') {
-      // intercalary: fall back to safe string
-      const safe = date.trim().replace(/[^0-9T-]/g, '');
-      return safe.slice(0, 20) || 'event';
-    }
-    // Build YYYY-DDD scheme
-    const absYear = Math.abs(parsed.year);
-    const yearStr = (parsed.year < 0 ? '-' : '') + String(absYear).padStart(4, '0');
-    const doy = String(cal.dayOfYear(parsed)).padStart(3, '0');
-    const hasNonZeroTime = parsed.hour !== 0 || parsed.minute !== 0 || parsed.second !== 0;
-    if (hasNonZeroTime) {
-      const hh = String(parsed.hour).padStart(2, '0');
-      const mm = String(parsed.minute).padStart(2, '0');
-      const ss = String(parsed.second).padStart(2, '0');
-      return `${yearStr}-${doy}T${hh}${mm}${ss}`;
-    }
-    return `${yearStr}-${doy}`;
-  }
-  // Unparseable: keep only filename-safe date characters as a fallback.
-  const safe = date.trim().replace(/[^0-9T-]/g, '');
-  return safe.slice(0, 20) || 'event';
+/**
+ * The file name the event should be saved under (see `src/shared/event-filename.ts`),
+ * or `undefined` when the buffer has no id that can go in a file name — the event
+ * then keeps its current file name.
+ */
+export function deriveFilename(buf: EditorBuffer): string | undefined {
+  if (!buf.id || !isFilenameSafeId(buf.id)) return undefined;
+  return filenameFor(buf, buf.id);
 }
 
-export function deriveFilename(buf: EditorBuffer): string {
-  const h1 = extractH1(buf.body);
-  const titleToSlug = h1 ?? buf.title;
-  const slug = slugify(titleToSlug);
-  const datePart = deriveFilenameDatePart(buf.date);
-  return `${datePart}-${slug || 'event'}.md`;
+/**
+ * Frontmatter and file name for a new event titled `title`, with a fresh id
+ * that is not in `knownIds` (every entity id in the campaign).
+ */
+export function newEventDraft(
+  title: string,
+  knownIds: ReadonlySet<string>,
+  initialDate?: string,
+): { frontmatter: EventFrontmatter; filename: string } {
+  const id = generateShortId(knownIds);
+  const buf: EditorBuffer = { ...emptyBuffer(initialDate), title, id };
+  return { frontmatter: bufferToFrontmatter(buf), filename: filenameFor(buf, id) };
 }
 
 /**

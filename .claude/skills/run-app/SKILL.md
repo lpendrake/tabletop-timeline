@@ -33,8 +33,10 @@ readable without the app (format in root `AGENTS.md`).
 - `campaign.md` with `id` and `name`; ids are 4 chars `[a-z0-9]`.
 - `settings.json` `version` = `LATEST_VERSION` in `src/main/migration/registry.ts`.
 - Every note and event has `id`, `title` and a matching H1, so opening rewrites nothing.
-  Event files are `<year>-<day-of-year>-<slug>.md` matching `epochSeconds` (see
-  `buildNewFilename` in `src/main/migration/migrations/0003-rename-event-files.ts`).
+  Event files are `<year>-<day-of-year>-<id>-<slug>.md` matching `epochSeconds` (see
+  `buildEventFilename` in `src/shared/event-filename.ts`).
+- Exception: `e2e/fixtures/old-filenames/` is deliberately one version old, with old event
+  file names, so opening it runs the event file-name migration.
 - `timeline/state.json` with `in_game_now_seconds`; a vitest guard like
   `e2e/fixtures/__tests__/reputation-fixture.test.ts`.
 

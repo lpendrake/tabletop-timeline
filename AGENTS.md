@@ -24,7 +24,7 @@ A campaign is a directory inside a user-chosen root folder. The app scans the ro
       plots/
       map.png                     # asset files live alongside notes
     timeline/                     # event markdown files (flat — no subdirectories scanned)
-      0001-01-15-battle-of-dawn.md
+      0001-015-e5f6-battle-of-dawn.md
       state.json                  # { in_game_now_seconds, campaign_start_seconds } — epoch-seconds
     sessions.json                 # session records (top-level, optional)
     settings.json                 # campaign settings: { calendar, version, defaultReputationHolder, ... } (optional)
@@ -45,7 +45,7 @@ IDs appear in three places:
 2. **Wiki links in body text** — `[[a1b2]]` or `[[Display Label|a1b2]]`.
 3. **Event tags** — `id:a1b2` (entity tag format, auto-synced from wiki links in the event body).
 
-Filenames do **not** need to embed the ID; the app finds entities by scanning frontmatter. Event filenames are derived from date + title slug and never include the ID.
+The app finds entities by the `id` in their frontmatter, never by file name. Note file names do not include the ID; event file names do (see below), so two events never need the same name.
 
 ## `campaign.md`
 
@@ -103,7 +103,7 @@ This includes the holder/observer `[[id]]` values inside relationship directives
 
 `epochSeconds` is an integer count of seconds since the active calendar's epoch (Golarion epoch = 0000-01-01 midnight). Older files may also carry a legacy `date` string; the app reads it as a fallback but no longer writes it.
 
-Event filenames follow `YYYY-DDD[Thhmmss]-<slug>.md` where `YYYY` is the zero-padded year, `DDD` is the zero-padded day-of-year from the active calendar, and the optional `T` segment encodes non-midnight times without colons. The slug is lowercased, apostrophes stripped, and non-alphanumeric runs replaced with `-`, capped at 60 chars. Example: `4726-124-battle-of-dawn.md`.
+Event filenames follow `YYYY-DDD[Thhmmss]-<id>-<slug>.md` where `YYYY` is the zero-padded year, `DDD` is the zero-padded day-of-year from the active calendar, the optional `T` segment encodes non-midnight times without colons, and `<id>` is the event's frontmatter `id`. The id makes every name unique, so events may share a title and the exact same moment. The slug is lowercased, apostrophes stripped, and non-alphanumeric runs replaced with `-`, capped at 60 chars. Example: `4726-124-e5f6-battle-of-dawn.md`. The format lives in `src/shared/event-filename.ts`; saving an event whose title or date changed renames its file, and opening an older campaign renames its event files once (migration `0004-event-id-in-filenames`).
 
 ## `timeline/state.json`
 

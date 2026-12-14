@@ -44,6 +44,25 @@
       "unparseableFilename": "0003-rename-event-files: cannot parse old filename format \"{{filename}}\"",
       "unsafeFilename": "0003-rename-event-files: generated filename \"{{filename}}\" fails safety check",
       "collision": "0003-rename-event-files: target filename \"{{filename}}\" already exists — collision detected"
+    },
+    "eventIdInFilenames": {
+      "name": "Put event ids in event file names",
+      "renamed_one": "renamed {{count}} event file to include its id",
+      "renamed_other": "renamed {{count}} event files to include their ids",
+      "idsAdded_one": "gave {{count}} event without an id a new id",
+      "idsAdded_other": "gave {{count}} events without an id a new id",
+      "skippedHeading_one": "left {{count}} event file unchanged:",
+      "skippedHeading_other": "left {{count}} event files unchanged:",
+      "skipped": {
+        "unparseable": "{{filename}} (its front matter could not be read: {{detail}})",
+        "noDate": "{{filename}} (it has no epochSeconds date)",
+        "unsafeId": "{{filename}} (its id \"{{id}}\" cannot be used in a file name)",
+        "idNotAdded": "{{filename}} (it has no id, and one could not be added without rewriting its front matter)",
+        "targetExists": "{{filename}} ({{target}} already exists)"
+      },
+      "sharedIdsHeading_one": "{{count}} id is used by more than one event file:",
+      "sharedIdsHeading_other": "{{count}} ids are used by more than one event file:",
+      "sharedId": "{{id}}: {{files}}"
     }
   }
 }
