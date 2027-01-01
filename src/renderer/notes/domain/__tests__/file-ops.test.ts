@@ -7,6 +7,7 @@ import {
   renameFolderInFolderFiles,
   renameFolderInOpenFiles,
   computeRenamedPath,
+  withoutKey,
 } from '../file-ops';
 import type { NoteEntry, FileState } from '../../types';
 
@@ -35,6 +36,19 @@ describe('removeFileFromFolderFiles', () => {
     const ff = { Lore: [note('bob.md')], NPCs: [note('alice.md')] };
     const result = removeFileFromFolderFiles(ff, 'Lore', 'bob.md');
     expect(result['NPCs']).toBe(ff['NPCs']);
+  });
+});
+
+describe('withoutKey', () => {
+  it('drops only the given key', () => {
+    expect(withoutKey({ 'npcs/bob.md': 1, 'npcs/alice.md': 2 }, 'npcs/bob.md')).toEqual({
+      'npcs/alice.md': 2,
+    });
+  });
+
+  it('returns the same record when the key is missing', () => {
+    const record = { 'npcs/alice.md': 2 };
+    expect(withoutKey(record, 'npcs/bob.md')).toBe(record);
   });
 });
 

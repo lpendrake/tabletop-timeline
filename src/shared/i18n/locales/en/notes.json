@@ -52,8 +52,6 @@
     "renameFolderFailed": "Folder rename failed: {{detail}}"
   },
   "confirm": {
-    "discardTitle": "Discard unsaved changes?",
-    "discardMessage": "\"{{path}}\" has unsaved changes.",
     "deleteNoteTitle": "Delete note?",
     "deleteNoteMessage": "\"{{path}}\" will be moved to the trash.",
     "deleteFolderTitle": "Delete folder?",
