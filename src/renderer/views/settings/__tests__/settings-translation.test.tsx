@@ -45,9 +45,14 @@ beforeEach(() => {
       getCampaignDefaultView: vi.fn().mockResolvedValue(null),
       setCampaignDefaultView: vi.fn().mockResolvedValue(undefined),
       buildIndex: vi.fn().mockResolvedValue([]),
-      getDefaultReputationHolder: vi.fn().mockResolvedValue(null),
-      setDefaultReputationHolder: vi.fn().mockResolvedValue(undefined),
-      getRelationshipTracks: vi.fn().mockResolvedValue({ custom: [], optionAdditions: {} }),
+      getRelationshipDefaults: vi
+        .fn()
+        .mockResolvedValue({ holder: null, observer: null, value: null }),
+      setRelationshipDefault: vi.fn().mockResolvedValue(undefined),
+      onRelationshipDefaultsChanged: vi.fn().mockReturnValue(() => {}),
+      getRelationshipTracks: vi
+        .fn()
+        .mockResolvedValue({ custom: [], optionAdditions: {}, deleted: [] }),
       onRelationshipsChanged: vi.fn().mockReturnValue(() => {}),
     },
   });
@@ -102,6 +107,9 @@ describe('Settings translation', () => {
           'Darkfinder',
           'Lightfinder',
           ...DUMMY_TEMPLATES.map((tpl) => tpl.name),
+          'PF2E Reputation',
+          'Attitude',
+          'Relationship tags',
         ],
         skip: ['.cm-content'],
       }),
@@ -123,7 +131,7 @@ describe('Settings translation', () => {
         />,
       ),
     );
-    fireEvent.click(container.querySelector('div[style*="cursor: pointer"]')!);
+    fireEvent.click(container.querySelector('button[aria-expanded]')!);
     const expected = ['⟦Notes⟧', '⟦Relationships⟧', '⟦Timeline⟧'];
     const footerNames = Array.from(container.querySelectorAll('button'))
       .map((b) => b.textContent ?? '')

@@ -1,9 +1,11 @@
 /**
- * Whether a confirm/alert dialog is currently open, updated by
- * `ConfirmDialogProvider` while it renders one. Hosts that a dialog's
- * full-screen backdrop would otherwise disturb read it: the peek stack keeps a
- * hover peek open while a dialog opened from it is up, and re-checks the hover
- * state once the last dialog closes (see `peek/stack.ts`).
+ * Whether a modal dialog is currently open: a confirm/alert dialog
+ * (`ConfirmDialogProvider`) or any other dialog that registers itself while
+ * it renders (e.g. the settings "About track kinds" help). Hosts behind a
+ * dialog read it: the campaign settings modal leaves Escape to an open
+ * dialog, and the peek stack keeps a hover peek open while a dialog's
+ * full-screen backdrop is up, re-checking the hover state once the last
+ * dialog closes (see `peek/stack.ts`).
  */
 
 type Listener = (open: boolean) => void;
@@ -20,7 +22,7 @@ function notify(): void {
  * Registers one open dialog and returns the function that unregisters it.
  * Listeners are notified only on the 0→1 and 1→0 transitions.
  */
-export function registerConfirmDialogOpen(): () => void {
+export function registerDialogOpen(): () => void {
   openCount++;
   if (openCount === 1) notify();
   let unregistered = false;
@@ -33,11 +35,11 @@ export function registerConfirmDialogOpen(): () => void {
 }
 
 /** Subscribes to open/close transitions; returns the unsubscribe function. */
-export function onConfirmDialogOpenChange(listener: Listener): () => void {
+export function onDialogOpenChange(listener: Listener): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
-export function isConfirmDialogOpen(): boolean {
+export function isDialogOpen(): boolean {
   return openCount > 0;
 }

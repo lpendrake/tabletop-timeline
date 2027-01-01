@@ -3,6 +3,7 @@ import {
   attitudeSpec,
   relationshipTagsSpec,
   EMPTY_TRACK_LIBRARY,
+  parseDirectives,
   type Ledger,
 } from '../../../../shared/relationships';
 import { trackUsageProximity } from '../track-usage';
@@ -22,13 +23,17 @@ function attitudeSet(holder: string, observer: string): string {
   return `{{${attitudeSpec.id}.set {observer:[[${observer}]]} is {value:friendly} toward {holder:[[${holder}]]} — {reason:}}}`;
 }
 
-function usage(overrides: Partial<Parameters<typeof trackUsageProximity>[0]>) {
+/** `doc` is the buffer's text, parsed into the directives the function takes. */
+function usage({
+  doc = '',
+  ...overrides
+}: Partial<Parameters<typeof trackUsageProximity>[0]> & { doc?: string }) {
   return trackUsageProximity({
     ledgers: [],
     library: EMPTY_TRACK_LIBRARY,
     trackId,
     path: 'events/e.md',
-    doc: '',
+    directives: parseDirectives(doc).directives,
     isEvent: true,
     at: 2 * DAY,
     excludeOrdinal: undefined,

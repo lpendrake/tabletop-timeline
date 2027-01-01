@@ -19,13 +19,13 @@ export const attitudeSpec: OrdinalTrackSpec = {
       key: 'shift',
       label: 'Shift',
       kind: 'adjust',
-      template: 'Attitude shift: {holder} moves {amount:Steps} with {observer} — {reason}',
+      template: '{holder} moves {amount:Steps} with {observer} — {reason}',
     },
     {
       key: 'set',
       label: 'Set',
       kind: 'set',
-      template: 'Attitude: {observer} is {value} toward {holder} — {reason}',
+      template: '{observer} is {value} toward {holder} — {reason}',
     },
   ],
 };

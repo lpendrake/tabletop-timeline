@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { ConfirmDialog } from './confirm-dialog';
-import { registerConfirmDialogOpen } from './confirm-dialog-presence';
+import { registerDialogOpen } from '../dialog-presence';
 
 export interface ConfirmOptions {
   title?: string;
@@ -103,7 +103,7 @@ export function ConfirmDialogProvider({
   }, []);
 
   const isOpen = dialog !== null;
-  useEffect(() => (isOpen ? registerConfirmDialogOpen() : undefined), [isOpen]);
+  useEffect(() => (isOpen ? registerDialogOpen() : undefined), [isOpen]);
 
   useEffect(() => {
     return () => {

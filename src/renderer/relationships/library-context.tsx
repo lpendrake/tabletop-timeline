@@ -16,3 +16,15 @@ export const RelationshipLibraryProvider = RelationshipLibraryContext.Provider;
 export function useRelationshipLibraryContext(): TrackLibrary {
   return useContext(RelationshipLibraryContext);
 }
+
+const NO_DISABLED_TRACKS: readonly string[] = [];
+
+const DisabledTracksContext = createContext<readonly string[]>(NO_DISABLED_TRACKS);
+
+/** Ids of the tracks this campaign has turned off (hidden from the editor menu
+ * and from empty Relationships tabs only; their directives still compute). */
+export const RelationshipDisabledTracksProvider = DisabledTracksContext.Provider;
+
+export function useDisabledTracksContext(): readonly string[] {
+  return useContext(DisabledTracksContext);
+}

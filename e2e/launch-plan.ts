@@ -64,3 +64,63 @@ export function decideScreenshot({
   if (baselineExists || updateSnapshots === 'all') return 'compare';
   return baselinesRecorded ? 'new' : 'skip';
 }
+
+/** A fixture folder holding this file is copied as the whole workspace, one campaign folder per subfolder. */
+export const WORKSPACE_MARKER = 'workspace.json';
+
+export interface FixturePlanInput {
+  fixture: string;
+  /** Campaign folder requested by the caller. */
+  campaign: string | undefined;
+  /** Names of the files and folders at the top of the fixture. */
+  entries: string[];
+  /** Whether `<fixture>/<campaign>/campaign.md` exists; only consulted for a workspace fixture. */
+  campaignExists: (campaign: string) => boolean;
+}
+
+export interface FixturePlan {
+  /** Where the fixture's contents land, relative to the workspace root; '' means they are the workspace root. */
+  copyInto: string;
+  /** The campaign folder, relative to the workspace root. */
+  campaignFolder: string;
+}
+
+/**
+ * A workspace fixture is copied as the workspace root and needs `campaign` to name one of its
+ * campaign folders. A single-campaign fixture is copied into a folder of its own name, and is
+ * its own campaign.
+ */
+export function planFixture({
+  fixture,
+  campaign,
+  entries,
+  campaignExists,
+}: FixturePlanInput): FixturePlan {
+  if (!entries.includes(WORKSPACE_MARKER)) {
+    if (campaign !== undefined && campaign !== fixture) {
+      throw new Error(
+        `Fixture "${fixture}" is a single campaign: omit \`campaign\` (got "${campaign}")`,
+      );
+    }
+    return { copyInto: fixture, campaignFolder: fixture };
+  }
+  if (!campaign) {
+    throw new Error(
+      `Fixture "${fixture}" is a workspace fixture: pass \`campaign\` to say which of its campaign folders to open`,
+    );
+  }
+  if (!campaignExists(campaign)) {
+    throw new Error(
+      `Fixture "${fixture}" has no campaign folder "${campaign}" (a campaign folder contains campaign.md)`,
+    );
+  }
+  return { copyInto: '', campaignFolder: campaign };
+}
+
+/** The `name` in a campaign.md frontmatter block, or null when there is none. */
+export function campaignNameOf(campaignMd: string): string | null {
+  const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---/.exec(campaignMd);
+  const line = frontmatter?.[1].split(/\r?\n/).find((l) => l.startsWith('name:'));
+  const name = line?.slice('name:'.length).trim();
+  return name ? name : null;
+}

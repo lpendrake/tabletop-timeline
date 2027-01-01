@@ -3,12 +3,20 @@ import * as path from 'node:path';
 import { readJsonObject, writeJsonObject } from './settings-json.js';
 import type {
   AddOptionResult,
+  DeletedTrack,
+  LibraryEditResult,
   OptionSpec,
   TrackKind,
   TrackLibrary,
   TrackSpec,
 } from '../../shared/relationships/index.js';
-import { EMPTY_TRACK_LIBRARY, getSystemTrack } from '../../shared/relationships/index.js';
+import {
+  EMPTY_TRACK_LIBRARY,
+  deleteTrackFromLibrary,
+  getSystemTrack,
+  saveTrackInLibrary,
+  slugKey,
+} from '../../shared/relationships/index.js';
 
 const TRACKS_FILE = 'relationship-tracks.json';
 
@@ -38,6 +46,23 @@ function isPlausibleOption(x: unknown): x is OptionSpec {
   );
 }
 
+function isStringArray(x: unknown): x is string[] {
+  return Array.isArray(x) && x.every((v) => typeof v === 'string');
+}
+
+function isPlausibleDeleted(x: unknown): x is DeletedTrack {
+  if (typeof x !== 'object' || x === null) return false;
+  const t = x as Record<string, unknown>;
+  return (
+    typeof t.id === 'string' &&
+    typeof t.name === 'string' &&
+    typeof t.kind === 'string' &&
+    TRACK_KINDS.has(t.kind as TrackKind) &&
+    isStringArray(t.keys) &&
+    isStringArray(t.actionKeys)
+  );
+}
+
 /** Reads the workspace-wide custom track library. Absent or malformed file → built-ins only. */
 export function readTrackLibrary(rootDir: string): TrackLibrary {
   const file = tracksFilePath(rootDir);
@@ -56,28 +81,28 @@ export function readTrackLibrary(rootDir: string): TrackLibrary {
     }
   }
 
-  return { custom, optionAdditions };
+  const rawDeleted = Array.isArray(obj.deleted) ? obj.deleted : [];
+  const deleted = rawDeleted.filter(isPlausibleDeleted);
+
+  return { custom, optionAdditions, deleted };
 }
 
 export function writeTrackLibrary(rootDir: string, library: TrackLibrary): void {
   writeJsonObject(tracksFilePath(rootDir), library as unknown as Record<string, unknown>);
 }
 
-function kebabCase(label: string): string {
-  const slug = label
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return slug || 'option';
+/** Validates and saves a custom track (create or edit) in the workspace library; writes only on success. */
+export function saveTrack(rootDir: string, spec: TrackSpec): LibraryEditResult {
+  const result = saveTrackInLibrary(readTrackLibrary(rootDir), spec);
+  if (result.ok) writeTrackLibrary(rootDir, result.library);
+  return result;
 }
 
-/** Appends `-2`, `-3`, … until the key is unique among `taken`. */
-function uniqueKey(base: string, taken: ReadonlySet<string>): string {
-  if (!taken.has(base)) return base;
-  let n = 2;
-  while (taken.has(`${base}-${n}`)) n++;
-  return `${base}-${n}`;
+/** Deletes a custom track from the workspace library, leaving a tombstone; writes only on success. */
+export function deleteTrack(rootDir: string, id: string): LibraryEditResult {
+  const result = deleteTrackFromLibrary(readTrackLibrary(rootDir), id);
+  if (result.ok) writeTrackLibrary(rootDir, result.library);
+  return result;
 }
 
 export interface AddOptionInput {
@@ -93,7 +118,8 @@ export type { AddOptionResult };
  * `options`. Every categorical track is user-definable — there is no
  * "locked" track. The new option's key is an immutable kebab-case slug of
  * its label, made unique among the track's existing (built-in + added)
- * option keys.
+ * option keys. An option whose label matches an existing one (ignoring case and
+ * surrounding spaces) is returned as is, without a write.
  */
 export function addOption(
   rootDir: string,
@@ -108,11 +134,19 @@ export function addOption(
   if (!spec) return { ok: false, reason: 'unknown-track' };
   if (spec.kind !== 'categorical') return { ok: false, reason: 'not-categorical' };
 
-  const existingKeys = new Set(spec.options.map((o) => o.key));
-  for (const extra of library.optionAdditions[trackId] ?? []) existingKeys.add(extra.key);
+  const label = input.label.trim();
+  if (label === '') return { ok: false, reason: 'empty-label' };
 
-  const key = uniqueKey(kebabCase(input.label), existingKeys);
-  const option: OptionSpec = { key, label: input.label, mutual: input.mutual };
+  const existingOptions = [...spec.options, ...(library.optionAdditions[trackId] ?? [])];
+  const sameLabel = existingOptions.find(
+    (o) => o.label.trim().toLowerCase() === label.toLowerCase(),
+  );
+  if (sameLabel) return { ok: true, option: sameLabel, library };
+
+  const existingKeys = new Set(existingOptions.map((o) => o.key));
+
+  const key = slugKey(input.label, existingKeys, 'option');
+  const option: OptionSpec = { key, label, mutual: input.mutual };
 
   const nextLibrary: TrackLibrary = systemSpec
     ? {

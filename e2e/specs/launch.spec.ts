@@ -60,3 +60,29 @@ test('shot writes a PNG into the output folder', async () => {
   expect(existsSync(file)).toBe(true);
   expect(readFileSync(file).subarray(1, 4).toString('latin1')).toBe('PNG');
 });
+
+test.describe('workspace fixture', () => {
+  let workspace: AppHandle;
+
+  test.beforeAll(async () => {
+    workspace = await launchApp({
+      fixture: 'track-library',
+      campaign: 'alpha',
+      outputDir: 'e2e/output/launch-workspace',
+    });
+  });
+
+  test.afterAll(async () => {
+    await workspace?.close();
+  });
+
+  test('is copied as the workspace root and opens the requested campaign', async () => {
+    expect(existsSync(path.join(workspace.workspaceDir, 'relationship-tracks.json'))).toBe(true);
+    await expect(
+      workspace.page.getByRole('heading', { level: 2, name: 'Beta Campaign', exact: true }),
+    ).toBeVisible();
+    await workspace.openCampaign();
+    await workspace.goToView('relationships');
+    await expect(workspace.page.getByTestId('relationships-view')).toBeVisible();
+  });
+});

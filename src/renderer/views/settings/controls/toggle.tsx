@@ -5,15 +5,17 @@ interface Props {
   checked: boolean;
   onChange: (next: boolean) => void;
   disabled?: boolean;
+  ariaLabel?: string;
 }
 
-export function Toggle({ id, checked, onChange, disabled }: Props) {
+export function Toggle({ id, checked, onChange, disabled, ariaLabel }: Props) {
   return (
     <button
       id={id}
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-label={ariaLabel}
       disabled={disabled}
       className={`settings-toggle${checked ? ' settings-toggle--on' : ''}`}
       onClick={() => onChange(!checked)}

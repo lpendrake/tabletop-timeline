@@ -1,11 +1,11 @@
 import type { EntityIndexEntry } from '../../../../types/global';
 import { resolveEntityLabel } from '../../../relationships/domain/entity-picker-options';
 
-/** The current holder's display label, or null when unset. */
-export function holderLabel(
+/** A default note's display label, or null when unset. */
+export function defaultNoteLabel(
   entityIndex: readonly EntityIndexEntry[],
-  holderId: string | null,
+  noteId: string | null,
 ): string | null {
-  if (!holderId) return null;
-  return resolveEntityLabel(holderId, new Map(), entityIndex);
+  if (!noteId) return null;
+  return resolveEntityLabel(noteId, new Map(), entityIndex);
 }

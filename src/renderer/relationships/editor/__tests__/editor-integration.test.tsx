@@ -21,7 +21,7 @@ const FULL_CHANGE = serialiseTemplate('rp01', 'change', CHANGE_TEMPLATE, {
 });
 const EMPTY_CHANGE = serialiseTemplate('rp01', 'change', CHANGE_TEMPLATE);
 
-const LIBRARY = { custom: [], optionAdditions: {} };
+const LIBRARY = { custom: [], optionAdditions: {}, deleted: [] };
 const extensionsFor = (defaultReason: string) =>
   relationshipEditorExtensions({
     library: LIBRARY,
@@ -117,9 +117,7 @@ describe('MarkdownEditor with relationshipEditorExtensions', () => {
       expect(runScopeHandlers(view, tab, 'editor')).toBe(true);
     });
     expect(view.state.doc.toString()).toBe(content);
-    expect(view.state.selection.main.head).toBe(
-      content.indexOf('}', content.indexOf('{observer:')),
-    );
+    expect(view.state.selection.main.head).toBe(content.indexOf('}', content.indexOf('{holder:')));
   });
 
   it('Enter in a directive blank on a list item moves to the next blank and leaves the list alone', () => {
@@ -144,8 +142,6 @@ describe('MarkdownEditor with relationshipEditorExtensions', () => {
       expect(runScopeHandlers(view, enter, 'editor')).toBe(true);
     });
     expect(view.state.doc.toString()).toBe(content);
-    expect(view.state.selection.main.head).toBe(
-      content.indexOf('}', content.indexOf('{observer:')),
-    );
+    expect(view.state.selection.main.head).toBe(content.indexOf('}', content.indexOf('{holder:')));
   });
 });

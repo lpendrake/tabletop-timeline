@@ -34,6 +34,7 @@ Shared building blocks every tab layout reuses, instead of re-implementing:
 - `components/tab-notices.tsx` — empty-state and nothing-matches notice, track problems list
 - `hooks/use-row-drag.ts` (`useRowReorder`) — drag-and-drop reorder for a row or group
 - `hooks/use-plot-tooltip.ts` — tooltip positioning for plot mouseovers
+- `hooks/use-disabled-tracks.ts` — ids of tracks the open campaign turned off (reloads per campaign); called once in `app.tsx` and shared via `RelationshipDisabledTracksProvider` in `library-context.tsx`
 - `src/renderer/shared/tooltip-position.ts` — tooltip placement
 
 The view is full-bleed: `.rel-view` has no padding, and the top bar's tabs, the toolbar, rows and notices keep `--rel-inner-pad` (set on `.rel-view`) from the window edge. Tab bodies own the space below the last row, so track problems add none of their own.
@@ -62,4 +63,4 @@ The view is full-bleed: `.rel-view` has no padding, and the top bar's tabs, the 
 
 ## Editor integration
 
-Files in `editor/` (see `editor/AGENTS.md`) and `hooks/use-relationship-editor-config.ts` belong to directive editing, not this view. Directives plug into the generic markdown editor from outside: `editor/extensions.ts`'s `relationshipEditorExtensions` / `relationshipPreviewExtensions` build the `liveExtensions` a host passes to `MarkdownEditor` / `MarkdownPreview`, and the markdown editor never imports this module. The held-tags and track-usage completions are fed by the `heldTags` and `trackUsage` resolvers in `editor/host-config.ts`, whose pure folds live in `domain/held-options.ts` and `domain/track-usage.ts`. Both resolvers read saved ledgers from one `editor/ledger-snapshot.ts` snapshot per editor, refreshed when the relationship index changes.
+Files in `editor/` (see `editor/AGENTS.md`) and `hooks/use-relationship-editor-config.ts` belong to directive editing, not this view. Directives plug into the generic markdown editor from outside: `editor/extensions.ts`'s `relationshipEditorExtensions` / `relationshipPreviewExtensions` build the `liveExtensions` a host passes to `MarkdownEditor` / `MarkdownPreview`, and the markdown editor never imports this module. The held-tags and track-usage completions are fed by the `heldTags` and `trackUsage` resolvers in `editor/host-config.ts`, whose pure folds live in `domain/held-options.ts` and `domain/track-usage.ts`. Both resolvers are synchronous: they combine the saved ledgers, held in memory by one `editor/ledger-snapshot.ts` snapshot per editor (loaded on mount, reloaded when the relationship index changes), with the open buffer's own directives, so a blank's list never waits on IPC.

@@ -42,7 +42,7 @@ describe('CardExpansion — relationship directives (read-only)', () => {
           centerX={100}
           onSizeChange={() => {}}
           onResizeDragChange={() => {}}
-          relationshipLibrary={{ custom: [], optionAdditions: {} }}
+          relationshipLibrary={{ custom: [], optionAdditions: {}, deleted: [] }}
           title="Ambush"
         />,
       );

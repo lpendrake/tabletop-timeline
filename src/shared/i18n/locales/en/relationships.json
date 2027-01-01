@@ -149,6 +149,7 @@
     "unknownRole": "Unknown role \"{{role}}\"",
     "duplicateRole": "Duplicate role \"{{role}}\"",
     "trackNotFound": "Relationship track {{trackId}} not found",
+    "trackDeleted": "Relationship track {{track}} ({{trackId}}) was deleted",
     "unknownAction": "Unknown action \"{{action}}\" for track {{track}}",
     "notAllowedInNote": "Notes have no order, so this can't be used here. Use an event.",
     "unknownNote": "Unknown note {{note}}",

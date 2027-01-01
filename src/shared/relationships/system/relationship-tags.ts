@@ -20,13 +20,13 @@ export const relationshipTagsSpec: CategoricalTrackSpec = {
       key: 'gains',
       label: 'Add',
       kind: 'add',
-      template: 'Give {holder} relationship: {option} → {observer} — {reason}',
+      template: '{holder} {option} → {observer} — {reason}',
     },
     {
       key: 'loses',
       label: 'Remove',
       kind: 'remove',
-      template: "Remove {holder}'s relationship: {option} → {observer} — {reason}",
+      template: '{holder} {option} → {observer} — {reason}',
     },
   ],
 };

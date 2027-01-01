@@ -453,14 +453,14 @@ describe('multiple-select add/remove are set ops; removing absent is a no-op', (
 describe('resolveTrack: system beats custom with same id; custom found; unknown -> null', () => {
   it('system wins over a colliding custom id', () => {
     const collidingCustom: OrdinalTrackSpec = { ...attitudeSpec, name: 'Fake Attitude' };
-    const library: TrackLibrary = { custom: [collidingCustom], optionAdditions: {} };
+    const library: TrackLibrary = { custom: [collidingCustom], optionAdditions: {}, deleted: [] };
     const resolved = resolveTrack(attitudeSpec.id, library);
     expect(resolved?.name).toBe('Attitude');
   });
 
   it('finds a genuinely custom track', () => {
     const custom: OrdinalTrackSpec = { ...attitudeSpec, id: 'cu01', name: 'Custom Track' };
-    const library: TrackLibrary = { custom: [custom], optionAdditions: {} };
+    const library: TrackLibrary = { custom: [custom], optionAdditions: {}, deleted: [] };
     expect(resolveTrack('cu01', library)?.name).toBe('Custom Track');
   });
 
@@ -471,7 +471,11 @@ describe('resolveTrack: system beats custom with same id; custom found; unknown 
   it('listTracks lists system then custom without duplicating collisions', () => {
     const custom: OrdinalTrackSpec = { ...attitudeSpec, id: 'cu01', name: 'Custom Track' };
     const collidingCustom: OrdinalTrackSpec = { ...attitudeSpec, name: 'Fake Attitude' };
-    const library: TrackLibrary = { custom: [collidingCustom, custom], optionAdditions: {} };
+    const library: TrackLibrary = {
+      custom: [collidingCustom, custom],
+      optionAdditions: {},
+      deleted: [],
+    };
     const ids = listTracks(library).map((t) => t.id);
     expect(ids).toEqual([...SYSTEM_TRACKS.map((t) => t.id), 'cu01']);
   });
@@ -487,6 +491,7 @@ describe('option additions append to built-in tags and ignore duplicate keys', (
           { key: 'married', label: 'married (dup)', mutual: true },
         ],
       },
+      deleted: [],
     };
     const track = resolveTrack(relationshipTagsSpec.id, library);
     const optionKeys = track?.kind === 'categorical' ? track.options.map((o) => o.key) : [];

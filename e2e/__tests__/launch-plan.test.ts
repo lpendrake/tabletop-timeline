@@ -4,6 +4,8 @@ import {
   needsBuild,
   quoteForWindowsShell,
   decideScreenshot,
+  planFixture,
+  campaignNameOf,
 } from '../launch-plan.js';
 
 describe('decideScreenshot', () => {
@@ -97,5 +99,77 @@ describe('needsBuild', () => {
 
   it('skips the build when dist is newer than every source', () => {
     expect(needsBuild({ newestSourceMtimeMs: 100, builtMtimesMs: [100, 200, 300] })).toBe(false);
+  });
+});
+
+describe('planFixture', () => {
+  const exists = (known: string[]) => (campaign: string) => known.includes(campaign);
+
+  it('copies a single-campaign fixture into a folder of its own name and opens it', () => {
+    expect(
+      planFixture({
+        fixture: 'reputation',
+        campaign: undefined,
+        entries: ['campaign.md', 'notes'],
+        campaignExists: exists([]),
+      }),
+    ).toEqual({ copyInto: 'reputation', campaignFolder: 'reputation' });
+  });
+
+  it('copies a workspace fixture as the workspace root and opens the requested campaign', () => {
+    expect(
+      planFixture({
+        fixture: 'track-library',
+        campaign: 'alpha',
+        entries: ['workspace.json', 'alpha', 'beta'],
+        campaignExists: exists(['alpha', 'beta']),
+      }),
+    ).toEqual({ copyInto: '', campaignFolder: 'alpha' });
+  });
+
+  it('refuses a workspace fixture without a campaign', () => {
+    expect(() =>
+      planFixture({
+        fixture: 'track-library',
+        campaign: undefined,
+        entries: ['workspace.json', 'alpha'],
+        campaignExists: exists(['alpha']),
+      }),
+    ).toThrow(/workspace fixture.*campaign/);
+  });
+
+  it('refuses a workspace fixture campaign that is not a campaign folder', () => {
+    expect(() =>
+      planFixture({
+        fixture: 'track-library',
+        campaign: 'gamma',
+        entries: ['workspace.json', 'alpha'],
+        campaignExists: exists(['alpha']),
+      }),
+    ).toThrow(/no campaign folder "gamma"/);
+  });
+
+  it('refuses a campaign option on a single-campaign fixture', () => {
+    expect(() =>
+      planFixture({
+        fixture: 'reputation',
+        campaign: 'alpha',
+        entries: ['campaign.md'],
+        campaignExists: exists([]),
+      }),
+    ).toThrow(/single campaign/);
+  });
+});
+
+describe('campaignNameOf', () => {
+  it('reads the name from the frontmatter', () => {
+    expect(campaignNameOf('---\nid: ab12\nname: Alpha Campaign\n---\n\n# Alpha')).toBe(
+      'Alpha Campaign',
+    );
+  });
+
+  it('is null without frontmatter or a name', () => {
+    expect(campaignNameOf('# Alpha')).toBeNull();
+    expect(campaignNameOf('---\nid: ab12\n---\n')).toBeNull();
   });
 });

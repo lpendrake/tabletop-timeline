@@ -59,14 +59,44 @@ export interface TagTrack extends BaseTrack {
 
 export type ResolvedTrack = NumericTrack | OrdinalTrack | TagTrack;
 
+/** Every code a spec or save validation can report. */
+export type SpecErrorCode =
+  | `duplicate-${'action' | 'band' | 'rung' | 'option'}-key`
+  | `duplicate-${'action' | 'band' | 'rung' | 'option'}-label`
+  | `template-${string}`
+  | 'band-out-of-order'
+  | 'band-start-below-min'
+  | 'band-start-above-max'
+  | 'first-band-must-start-at-min'
+  | 'min-above-max'
+  | 'no-rungs'
+  | 'unknown-initial-rung'
+  | 'empty-name'
+  | 'empty-label'
+  | 'no-actions'
+  | 'initial-out-of-range'
+  | 'step-not-positive'
+  | 'deleted-id'
+  | 'built-in'
+  | 'built-in-name-changed'
+  | 'built-in-actions-changed'
+  | 'built-in-option-changed'
+  | 'kind-changed'
+  | 'action-kind-changed'
+  | 'unknown-track'
+  | 'no-workspace';
+
 export interface SpecError {
-  code: string;
+  code: SpecErrorCode;
   detail?: string;
 }
 
 export type SpecValidationResult = { ok: true } | { ok: false; errors: SpecError[] };
 
-function uniqueKeyErrors(items: { key: string }[], what: string): SpecError[] {
+function uniqueKeyErrors(
+  items: { key: string }[],
+  what: 'action' | 'band' | 'rung' | 'option',
+): SpecError[] {
   const seen = new Set<string>();
   const errors: SpecError[] = [];
   for (const item of items) {
@@ -78,13 +108,35 @@ function uniqueKeyErrors(items: { key: string }[], what: string): SpecError[] {
   return errors;
 }
 
+/** Blank and (case-insensitive, trimmed) duplicate label errors for one kind of item. */
+function labelErrors(
+  items: { key: string; label: string }[],
+  what: 'action' | 'band' | 'rung' | 'option',
+): SpecError[] {
+  const errors: SpecError[] = [];
+  const seen = new Set<string>();
+  for (const item of items) {
+    const label = item.label.trim().toLowerCase();
+    if (label === '') {
+      errors.push({ code: 'empty-label', detail: item.key });
+    } else if (seen.has(label)) {
+      errors.push({ code: `duplicate-${what}-label`, detail: item.key });
+    }
+    seen.add(label);
+  }
+  return errors;
+}
+
 function validateActions(actions: ActionSpec[], trackKind: TrackKind): SpecError[] {
   const errors = uniqueKeyErrors(actions, 'action');
   for (const action of actions) {
     const result = validateTemplate(action, trackKind);
     if (!result.ok) {
       for (const err of result.errors) {
-        errors.push({ code: `template-${err.code}`, detail: `${action.key}:${err.role ?? ''}` });
+        errors.push({
+          code: `template-${err.code}`,
+          detail: `${action.key}:${err.role ?? ''}`,
+        });
       }
     }
   }
@@ -115,7 +167,11 @@ function validateBands(spec: NumericTrackSpec): SpecError[] {
   return errors;
 }
 
-/** Validates a `TrackSpec` in isolation. Never throws. */
+/**
+ * The structural checks a spec must pass to compile (keys, bands, bounds, rungs, templates).
+ * This is the compile gate, so it stays lenient about anything a hand-edited track may
+ * already contain; `validateTrackForSave` adds the editor's stricter checks. Never throws.
+ */
 export function validateTrackSpec(spec: TrackSpec): SpecValidationResult {
   const errors: SpecError[] = [];
 
@@ -140,6 +196,36 @@ export function validateTrackSpec(spec: TrackSpec): SpecValidationResult {
     errors.push(...uniqueKeyErrors(options, 'option'));
   }
 
+  return errors.length > 0 ? { ok: false, errors } : { ok: true };
+}
+
+/** The checks only a save enforces: names, labels, actions, the initial value and the step. */
+function editorErrors(spec: TrackSpec): SpecError[] {
+  const errors: SpecError[] = [];
+  if (spec.name.trim() === '') errors.push({ code: 'empty-name' });
+
+  const actions = Array.isArray(spec.actions) ? spec.actions : [];
+  if (actions.length === 0) errors.push({ code: 'no-actions' });
+  errors.push(...labelErrors(actions, 'action'));
+
+  if (spec.kind === 'numeric') {
+    if (spec.initial < (spec.min ?? -Infinity) || spec.initial > (spec.max ?? Infinity)) {
+      errors.push({ code: 'initial-out-of-range' });
+    }
+    if (!(spec.step > 0)) errors.push({ code: 'step-not-positive' });
+    errors.push(...labelErrors(spec.bands ?? [], 'band'));
+  } else if (spec.kind === 'ordinal') {
+    errors.push(...labelErrors(Array.isArray(spec.rungs) ? spec.rungs : [], 'rung'));
+  } else {
+    errors.push(...labelErrors(Array.isArray(spec.options) ? spec.options : [], 'option'));
+  }
+  return errors;
+}
+
+/** Everything a track must satisfy to be saved: the compile checks plus the editor's. */
+export function validateTrackForSave(spec: TrackSpec): SpecValidationResult {
+  const structural = validateTrackSpec(spec);
+  const errors = [...(structural.ok ? [] : structural.errors), ...editorErrors(spec)];
   return errors.length > 0 ? { ok: false, errors } : { ok: true };
 }
 

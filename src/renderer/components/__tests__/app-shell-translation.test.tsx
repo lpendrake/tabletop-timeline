@@ -77,8 +77,8 @@ describe('App shell translation', () => {
         />,
       ),
     );
-    fireEvent.click(container.querySelector('div[style*="cursor: pointer"]')!);
-    expect(container.querySelectorAll('button')).toHaveLength(5);
+    fireEvent.click(container.querySelector('button[aria-expanded]')!);
+    expect(container.querySelectorAll('button')).toHaveLength(6);
     expect(untranslatedText(document.body)).toEqual([]);
 
     // Search overlay with an empty-result query, then with results.

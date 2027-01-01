@@ -200,11 +200,14 @@ export function applyRowMove(visible: readonly string[], id: string, to: RowMove
   return moveAfter(visible, id, to.after);
 }
 
+/** Which side of a row a drop lands on. */
+export type DropPosition = 'before' | 'after';
+
 /** Splits a row's rect at its vertical middle: above -> 'before', at/below -> 'after'. */
 export function dropPosition(
   pointerY: number,
   rect: { top: number; height: number },
-): 'before' | 'after' {
+): DropPosition {
   const middle = rect.top + rect.height / 2;
   return pointerY < middle ? 'before' : 'after';
 }

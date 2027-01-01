@@ -31,6 +31,11 @@ export interface UseSaveSyncResult {
   saveNow: (key: string) => Promise<void>;
 }
 
+/** The note file as it is written to disk. */
+function fileText(file: FileState): string {
+  return joinFrontmatter(file.frontmatter ?? '', file.content ?? '');
+}
+
 /**
  * Owns the savingState/savedAt slots and the 2 s debounced auto-save
  * effect. Marks files dirty by calling `setSavingState(prev => ({ ...prev, [key]: 'dirty' }))`.
@@ -49,7 +54,12 @@ export function useSaveSync(deps: UseSaveSyncDeps): UseSaveSyncResult {
   const persistFile = useCallback(
     async (key: string) => {
       const file = openFilesRef.current[key];
-      if (!file || file.content === null || !file.dirty) return;
+      if (!file || file.content === null) return;
+      if (!file.dirty) {
+        // Nothing to write (e.g. an edit undone back to what was saved).
+        setSavingState((prev) => (prev[key] === 'dirty' ? { ...prev, [key]: 'clean' } : prev));
+        return;
+      }
 
       const slashIdx = key.indexOf('/');
       const folder = key.slice(0, slashIdx);
@@ -59,13 +69,22 @@ export function useSaveSync(deps: UseSaveSyncDeps): UseSaveSyncResult {
 
       try {
         const fullPath = `${campaignPath}/notes/${folder}/${path}`;
-        const raw = joinFrontmatter(file.frontmatter ?? '', file.content);
+        const raw = fileText(file);
         const success = await notesData.saveNote(fullPath, raw);
 
         if (!success) throw new Error('Write returned false');
 
-        setOpenFiles((prev) => ({ ...prev, [key]: { ...prev[key], dirty: false } }));
-        setSavingState((prev) => ({ ...prev, [key]: 'saved' }));
+        // An edit made while this was writing is not on disk yet: it set the
+        // status back to 'dirty' and stays dirty, so it is autosaved too.
+        setOpenFiles((prev) =>
+          prev[key] && fileText(prev[key]) === raw
+            ? { ...prev, [key]: { ...prev[key], dirty: false } }
+            : prev,
+        );
+        setSavingState((prev) => ({
+          ...prev,
+          [key]: prev[key] === 'saving' ? 'saved' : prev[key],
+        }));
         setSavedAt((prev) => ({ ...prev, [key]: formatSavedAt(new Date()) }));
         setTimeout(() => {
           setSavingState((prev) => (prev[key] === 'saved' ? { ...prev, [key]: 'clean' } : prev));

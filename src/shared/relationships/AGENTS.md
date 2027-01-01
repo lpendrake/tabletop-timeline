@@ -38,6 +38,7 @@ time. Directives are parsed elsewhere; this module never reads a note or event b
 - **Tags are always multi-valued and user-definable.** A categorical option is an arbitrary
   user-typed string; there is no single-select or "locked" track.
 - Categorical `format()` on an empty selection returns `''`.
+- **Deleted tracks leave a tombstone** (`TrackLibrary.deleted`) so their directives read "was deleted" (`deleted-track`), not "not found". Tombstoned ids are never reused (`takenTrackIds`).
 - `interpretDirective` checks every filled blank even when others are still empty: an `'unfinished'`
   result carries `problems` for the filled ones, so an editor can flag a typo straight away. Only
   `'ok'` directives produce deltas; unfinished ones are still skipped by `deltasForFile`.
@@ -56,5 +57,4 @@ time. Directives are parsed elsewhere; this module never reads a note or event b
 - Don't store computed values — only deltas are ever persisted; everything else is derived.
 - Don't add a `default` branch to the `DeltaOp`/op `switch` in `current-value.ts` — the missing
   default is what makes TypeScript catch an unhandled op kind at compile time.
-- Consumers use `ResolvedTrack` (via `resolveTrack`/`listTracks`), never a raw `TrackSpec`,
-  outside `resolve.ts` and `registry.ts`.
+- Consumers use `ResolvedTrack` (via `resolveTrack`/`listTracks`), never a raw `TrackSpec`, outside `resolve.ts`, `registry.ts` and the settings editor, which saves and deletes tracks through `library-edit.ts`.

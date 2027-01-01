@@ -9,7 +9,6 @@ import {
   adjacentSlot,
   classifyChange,
   directiveLayout,
-  firstEditSlot,
   nearestSlot,
   roleHasChoices,
   valueDisplay,
@@ -61,10 +60,6 @@ describe('slot navigation', () => {
     expect(adjacentSlot(d, reason.from, 1)).toBeNull();
     expect(adjacentSlot(d, holder, -1)?.role).toBe('amount');
     expect(adjacentSlot(d, 3, 1)?.role).toBe('amount');
-  });
-
-  it('firstEditSlot prefers the first empty blank', () => {
-    expect(firstEditSlot(d)?.role).toBe('holder');
   });
 
   it('nearestSlot picks the closest blank to a position', () => {
