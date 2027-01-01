@@ -3,6 +3,7 @@ import type { Session } from '../data/types';
 import { sessionBoundarySeconds } from '../render/session-bands';
 import { ThemeProvider } from '../../theme';
 import { t } from '../../../shared/i18n';
+import { generateShortId } from '../../../shared/ids';
 
 export const COLOR_STORAGE_KEY = 'tabletop-timeline:session-color-idx';
 
@@ -31,13 +32,6 @@ export function recordColorUsed(color: string): void {
   const colors = ThemeProvider.get().timeline.sessions;
   const idx = colors.indexOf(color);
   if (idx >= 0) localStorage.setItem(COLOR_STORAGE_KEY, String(idx));
-}
-
-export function randomSessionId(): string {
-  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-  let id = '';
-  for (let i = 0; i < 4; i++) id += chars[Math.floor(Math.random() * chars.length)];
-  return id;
 }
 
 export function toDatetimeLocal(isoRealWorld: string): string {
@@ -124,12 +118,7 @@ export function buildSavedSession(
   isNew: boolean,
 ): Session {
   const cal = CalendarProvider.get();
-  let id = buf.id;
-  if (isNew) {
-    do {
-      id = randomSessionId();
-    } while (existingSessions.some((s) => s.id === id));
-  }
+  const id = isNew ? generateShortId(new Set(existingSessions.map((s) => s.id))) : buf.id;
   const session: Session = {
     id,
     realStart: buf.realStart,
