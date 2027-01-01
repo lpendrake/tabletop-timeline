@@ -600,118 +600,42 @@ describe('validateBuffer', () => {
 });
 
 // ---- deriveFilename ----
+// The name format itself is covered in src/shared/__tests__/event-filename.test.ts.
 
 describe('deriveFilename', () => {
-  // Golarion 4726-05-04:
-  //   months before May: Jan(31) + Feb(28) + Mar(31) + Apr(30) = 120
-  //   + day 4 = day-of-year 124
-  // Expected prefix: 4726-124
-  it('uses YYYY-DDD scheme: 4726-05-04 → day-of-year 124 → prefix 4726-124', () => {
-    expect(deriveFilename(buf({ title: 'The Big Heist', body: '', date: '4726-05-04' }))).toBe(
-      '4726-124-the-big-heist.md',
-    );
+  // Golarion 4726-05-04 is day-of-year 124.
+  it('puts the id between the date and the title slug', () => {
+    expect(
+      deriveFilename(buf({ id: 'ev01', title: 'The Big Heist', body: '', date: '4726-05-04' })),
+    ).toBe('4726-124-ev01-the-big-heist.md');
   });
 
-  it('uses H1 from body as slug when present', () => {
+  it('includes the time when it is not midnight', () => {
+    expect(
+      deriveFilename(buf({ id: 'ev02', title: 'Battle', body: '', date: '4726-05-04T09:30:00' })),
+    ).toBe('4726-124T093000-ev02-battle.md');
+  });
+
+  it('slugs the body H1 in preference to the title field', () => {
     expect(
       deriveFilename(
-        buf({ title: 'Old Title', body: '# The Big Heist\nSome text', date: '4726-05-04' }),
+        buf({ id: 'ev01', title: 'Old Title', body: '# The Big Heist\nText', date: '4726-05-04' }),
       ),
-    ).toBe('4726-124-the-big-heist.md');
+    ).toBe('4726-124-ev01-the-big-heist.md');
   });
 
-  it('falls back to title when body has no H1', () => {
-    expect(
-      deriveFilename(buf({ title: 'The Big Heist', body: 'Just prose', date: '4726-05-04' })),
-    ).toBe('4726-124-the-big-heist.md');
+  it('gives two events with the same title and moment different names', () => {
+    const a = deriveFilename(buf({ id: 'aaaa', title: 'Same', date: '4726-05-04T09:30:00' }));
+    const b = deriveFilename(buf({ id: 'bbbb', title: 'Same', date: '4726-05-04T09:30:00' }));
+    expect(a).not.toBe(b);
   });
 
-  it('uses "event" fallback when body has no H1 and title is blank', () => {
-    expect(deriveFilename(buf({ title: '', body: '', date: '4726-05-04' }))).toBe(
-      '4726-124-event.md',
-    );
+  it('is undefined without an id, so the event keeps its file name', () => {
+    expect(deriveFilename(buf({ title: 'Battle', date: '4726-05-04' }))).toBeUndefined();
   });
 
-  it('includes Thhmmss (no colons) when date has non-zero time component', () => {
-    expect(deriveFilename(buf({ title: 'Battle', body: '', date: '4726-05-04T09:30:00' }))).toBe(
-      '4726-124T093000-battle.md',
-    );
-  });
-
-  it('uses date-only prefix (no T suffix) when time is midnight', () => {
-    expect(deriveFilename(buf({ title: 'Battle', body: '', date: '4726-05-04T00:00:00' }))).toBe(
-      '4726-124-battle.md',
-    );
-  });
-
-  it('uses date-only prefix when date has no time component', () => {
-    expect(deriveFilename(buf({ title: 'Battle', body: '', date: '4726-05-04' }))).toBe(
-      '4726-124-battle.md',
-    );
-  });
-
-  it('produces correct day-of-year for month 1 day 1', () => {
-    // 4726-01-01 → day-of-year 1
-    expect(deriveFilename(buf({ title: 'Start', body: '', date: '4726-01-01' }))).toBe(
-      '4726-001-start.md',
-    );
-  });
-
-  it('produces correct day-of-year for last day of year (non-leap)', () => {
-    // Golarion 4726 is not a leap year: 365 days → 4726-12-31 = day 365
-    expect(deriveFilename(buf({ title: 'End', body: '', date: '4726-12-31' }))).toBe(
-      '4726-365-end.md',
-    );
-  });
-
-  it('strips apostrophes from H1', () => {
-    expect(deriveFilename(buf({ title: '', body: "# It's Time\n", date: '4726-05-04' }))).toBe(
-      '4726-124-its-time.md',
-    );
-  });
-
-  it('truncates slug at 60 characters', () => {
-    const longH1 = '# ' + 'a'.repeat(80);
-    const filename = deriveFilename(buf({ title: '', body: longH1, date: '4726-05-04' }));
-    const slug = filename.replace('4726-124-', '').replace('.md', '');
-    expect(slug.length).toBeLessThanOrEqual(60);
-  });
-
-  it('replaces non-alphanumeric runs with single dash', () => {
-    expect(
-      deriveFilename(buf({ title: '', body: '# Battle!!! At Dawn', date: '4726-01-01' })),
-    ).toBe('4726-001-battle-at-dawn.md');
-  });
-
-  it('strips leading/trailing dashes from slug', () => {
-    expect(deriveFilename(buf({ title: '', body: '# ---Test---', date: '4726-01-01' }))).toBe(
-      '4726-001-test.md',
-    );
-  });
-
-  it('produces no "." or "Z" in filename when date is a legacy ISO timestamp with milliseconds', () => {
-    const filename = deriveFilename(
-      buf({ title: '', body: '# The Big Battle\n', date: '4726-05-08T00:00:00.000Z' }),
-    );
-    // Only allowed "." is the .md extension
-    expect(filename.slice(0, -3)).not.toContain('.');
-    expect(filename).not.toContain('Z');
-    expect(filename.endsWith('.md')).toBe(true);
-    // midnight collapses to date-only prefix (YYYY-DDD scheme)
-    // 4726-05-08: Jan(31)+Feb(28)+Mar(31)+Apr(30)+May days 1-8 = 120+8 = 128
-    expect(filename).toBe('4726-128-the-big-battle.md');
-  });
-
-  it('includes Thhmmss with colons stripped for a timed date', () => {
-    // 4726-05-08: day 128
-    expect(deriveFilename(buf({ title: 'Battle', body: '', date: '4726-05-08T09:30:00' }))).toBe(
-      '4726-128T093000-battle.md',
-    );
-  });
-
-  it('produces a filename matching /^[A-Za-z0-9._-]+\\.md$/', () => {
-    const filename = deriveFilename(buf({ title: 'Test Event', body: '', date: '4726-05-04' }));
-    expect(filename).toMatch(/^[A-Za-z0-9._-]+\.md$/);
+  it('is undefined when the id cannot go in a file name', () => {
+    expect(deriveFilename(buf({ id: '../x', title: 'Battle' }))).toBeUndefined();
   });
 });
 
@@ -816,7 +740,7 @@ describe('Event validation and duplicate-event messages are translated', () => {
       '⟦Date is not valid for this calendar: "nope"⟧',
     );
     expect(duplicateEventMessage('Ambush')).toBe(
-      '⟦An event titled "Ambush" already exists at that time — pick a different title.⟧',
+      '⟦Couldn\'t create "Ambush": a file with its name already exists. Try again.⟧',
     );
   });
 });

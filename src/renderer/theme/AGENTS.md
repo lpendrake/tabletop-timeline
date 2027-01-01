@@ -4,22 +4,22 @@ Single source of truth for every color in the app.
 
 ## Key files
 
-| File | Role |
-|------|------|
-| `dark-pathfinder.ts` | Default (dark) theme. Every dark-mode color value lives here. |
-| `lightfinder.ts` | Light counterpart theme. Cream-parchment aesthetic, all values rebalanced for a light background. |
-| `types.ts` | `Theme` interface plus helpers (`DeepPartial`, `WeekdayColors`, `KindColors`, `ColorPreset`). |
-| `provider.ts` | `ThemeProvider` singleton — registry, active theme, CSS vars, subscriptions. |
-| `index.ts` | Barrel — import everything from here, not from individual files. |
+| File                 | Role                                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------------------- |
+| `dark-pathfinder.ts` | Default (dark) theme. Every dark-mode color value lives here.                                     |
+| `lightfinder.ts`     | Light counterpart theme. Cream-parchment aesthetic, all values rebalanced for a light background. |
+| `types.ts`           | `Theme` interface plus helpers (`DeepPartial`, `WeekdayColors`, `KindColors`, `ColorPreset`).     |
+| `provider.ts`        | `ThemeProvider` singleton — registry, active theme, CSS vars, subscriptions.                      |
+| `index.ts`           | Barrel — import everything from here, not from individual files.                                  |
 
 ## Core themes
 
 There are two built-in ("core") themes in the registry:
 
-| id | Display name | File |
-|----|--------------|------|
-| `dark-pathfinder` | Darkfinder | `dark-pathfinder.ts` |
-| `lightfinder` | Lightfinder | `lightfinder.ts` |
+| id                | Display name | File                 |
+| ----------------- | ------------ | -------------------- |
+| `dark-pathfinder` | Darkfinder   | `dark-pathfinder.ts` |
+| `lightfinder`     | Lightfinder  | `lightfinder.ts`     |
 
 ## ThemeProvider API
 
@@ -72,14 +72,14 @@ unsubscribe(); // call the returned function to remove the listener
 
 ## Theme sections (`Theme` interface)
 
-| Section | What it covers |
-|---------|---------------|
-| `chrome` | App-wide shell: backgrounds, surfaces, panels, text, accents, links, borders, danger. These are the tokens exposed as `--theme-*` CSS variables. |
-| `timeline` | Day-of-week colors (`days`), session band palette (`sessions[]`), event color presets (`eventColorPresets[]`). Used by timeline render and editor code, not in CSS variables. A preset is `{ id, value }`: `id` is a stable `ColorPresetId` and its label is the message `events:colours.<id>` (shown with `t()` by the event editor), so themes carry no display text. Every core theme defines every preset id; add a new preset id to `ColorPresetId`, to both core themes and to `events.json`. |
-| `notes` | Note-kind accent colors (`kinds.*`) exposed as `--kind-*` CSS variables; `savedIndicator` and `errorToast` exposed as `--notes-saved` / `--notes-error`. |
-| `editor` | CodeMirror-specific tokens. `foldPlaceholder`, `invalid` and `selection` are read via `ThemeProvider.get()` (`selection` is also emitted as `--editor-selection-rgb`, driving the CodeMirror selection highlight color). The `directive*` tokens (`directiveBackground`, `directiveBorder`, `directiveHover`, `directiveValueHighlight`) style relationship-directive blocks and ARE exposed as `--theme-directive-*` CSS vars — see "CSS variable mapping" below. Directive error/attention/delete states reuse `chrome.danger`/`chrome.warning` (`--theme-danger`/`--theme-warning`) rather than their own tokens. |
-| `bootstrap` | Campaign-selector / pre-campaign screens only. A darker, higher-contrast palette for the app before a campaign is loaded. **Do not use `bootstrap` tokens inside campaign views.** |
-| `relationships` | Relationships-view specific tokens (progress bars, ladder rungs, chips, drag/drop, row hover, step-set dividers, and the `scaleNegative`/`scaleNeutral`/`scalePositive` ramp that colours bands and rungs by position relative to a track's initial value; the spec itself carries no colours). Exposed as `--theme-relationships-*` CSS vars — see "CSS variable mapping" below. Relationship error text reuses `chrome.danger` (`--theme-danger`), not its own token. |
+| Section         | What it covers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `chrome`        | App-wide shell: backgrounds, surfaces, panels, text, accents, links, borders, danger. These are the tokens exposed as `--theme-*` CSS variables.                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `timeline`      | Day-of-week colors (`days`), session band palette (`sessions[]`), event color presets (`eventColorPresets[]`). Used by timeline render and editor code, not in CSS variables. A preset is `{ id, value }`: `id` is a stable `ColorPresetId` and its label is the message `events:colours.<id>` (shown with `t()` by the event editor), so themes carry no display text. Every core theme defines every preset id; add a new preset id to `ColorPresetId`, to both core themes and to `events.json`.                                                                                                                  |
+| `notes`         | Note-kind accent colors (`kinds.*`) exposed as `--kind-*` CSS variables; `savedIndicator` and `errorToast` exposed as `--notes-saved` / `--notes-error`.                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `editor`        | CodeMirror-specific tokens. `foldPlaceholder`, `invalid` and `selection` are read via `ThemeProvider.get()` (`selection` is also emitted as `--editor-selection-rgb`, driving the CodeMirror selection highlight color). The `directive*` tokens (`directiveBackground`, `directiveBorder`, `directiveHover`, `directiveValueHighlight`) style relationship-directive blocks and ARE exposed as `--theme-directive-*` CSS vars — see "CSS variable mapping" below. Directive error/attention/delete states reuse `chrome.danger`/`chrome.warning` (`--theme-danger`/`--theme-warning`) rather than their own tokens. |
+| `bootstrap`     | Campaign-selector / pre-campaign screens only. A darker, higher-contrast palette for the app before a campaign is loaded. **Do not use `bootstrap` tokens inside campaign views.**                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `relationships` | Relationships-view specific tokens (progress bars, ladder rungs, chips, drag/drop, row hover, step-set dividers, and the `scaleNegative`/`scaleNeutral`/`scalePositive` ramp that colours bands and rungs by position relative to a track's initial value; the spec itself carries no colours). Exposed as `--theme-relationships-*` CSS vars — see "CSS variable mapping" below. Relationship error text reuses `chrome.danger` (`--theme-danger`), not its own token.                                                                                                                                              |
 
 ## Consuming colors
 
@@ -138,6 +138,7 @@ const sessionColor = ThemeProvider.get().timeline.sessions[0];
 ```
 
 RGB triplet variants (space-separated, suitable for `rgb(var(--theme-x-rgb) / <alpha>)`):
+
 ```
 --theme-accent-gold-rgb    chrome.accentGold
 --theme-accent-warm-rgb    chrome.accentWarm
@@ -147,6 +148,7 @@ RGB triplet variants (space-separated, suitable for `rgb(var(--theme-x-rgb) / <a
 ```
 
 `applyCssVars` also maps the `editor.directive*` and `relationships.*` tokens straight through to CSS vars (camelCase → kebab-case, same as `chrome`):
+
 ```
 --theme-directive-background          editor.directiveBackground
 --theme-directive-border              editor.directiveBorder
@@ -163,6 +165,7 @@ RGB triplet variants (space-separated, suitable for `rgb(var(--theme-x-rgb) / <a
 There are deliberately no `directive-error`/`directive-delete`/`directive-attention`/`relationships-error-text` tokens — error, delete and attention states in directive blocks and the Relationships view reuse the existing `--theme-danger` (errors, the delete cross) and `--theme-warning` (attention/unfinished prompts) chrome tokens instead of duplicating them.
 
 Note-kind and indicator variables:
+
 ```
 --kind-pc  --kind-npc  --kind-location  --kind-faction
 --kind-plot  --kind-rule  --kind-session  --kind-misc

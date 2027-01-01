@@ -212,21 +212,77 @@
   border-radius: 1px;
 }
 
-.resize-handle-nw { top: 3px; left: 3px; cursor: nw-resize; }
-.resize-handle-nw::before { top: 0; left: 0; width: 8px; height: 2px; }
-.resize-handle-nw::after  { top: 0; left: 0; width: 2px; height: 8px; }
+.resize-handle-nw {
+  top: 3px;
+  left: 3px;
+  cursor: nw-resize;
+}
+.resize-handle-nw::before {
+  top: 0;
+  left: 0;
+  width: 8px;
+  height: 2px;
+}
+.resize-handle-nw::after {
+  top: 0;
+  left: 0;
+  width: 2px;
+  height: 8px;
+}
 
-.resize-handle-ne { top: 3px; right: 3px; cursor: ne-resize; }
-.resize-handle-ne::before { top: 0; right: 0; width: 8px; height: 2px; }
-.resize-handle-ne::after  { top: 0; right: 0; width: 2px; height: 8px; }
+.resize-handle-ne {
+  top: 3px;
+  right: 3px;
+  cursor: ne-resize;
+}
+.resize-handle-ne::before {
+  top: 0;
+  right: 0;
+  width: 8px;
+  height: 2px;
+}
+.resize-handle-ne::after {
+  top: 0;
+  right: 0;
+  width: 2px;
+  height: 8px;
+}
 
-.resize-handle-sw { bottom: 3px; left: 3px; cursor: sw-resize; }
-.resize-handle-sw::before { bottom: 0; left: 0; width: 8px; height: 2px; }
-.resize-handle-sw::after  { bottom: 0; left: 0; width: 2px; height: 8px; }
+.resize-handle-sw {
+  bottom: 3px;
+  left: 3px;
+  cursor: sw-resize;
+}
+.resize-handle-sw::before {
+  bottom: 0;
+  left: 0;
+  width: 8px;
+  height: 2px;
+}
+.resize-handle-sw::after {
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  height: 8px;
+}
 
-.resize-handle-se { bottom: 3px; right: 3px; cursor: se-resize; }
-.resize-handle-se::before { bottom: 0; right: 0; width: 8px; height: 2px; }
-.resize-handle-se::after  { bottom: 0; right: 0; width: 2px; height: 8px; }
+.resize-handle-se {
+  bottom: 3px;
+  right: 3px;
+  cursor: se-resize;
+}
+.resize-handle-se::before {
+  bottom: 0;
+  right: 0;
+  width: 8px;
+  height: 2px;
+}
+.resize-handle-se::after {
+  bottom: 0;
+  right: 0;
+  width: 2px;
+  height: 8px;
+}
 
 /* ===== Drag-to-reschedule ===== */
 

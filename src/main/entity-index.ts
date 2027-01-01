@@ -10,7 +10,7 @@ import {
   relationshipInputFromParsedNote,
   relationshipInputFromEventContent,
 } from './relationships-index.js';
-import { SAFE_FILENAME_RE } from './timelineIpcHandlers.js';
+import { SAFE_EVENT_FILENAME_RE } from '../shared/event-filename.js';
 import type { RelationshipFileInput } from './relationships-store.js';
 
 export { ASSET_EXTENSIONS };
@@ -157,9 +157,12 @@ export function indexSingleEntity(
         try {
           if (isNote) {
             relationshipInputs.push(relationshipInputFromParsedNote(rel, frontmatter, body));
-          } else if (rel.split('/').length === 2 && SAFE_FILENAME_RE.test(path.basename(rel))) {
+          } else if (
+            rel.split('/').length === 2 &&
+            SAFE_EVENT_FILENAME_RE.test(path.basename(rel))
+          ) {
             // Matches buildRelationshipIndex's own scan: timeline is flat and
-            // only ever contains files matching SAFE_FILENAME_RE.
+            // only ever contains files matching SAFE_EVENT_FILENAME_RE.
             relationshipInputs.push(relationshipInputFromEventContent(rel, content));
           }
         } catch {
@@ -281,9 +284,9 @@ function scanDir(
               relationshipInputs.push(
                 relationshipInputFromParsedNote(campaignRelPath, frontmatter, body),
               );
-            } else if (currentDir === baseDir && SAFE_FILENAME_RE.test(entry.name)) {
+            } else if (currentDir === baseDir && SAFE_EVENT_FILENAME_RE.test(entry.name)) {
               // Matches buildRelationshipIndex's own scan: timeline is flat and
-              // only ever contains files matching SAFE_FILENAME_RE.
+              // only ever contains files matching SAFE_EVENT_FILENAME_RE.
               relationshipInputs.push(relationshipInputFromEventContent(campaignRelPath, raw));
             }
           } catch (error) {

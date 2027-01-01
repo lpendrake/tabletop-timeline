@@ -2,7 +2,7 @@ import { useState, useCallback, useRef } from 'react';
 import { timelinePort, ConflictError } from '../data/ports';
 import type { EventListItem } from '../data/types';
 import type { EditorMode } from './domain';
-import { emptyBuffer, bufferToFrontmatter, deriveFilename } from './domain';
+import { newEventDraft } from './domain';
 import { buildNewEventContent, duplicateEventMessage } from './domain/new-event-content';
 import { createEventChecked } from './create-event-checked';
 import { t } from '../../../shared/i18n';
@@ -37,9 +37,11 @@ export interface UseEventEditorResult {
   createOnly: (title: string) => Promise<void>;
 }
 
+/** `knownIds` holds every entity id in the campaign, so a new event's id is unique. */
 export function useEventEditor(
   campaignPath: string,
   onEventsChanged: () => void,
+  knownIds: ReadonlySet<string>,
 ): UseEventEditorResult {
   const { confirm } = useConfirm();
   const [editorMode, setEditorMode] = useState<EditorMode | null>(null);
@@ -134,11 +136,9 @@ export function useEventEditor(
 
   const createEvent = useCallback(
     async (title: string) => {
-      const buf = { ...emptyBuffer(newEventPrompt?.initialDate), title };
+      const { frontmatter, filename } = newEventDraft(title, knownIds, newEventPrompt?.initialDate);
       const template = await timelinePort.readTemplate(campaignPath, 'event');
       const { body, cursorOffset } = buildNewEventContent(title, template);
-      const frontmatter = bufferToFrontmatter(buf);
-      const filename = deriveFilename(buf);
       const result = await createEventChecked(campaignPath, filename, frontmatter, body);
       if (!result.ok) {
         setNewEventPrompt((p) => (p ? { ...p, error: duplicateEventMessage(title) } : p));
@@ -148,7 +148,7 @@ export function useEventEditor(
       onEventsChanged();
       return { result, cursorOffset };
     },
-    [campaignPath, newEventPrompt, onEventsChanged],
+    [campaignPath, knownIds, newEventPrompt, onEventsChanged],
   );
 
   const createAndOpen = useCallback(

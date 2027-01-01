@@ -5,7 +5,7 @@
   background: var(--theme-surface);
   border: 1px solid var(--theme-border-strong);
   border-radius: 3px;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.75);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75);
   width: 320px;
   max-height: 240px;
   overflow-y: auto;
@@ -20,7 +20,28 @@
   font-size: 13px;
 }
 .link-picker-row:hover,
-.link-picker-row.is-selected { background: var(--theme-panel); }
-.link-picker-row .pip { width: 6px; height: 6px; border-radius: 50%; background: var(--kind-color, var(--theme-text-muted)); flex: 0 0 6px; }
-.link-picker-row .ttl { flex: 1 1 auto; color: var(--theme-text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.link-picker-row .pth { color: var(--theme-text-muted); font-size: 12px; flex: 0 0 auto; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+.link-picker-row.is-selected {
+  background: var(--theme-panel);
+}
+.link-picker-row .pip {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--kind-color, var(--theme-text-muted));
+  flex: 0 0 6px;
+}
+.link-picker-row .ttl {
+  flex: 1 1 auto;
+  color: var(--theme-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.link-picker-row .pth {
+  color: var(--theme-text-muted);
+  font-size: 12px;
+  flex: 0 0 auto;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

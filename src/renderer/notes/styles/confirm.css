@@ -1,8 +1,11 @@
 /* ---- Confirm dialog ---- */
 .confirm-overlay {
-  position: fixed; inset: 0;
-  background: rgba(0,0,0,0.55);
-  display: flex; align-items: center; justify-content: center;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   z-index: 250;
 }
 .confirm-panel {
@@ -11,17 +14,46 @@
   border-radius: 4px;
   width: min(420px, 92vw);
   padding: 18px 22px;
-  display: flex; flex-direction: column; gap: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
-.confirm-title { font-size: 16px; color: var(--theme-accent-gold); font-weight: 600; }
-.confirm-msg { font-size: 14px; color: var(--theme-text-secondary); line-height: 1.5; }
-.confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.confirm-title {
+  font-size: 16px;
+  color: var(--theme-accent-gold);
+  font-weight: 600;
+}
+.confirm-msg {
+  font-size: 14px;
+  color: var(--theme-text-secondary);
+  line-height: 1.5;
+}
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
 .confirm-actions button {
   background: var(--theme-panel-accent);
   color: var(--theme-text-primary);
   border: 1px solid var(--theme-border);
-  padding: 6px 14px; font-size: 13px; font-family: inherit; cursor: pointer; border-radius: 2px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+  border-radius: 2px;
 }
-.confirm-actions button.is-danger { color: var(--theme-danger); border-color: var(--theme-danger-hover); }
-.confirm-actions button.is-danger:hover { background: var(--theme-danger-hover); color: var(--theme-text-primary); }
-.confirm-actions button.is-primary { background: var(--theme-accent-gold); color: var(--theme-background); border-color: var(--theme-accent-gold); font-weight: 600; }
+.confirm-actions button.is-danger {
+  color: var(--theme-danger);
+  border-color: var(--theme-danger-hover);
+}
+.confirm-actions button.is-danger:hover {
+  background: var(--theme-danger-hover);
+  color: var(--theme-text-primary);
+}
+.confirm-actions button.is-primary {
+  background: var(--theme-accent-gold);
+  color: var(--theme-background);
+  border-color: var(--theme-accent-gold);
+  font-weight: 600;
+}

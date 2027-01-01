@@ -5,7 +5,7 @@ import { suggestLinks } from '../../shared/suggest-links';
 import { FooterPortal } from '../../components/footer-portal';
 import { useConfirm } from '../../shared/confirm-dialog/confirm-provider';
 import { openFromWikiLink, closeFromWikiLink } from '../../peek/stack';
-import { timelinePort, ConflictError, FilenameConflictError } from '../data/ports';
+import { timelinePort, ConflictError } from '../data/ports';
 import { notesData } from '../../notes/data';
 import {
   emptyBuffer,
@@ -281,11 +281,6 @@ export function EventEditorModal({
           savedTimerRef.current = window.setTimeout(() => onSaved(), SAVED_BANNER_MS);
         }
       } catch (err) {
-        if (err instanceof FilenameConflictError) {
-          setSaveState('error');
-          setErrorMessage(err.message);
-          return;
-        }
         if (err instanceof ConflictError) {
           setSaveState('dirty');
           // Auto-save conflict: silently revert so user can resolve manually.

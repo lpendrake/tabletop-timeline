@@ -156,16 +156,90 @@ describe('updateEventHandler', () => {
     expect(fs.existsSync(path.join(timelineDir, newFilename))).toBe(true);
   });
 
-  it('with taken desiredFilename returns conflict filename-taken', () => {
+  it('with a taken desiredFilename saves under the current name and returns its fresh mtime', () => {
     const dir = campaign();
     const firstFilename = '4707-10-01-first.md';
     const secondFilename = '4707-10-02-second.md';
     const mtime = seedEvent(dir, firstFilename, BASE_FM, 'First.');
     seedEvent(dir, secondFilename, { ...BASE_FM, date: '4707-10-02' }, 'Second.');
 
-    const result = updateEventHandler(dir, firstFilename, BASE_FM, 'First.', mtime, secondFilename);
+    const result = updateEventHandler(
+      dir,
+      firstFilename,
+      BASE_FM,
+      'Edited.',
+      mtime,
+      secondFilename,
+    );
 
-    expect(result).toEqual({ conflict: true, reason: 'filename-taken', filename: secondFilename });
+    if (!('event' in result))
+      throw new Error(`expected a saved event, got ${JSON.stringify(result)}`);
+    expect(result.event.filename).toBe(firstFilename);
+    expect(result.event.body.trim()).toBe('Edited.');
+    // The other file is untouched.
+    const timelineDir = path.join(dir, 'timeline');
+    expect(fs.readFileSync(path.join(timelineDir, secondFilename), 'utf-8')).toContain('Second.');
+    // The returned mtime is current, so the next save is not a false "changed on disk" conflict.
+    const next = updateEventHandler(
+      dir,
+      result.event.filename,
+      BASE_FM,
+      'Edited again.',
+      result.lastModified,
+      secondFilename,
+    );
+    expect('event' in next).toBe(true);
+  });
+
+  it('keeps the id on disk when the saved frontmatter has none', () => {
+    const dir = campaign();
+    const filename = '4707-10-01-test.md';
+    const mtime = seedEvent(dir, filename, { ...BASE_FM, id: 'keep' }, 'Body.');
+
+    const result = updateEventHandler(dir, filename, BASE_FM, 'Body.', mtime);
+
+    if (!('event' in result)) throw new Error('unreachable');
+    expect(result.event.id).toBe('keep');
+  });
+
+  it('does not rename to a name built for an id other than the one on disk', () => {
+    const dir = campaign();
+    const filename = '4707-10-01-ab12-x.md';
+    const mtime = seedEvent(dir, filename, { ...BASE_FM, id: 'ab12' }, 'Body.');
+
+    const result = updateEventHandler(
+      dir,
+      filename,
+      { ...BASE_FM, id: 'zz99' },
+      'Body.',
+      mtime,
+      '4707-10-01-zz99-x.md',
+    );
+
+    if (!('event' in result)) throw new Error('unreachable');
+    expect(result.event.filename).toBe(filename);
+    expect(result.event.id).toBe('ab12');
+  });
+
+  it('reports a missing event file in words, never saving into another file with its id', () => {
+    const dir = campaign();
+    seedEvent(dir, 'other.md', BASE_FM, 'Body.');
+    expect(() => updateEventHandler(dir, 'gone.md', { ...BASE_FM, id: 'ab12' }, 'B.', 'x')).toThrow(
+      /no longer exists/,
+    );
+  });
+
+  it('treats an empty id on disk as no id', () => {
+    const dir = campaign();
+    const filePath = path.join(dir, 'timeline', 'x.md');
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, '---\ntitle: X\nid: null\n---\nBody.\n');
+    const mtime = fs.statSync(filePath).mtime.toISOString();
+
+    const result = updateEventHandler(dir, 'x.md', { ...BASE_FM, id: 'ab12' }, 'Body.', mtime);
+
+    if (!('event' in result)) throw new Error('unreachable');
+    expect(result.event.id).toBe('ab12');
   });
 
   it('with stale mtime returns conflict without reason', () => {

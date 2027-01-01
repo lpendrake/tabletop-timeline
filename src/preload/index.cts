@@ -15,7 +15,7 @@ contextBridge.exposeInMainWorld('fsApi', {
     ipcRenderer.invoke('campaign:create', rootDir, name, description),
   openCampaign: (path: string) => ipcRenderer.invoke('campaign:open', path),
   closeCampaign: () => ipcRenderer.invoke('campaign:close'),
-  
+
   // File System
   mkdir: (dirPath: string) => ipcRenderer.invoke('fs:mkdir', dirPath),
   readDir: (dirPath: string) => ipcRenderer.invoke('fs:readDir', dirPath),
@@ -23,7 +23,8 @@ contextBridge.exposeInMainWorld('fsApi', {
   write: (filePath: string, content: string) => ipcRenderer.invoke('fs:write', filePath, content),
   writeNew: (filePath: string, content: string) =>
     ipcRenderer.invoke('fs:writeNew', filePath, content),
-  writeBuffer: (filePath: string, buffer: Uint8Array) => ipcRenderer.invoke('fs:writeBuffer', filePath, buffer),
+  writeBuffer: (filePath: string, buffer: Uint8Array) =>
+    ipcRenderer.invoke('fs:writeBuffer', filePath, buffer),
   delete: (filePath: string) => ipcRenderer.invoke('fs:delete', filePath),
   trash: (filePath: string) => ipcRenderer.invoke('fs:trash', filePath),
   rename: (oldPath: string, newPath: string) => ipcRenderer.invoke('fs:rename', oldPath, newPath),
@@ -82,12 +83,10 @@ contextBridge.exposeInMainWorld('fsApi', {
     ipcRenderer.invoke('timeline:getSessions', campaignPath),
   timelinePutSessions: (campaignPath: string, sessions: unknown) =>
     ipcRenderer.invoke('timeline:putSessions', campaignPath, sessions),
-  timelineGetState: (campaignPath: string) =>
-    ipcRenderer.invoke('timeline:getState', campaignPath),
+  timelineGetState: (campaignPath: string) => ipcRenderer.invoke('timeline:getState', campaignPath),
   timelinePutState: (campaignPath: string, state: unknown) =>
     ipcRenderer.invoke('timeline:putState', campaignPath, state),
-  timelineGetTags: (campaignPath: string) =>
-    ipcRenderer.invoke('timeline:getTags', campaignPath),
+  timelineGetTags: (campaignPath: string) => ipcRenderer.invoke('timeline:getTags', campaignPath),
 
   templateRead: (campaignPath: string, name: string) =>
     ipcRenderer.invoke('template:read', campaignPath, name),

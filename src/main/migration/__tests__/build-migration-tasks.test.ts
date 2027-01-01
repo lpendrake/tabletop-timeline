@@ -181,6 +181,7 @@ describe('migration text in the current language', () => {
       '⟦Sample migration⟧',
       '⟦Add epoch seconds to events and state⟧',
       '⟦Rename event files to day-of-year scheme⟧',
+      '⟦Put event ids in event file names⟧',
     ]);
     expect(results[0]).toBe('⟦Ran migration 1: ⟦Sample migration⟧\nresult: ⟦no changes⟧⟧');
 

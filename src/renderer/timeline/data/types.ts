@@ -49,9 +49,10 @@ export interface Session {
   notes?: string;
 }
 
-export type ConflictResult =
-  | { conflict: true; reason?: undefined } // mtime conflict (existing behaviour)
-  | { conflict: true; reason: 'filename-taken'; filename: string }; // desired filename already exists
+/** The file changed on disk since the caller read it. */
+export interface ConflictResult {
+  conflict: true;
+}
 
 export interface EventWithMtime {
   event: Event;

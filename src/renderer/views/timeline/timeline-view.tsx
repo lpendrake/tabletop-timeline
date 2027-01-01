@@ -1,10 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import {
-  timelinePort,
-  calendarPort,
-  ConflictError,
-  FilenameConflictError,
-} from '../../timeline/data/ports';
+import { timelinePort, calendarPort, ConflictError } from '../../timeline/data/ports';
 import type { EventListItem, Session, State } from '../../timeline/data/types';
 import {
   DEFAULT_SECONDS_PER_PIXEL,
@@ -316,6 +311,7 @@ export function TimelineView({
           tagLabelOverride: '',
           linkLabelOverride: '',
           systemTags: [],
+          ...(event.id ? { id: event.id } : {}),
         });
         await timelinePort.updateEvent(
           campaignPath,
@@ -329,11 +325,9 @@ export function TimelineView({
       } catch (err) {
         console.error('[saveReschedule] failed', err);
         const msg =
-          err instanceof FilenameConflictError
-            ? err.message
-            : err instanceof ConflictError
-              ? t('timeline:view.rescheduleConflict', { filename })
-              : t('timeline:view.rescheduleFailed');
+          err instanceof ConflictError
+            ? t('timeline:view.rescheduleConflict', { filename })
+            : t('timeline:view.rescheduleFailed');
         setTimelineError(msg);
         setTimeout(() => setTimelineError(null), 4000);
         // Rethrow so the reschedule module immediately reverts the card's DOM position.
@@ -399,7 +393,8 @@ export function TimelineView({
   // Keep the ref in sync so refreshEvents always calls the current collapse.
   collapseRef.current = collapse;
 
-  const editor = useEventEditor(campaignPath, refreshEvents);
+  const knownIds = useMemo(() => new Set(entityLabelMap.keys()), [entityLabelMap]);
+  const editor = useEventEditor(campaignPath, refreshEvents, knownIds);
 
   const setInGameNow = useCallback(
     async (seconds: number) => {

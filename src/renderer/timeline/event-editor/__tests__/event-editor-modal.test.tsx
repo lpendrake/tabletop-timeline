@@ -25,12 +25,6 @@ vi.mock('../../data/ports', () => ({
       this.name = 'ConflictError';
     }
   },
-  FilenameConflictError: class FilenameConflictError extends Error {
-    constructor(msg: string) {
-      super(msg);
-      this.name = 'FilenameConflictError';
-    }
-  },
 }));
 
 vi.mock('../../../notes/data', () => ({

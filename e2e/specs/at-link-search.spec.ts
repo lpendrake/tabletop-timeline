@@ -3,7 +3,7 @@ import { launchApp, type AppHandle } from '../launch.js';
 import { OLD_MARTA, noteEditor, openNote } from '../notes.js';
 
 const TOLERANCE = 1;
-// e2e/fixtures/reputation/timeline/4726-122-a-last-vigil.md: the event whose editor test 4 opens.
+// e2e/fixtures/reputation/timeline/4726-122-ev20-a-last-vigil.md: the event whose editor test 4 opens.
 const EVENT_TITLE = 'A Last Vigil';
 // e2e/fixtures/reputation/notes/npcs/quill-the-scribe.md: the only linkable item matching QUILL_QUERY.
 const QUILL_TITLE = 'Quill the Scribe';
