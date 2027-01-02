@@ -33,10 +33,6 @@ phase 5 is a hard gate; phase 6 is mechanical and must match what was approved.
   one before reading anything.
 - Fetch it through the GitHub MCP connector: title, body, labels, assignees,
   linked issues/PRs, and existing comments.
-- Confirm the `ai-review-requested` label is present. This label is required —
-  it is the signal that an issue is meant for this workflow. If it's missing,
-  stop and ask the user to add the label (or to explicitly confirm an override)
-  before continuing. Don't review an unlabeled issue by default.
 - Read the existing comments fully. Prior discussion often already contains
   half the answers to "what's missing"; don't make the user repeat themselves.
 
@@ -154,8 +150,7 @@ Do these via the GitHub MCP connector, in this order:
 2. **Post a comment** on the issue noting that the body was updated according to
    the approved changes, linking this session — e.g.:
    `The issue body was updated according to the approved changes in [this session](https://claude.ai/code/session_<current-session-id>).`
-3. **Remove the ai-review-requested label** from the ticket.
-4. **Re-fetch the body and confirm it isn't truncated.** GitHub silently cuts
+3. **Re-fetch the body and confirm it isn't truncated.** GitHub silently cuts
    the body at the first literal opening angle bracket (even inside code fences),
    so verify the last section you wrote is actually present. If it's cut, the
    draft still contains a raw angle bracket — fix it (see phase 4) and re-set.
@@ -178,5 +173,4 @@ Do these via the GitHub MCP connector, in this order:
   as assumptions.
 - **Respect the project's conventions.** An existing issue template or
   contribution guide outranks your preferred structure.
-- **Missing label → ask.** Don't assume an unlabeled issue is in scope.
 - **One issue at a time** unless the user explicitly asks to batch.
